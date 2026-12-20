@@ -117,7 +117,7 @@
       window.__mlSwipeBackInstalled = true;
       var tracking = false, sx = 0, sy = 0, lx = 0, ly = 0, st = 0, edge = "";
       function goBack() {
-        try { if (window.pycmd) pycmd("decks"); } catch (err) {}
+        try { if (window.pycmd) pycmd("ml_back"); } catch (err) {}
       }
       function check() {
         var dx = lx - sx, dy = ly - sy;

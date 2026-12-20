@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 24
+ADDON_VERSION = 25
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -882,28 +882,42 @@ html, body {
 }
 html body { background-image: none !important; }
 #outer {
-  display: block;
-  padding: 0;
-  margin: 0;
-  box-sizing: border-box;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 0 12px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
   border-top: 0.5px solid var(--ios-sep) !important;
   background: var(--ios-bar) !important;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
 }
 #header, #header tbody, #header tr { display: flex !important; width: 100% !important; }
-#header { display: block !important; }
+#header {
+  display: block !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+}
+#header tbody, #header tr { margin: 0 !important; padding: 0 !important; }
 #header td {
   display: flex !important;
-  gap: 0;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
   width: 100% !important;
+  margin: 0 auto !important;
   padding: 0 !important;
   background: var(--ios-bar) !important;
 }
 #header button {
   flex: 1 1 0 !important;
   min-width: 0 !important;
+  max-width: 240px !important;
   margin: 0 !important;
-  padding: 12px 4px !important;
+  padding: 12px 6px !important;
   border-radius: 0 !important;
   border: none !important;
   background: transparent !important;
@@ -912,8 +926,10 @@ html body { background-image: none !important; }
   font-size: 17px !important;
   font-weight: 400 !important;
   white-space: nowrap;
+  text-align: center !important;
   -webkit-appearance: none !important;
   box-shadow: none !important;
+  box-sizing: border-box !important;
 }
 #header button:active { opacity: .4; }
 """
@@ -1112,6 +1128,12 @@ def on_js_message(handled, message, context):
         if isinstance(message, str) and message.startswith("ml_ac:"):
             val = message.split(":", 1)[1].strip() == "1"
             set_ankiconnect_enabled(val, save=True)
+            return (True, None)
+        if isinstance(message, str) and message == "ml_back":
+            try:
+                mw.moveToState("deckBrowser")
+            except Exception:
+                pass
             return (True, None)
     except Exception:
         log_error("js message")
