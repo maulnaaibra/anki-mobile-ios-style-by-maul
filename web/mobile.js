@@ -484,6 +484,9 @@
             '<label class="ml-switch"><input type="checkbox" id="ml-bg-checkbox">' +
             '<span class="ml-slider"></span></label></span>'
           : "") +
+        '<span class="ml-ac-item"><button type="button" id="ml-theme-btn" class="ml-theme-btn">Tema: ' +
+        ((window.__ML_THEME_MODE === "dark") ? "Gelap" : (window.__ML_THEME_MODE === "light") ? "Terang" : "Sistem") +
+        '</button></span>' +
         '<span class="ml-ac-item"><span class="ml-ac-text">Wallpaper</span>' +
         '<label class="ml-switch"><input type="checkbox" id="ml-wp-checkbox">' +
         '<span class="ml-slider"></span></label></span>' +
@@ -491,6 +494,16 @@
         '<label class="ml-switch"><input type="checkbox" id="ml-ac-checkbox">' +
         '<span class="ml-slider"></span></label></span>';
       header.insertBefore(bar, header.firstChild);
+      var tbtn = bar.querySelector("#ml-theme-btn");
+      if (tbtn) {
+        tbtn.addEventListener("click", function (e) {
+          try {
+            e.preventDefault();
+            e.stopPropagation();
+            if (window.pycmd) pycmd("ml_theme_menu");
+          } catch (err) {}
+        });
+      }
       var cb = bar.querySelector("#ml-ac-checkbox");
       cb.checked = !!window.__ML_AC_ENABLED;
       cb.addEventListener("change", function () {

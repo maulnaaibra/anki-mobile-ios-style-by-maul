@@ -26,6 +26,7 @@ from aqt.qt import (
     QHBoxLayout,
     QImage,
     QLabel,
+    QMenu,
     QMessageBox,
     QPoint,
     QPushButton,
@@ -53,11 +54,11 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "webBindPort": 8765}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "webBindPort": 8765, "theme_mode": "system"}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 43
+ADDON_VERSION = 44
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1051,8 +1052,8 @@ html body {
 .ml-switch {
   position: relative;
   display: inline-block;
-  width: 34px;
-  height: 18px;
+  width: 30px;
+  height: 16px;
   flex: 0 0 auto;
 }
 .ml-switch input {
@@ -1071,8 +1072,8 @@ html body {
 .ml-slider:before {
   content: "";
   position: absolute;
-  height: 14px;
-  width: 14px;
+  height: 12px;
+  width: 12px;
   left: 2px;
   top: 2px;
   background: #fff;
@@ -1080,7 +1081,22 @@ html body {
   transition: none !important;
 }
 .ml-switch input:checked + .ml-slider { background: var(--ios-green); }
-.ml-switch input:checked + .ml-slider:before { transform: translateX(16px); }
+.ml-switch input:checked + .ml-slider:before { transform: translateX(14px); }
+.ml-theme-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--ios-sep);
+  background: rgba(120, 120, 128, .16);
+  color: var(--ios-text) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  padding: 4px 6px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  line-height: 1;
+}
 @media (max-width: 380px) {
   .toolbar .hitem { font-size: 16px !important; padding: 10px 5px !important; }
 }
@@ -1494,6 +1510,55 @@ def _hide_native_menubar(mb):
         pass
 
 
+def _set_theme_mode(mode):
+    try:
+        if mode not in ("system", "light", "dark"):
+            mode = "system"
+        conf = get_conf()
+        conf["theme_mode"] = mode
+        save_conf(conf)
+        refresh_ui()
+        try:
+            tb = getattr(getattr(mw, "toolbar", None), "web", None)
+            if tb is not None:
+                labels = {"system": "Sistem", "light": "Terang", "dark": "Gelap"}
+                tb.eval(
+                    "(function(){try{window.__ML_THEME_MODE=%s;"
+                    "var b=document.getElementById('ml-theme-btn');"
+                    "if(b)b.textContent='Tema: %s';"
+                    "if(window.__mlApplyTheme)window.__mlApplyTheme();}catch(e){}})()"
+                    % (json.dumps(mode), labels.get(mode, "Sistem"))
+                )
+        except Exception:
+            pass
+    except Exception:
+        log_error("theme mode")
+
+
+def _popup_theme_menu():
+    try:
+        conf = get_conf()
+        cur = conf.get("theme_mode", "system")
+        menu = QMenu(mw)
+        for key, label in [("system", "Ikut Sistem"), ("light", "Terang (Putih)"), ("dark", "Gelap (Dark)")]:
+            act = QAction(label, menu)
+            act.setCheckable(True)
+            act.setChecked(cur == key)
+            act.triggered.connect(lambda checked=False, k=key: _set_theme_mode(k))
+            menu.addAction(act)
+        try:
+            tb = getattr(getattr(mw, "toolbar", None), "web", None)
+            if tb is not None:
+                pos = tb.mapToGlobal(QPoint(max(8, tb.width() - 190), tb.height() + 2))
+            else:
+                pos = mw.mapToGlobal(QPoint(200, 90))
+        except Exception:
+            pos = mw.mapToGlobal(QPoint(200, 90))
+        menu.popup(pos)
+    except Exception:
+        log_error("theme menu")
+
+
 def _popup_menu_by_name(name):
     try:
         mb = getattr(mw, "menuBar", lambda: None)()
@@ -1543,6 +1608,9 @@ def on_js_message(handled, message, context):
         if isinstance(message, str) and message.startswith("ml_menu:"):
             name = message.split(":", 1)[1].strip()
             QTimer.singleShot(0, lambda n=name: _popup_menu_by_name(n))
+            return (True, None)
+        if isinstance(message, str) and message == "ml_theme_menu":
+            QTimer.singleShot(0, _popup_theme_menu)
             return (True, None)
         if isinstance(message, str) and message == "ml_back":
             try:
@@ -1663,14 +1731,19 @@ def on_webview_will_set_content(web_content, context):
         css = css_for_context(context)
         if not css:
             return
+        mode = get_conf().get("theme_mode", "system")
+        if mode not in ("system", "light", "dark"):
+            mode = "system"
         dark_default = "true" if system_is_dark() else "false"
         theme_js = (
             "<script>(function(){try{"
+            "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
             "var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');"
-            "function ap(){var d=mq?mq.matches:" + dark_default + ";"
-            "document.documentElement.classList.toggle('ml-dark',!!d);}"
-            "ap();if(mq){if(mq.addEventListener)mq.addEventListener('change',ap);"
-            "else if(mq.addListener)mq.addListener(ap);}}catch(e){}})();</script>\n"
+            "window.__mlApplyTheme=function(){var m=window.__ML_THEME_MODE||'system';"
+            "var d=m==='dark'?true:m==='light'?false:(mq?mq.matches:" + dark_default + ");"
+            "document.documentElement.classList.toggle('ml-dark',!!d);};"
+            "window.__mlApplyTheme();if(mq){if(mq.addEventListener)mq.addEventListener('change',function(){window.__mlApplyTheme();});"
+            "else if(mq.addListener)mq.addListener(function(){window.__mlApplyTheme();});}}catch(e){}})();</script>\n"
         )
         web_content.head += theme_js + f"\n<style id='mobile-look-style'>\n{css}\n</style>\n"
         try:

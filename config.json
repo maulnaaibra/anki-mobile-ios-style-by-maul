@@ -39,5 +39,6 @@
     "http://localhost:5185"
   ],
   "ignoreOriginList": [],
-  "wallpaper_enabled": true
+  "wallpaper_enabled": true,
+  "theme_mode": "system"
 }
