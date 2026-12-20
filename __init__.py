@@ -45,7 +45,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 9
+ADDON_VERSION = 10
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1146,6 +1146,38 @@ def _fetch_bytes(url, timeout=6):
         return r.read()
 
 
+def _installed_version_marker():
+    try:
+        with open(os.path.join(ADDON_DIR, "installed_version.txt"), "r", encoding="utf-8") as f:
+            return int((f.read() or "0").strip() or 0)
+    except Exception:
+        return 0
+
+
+def _write_installed_marker(ver):
+    try:
+        with open(os.path.join(ADDON_DIR, "installed_version.txt"), "w", encoding="utf-8") as f:
+            f.write(str(int(ver)))
+    except Exception:
+        pass
+
+
+def _clean_pycache():
+    try:
+        for root, dirs, files in os.walk(ADDON_DIR):
+            for d in list(dirs):
+                if d == "__pycache__":
+                    shutil.rmtree(os.path.join(root, d), ignore_errors=True)
+            for fn in files:
+                if fn.endswith(".pyc"):
+                    try:
+                        os.remove(os.path.join(root, fn))
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+
+
 def _check_update_worker(manual=False):
     if not _update_lock.acquire(blocking=False):
         return
@@ -1169,7 +1201,8 @@ def _check_update_worker(manual=False):
                 _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update (PC/Tailscale tidak terjangkau)."))
             return
         remote_ver = int(info.get("version", 0))
-        if remote_ver <= ADDON_VERSION:
+        current_ver = max(ADDON_VERSION, _installed_version_marker())
+        if remote_ver <= current_ver:
             if manual:
                 _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Sudah versi terbaru (v{ADDON_VERSION})."))
             return
@@ -1185,12 +1218,14 @@ def _check_update_worker(manual=False):
             with open(tmp, "wb") as f:
                 f.write(data)
             os.replace(tmp, dst)
+        _write_installed_marker(remote_ver)
+        _clean_pycache()
         if manual:
-            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update v{remote_ver} terpasang. Restart Kioku untuk menerapkan."))
+            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update v{remote_ver} terpasang. Tutup paksa Kioku lalu buka lagi."))
         else:
             try:
                 from aqt.utils import tooltip
-                _run_on_main(lambda: tooltip(f"Mobile Look v{remote_ver} terpasang, restart Kioku"))
+                _run_on_main(lambda: tooltip(f"Mobile Look v{remote_ver} terpasang, tutup-buka Kioku"))
             except Exception:
                 pass
     except Exception:
@@ -1219,6 +1254,14 @@ def add_menu():
         upd.triggered.connect(lambda: check_for_updates(manual=True))
         mw.form.menuTools.addAction(upd)
         mw._mobilelook_update_action = upd
+        ver = QAction("Mobile Look: Info Versi", mw)
+        ver.triggered.connect(lambda: QMessageBox.information(
+            mw,
+            "Mobile Look",
+            f"Versi kode: v{ADDON_VERSION}\nVersi terpasang (marker): v{_installed_version_marker()}",
+        ))
+        mw.form.menuTools.addAction(ver)
+        mw._mobilelook_ver_action = ver
     except Exception as e:
         print("MobileLook menu error:", e)
 
