@@ -5,6 +5,7 @@ import platform
 import traceback
 import json
 import threading
+import time
 import urllib.request
 
 from aqt import mw, gui_hooks
@@ -44,8 +45,9 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 7
+ADDON_VERSION = 8
 UPDATE_BASES = [
+    "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "http://100.92.3.88:8090",
     "http://ibrauhuy-1.tailabb513.ts.net:8090",
@@ -1152,7 +1154,8 @@ def _check_update_worker(manual=False):
         base_used = None
         for base in UPDATE_BASES:
             try:
-                raw = _fetch_bytes(base.rstrip("/") + "/version.json")
+                sep = "&" if "?" in base else "?"
+                raw = _fetch_bytes(base.rstrip("/") + "/version.json?t=" + str(int(time.time())))
                 info = json.loads(raw.decode("utf-8"))
                 base_used = base.rstrip("/")
                 break
@@ -1172,7 +1175,7 @@ def _check_update_worker(manual=False):
             rel = str(rel).replace("\\", "/").lstrip("/")
             if ".." in rel.split("/"):
                 continue
-            data = _fetch_bytes(base_used + "/" + rel)
+            data = _fetch_bytes(base_used + "/" + rel + "?t=" + str(int(time.time())))
             dst = os.path.join(ADDON_DIR, *rel.split("/"))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             tmp = dst + ".new"
