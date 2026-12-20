@@ -11,6 +11,77 @@
     try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
   }
 
+  var mlSelectMode = false;
+  var mlSelected = {};
+
+  function deckNameOfRow(row) {
+    try {
+      var a = row.querySelector("a.deck");
+      if (a) return (a.textContent || "").trim();
+    } catch (err) {}
+    return row.id || "Deck";
+  }
+
+  function syncSelectionUI() {
+    try {
+      var rows = document.querySelectorAll("tr.deck");
+      for (var i = 0; i < rows.length; i++) {
+        var tr = rows[i];
+        if (mlSelected[tr.id]) tr.classList.add("ml-selected");
+        else tr.classList.remove("ml-selected");
+      }
+      var count = Object.keys(mlSelected).length;
+      var bar = document.getElementById("ml-select-bar");
+      if (!mlSelectMode || count === 0) {
+        if (bar) bar.remove();
+        return;
+      }
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "ml-select-bar";
+        bar.innerHTML =
+          '<span class="ml-sel-count"></span>' +
+          '<button type="button" class="ml-sel-filtered">Filtered Deck</button>' +
+          '<button type="button" class="ml-sel-cancel">Batal</button>';
+        bar.querySelector(".ml-sel-filtered").addEventListener("click", function (e) {
+          stop(e);
+          var ids = Object.keys(mlSelected);
+          mlSelected = {};
+          mlSelectMode = false;
+          syncSelectionUI();
+          try {
+            if (window.pycmd && ids.length) pycmd("ml_filtered:" + ids.join(","));
+          } catch (err) {}
+        });
+        bar.querySelector(".ml-sel-cancel").addEventListener("click", function (e) {
+          stop(e);
+          mlSelected = {};
+          mlSelectMode = false;
+          syncSelectionUI();
+        });
+        document.body.appendChild(bar);
+      }
+      var lbl = bar.querySelector(".ml-sel-count");
+      if (lbl) lbl.textContent = count + " dipilih";
+    } catch (err) {}
+  }
+
+  function toggleDeckSelection(row) {
+    try {
+      if (!row) return;
+      if (mlSelected[row.id]) delete mlSelected[row.id];
+      else mlSelected[row.id] = deckNameOfRow(row);
+      syncSelectionUI();
+    } catch (err) {}
+  }
+
+  function enterSelectMode(row) {
+    mlSelectMode = true;
+    mlSelected = {};
+    if (row) mlSelected[row.id] = deckNameOfRow(row);
+    syncSelectionUI();
+  }
+
   document.addEventListener("dragstart", block, true);
   document.addEventListener("drop", block, true);
   document.addEventListener("gesturestart", block, { passive: false });
@@ -87,6 +158,12 @@
         suppressClickUntil = Date.now() + 300;
         if (window.pycmd) pycmd("open:" + id);
       });
+      addBtn("Pilih Deck", "", function () {
+        enterSelectMode(row);
+      });
+      addBtn("Filtered Deck", "", function () {
+        if (window.pycmd) pycmd("ml_filtered:" + id);
+      });
       addBtn("Opsi Deck", "", function () {
         if (window.pycmd) pycmd("ml_dopt:options:" + id);
       });
@@ -121,7 +198,7 @@
     } catch (err) {}
   }
 
-  // Tap tombol gerigi = buka action sheet
+  // Tap tombol gerigi = buka action sheet (kecuali sedang mode pilih)
   document.addEventListener(
     "click",
     function (e) {
@@ -130,12 +207,31 @@
           stop(e);
           return;
         }
+        if (mlSelectMode) return;
         var opts = e.target && e.target.closest ? e.target.closest("td.opts") : null;
         if (!opts) return;
         var row = opts.closest("tr.deck");
         if (!row) return;
         stop(e);
         openDeckSheet(row);
+      } catch (err) {}
+    },
+    true
+  );
+
+  // Mode pilih deck: tap baris mana pun = pilih/batalkan pilih
+  document.addEventListener(
+    "click",
+    function (e) {
+      try {
+        if (!mlSelectMode) return;
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest("#ml-select-bar") || t.closest("#ml-sheet-overlay")) return;
+        var row = t.closest("tr.deck");
+        if (!row) return;
+        stop(e);
+        toggleDeckSelection(row);
       } catch (err) {}
     },
     true
@@ -150,6 +246,7 @@
     "touchstart",
     function (e) {
       try {
+        if (mlSelectMode) return;
         if (!e.touches || e.touches.length !== 1) return;
         var row = e.target && e.target.closest ? e.target.closest("tr.deck") : null;
         if (!row) return;
@@ -419,6 +516,7 @@
     setupACToggle();
     installSwipeBack();
     lockBars();
+    syncSelectionUI();
   }
 
   if (document.readyState === "loading") {
@@ -443,6 +541,7 @@
         disableDeckDrag();
         fixShowAnswerCounts();
         filterAnswerButtons();
+        syncSelectionUI();
       }, 60);
     });
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });

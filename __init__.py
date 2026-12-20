@@ -54,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 35
+ADDON_VERSION = 36
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -696,7 +696,61 @@ html.night-mode tr.deck .gears { filter: invert(1) !important; opacity: .45; }
   html body { padding: 10px 14px 16px !important; }
   tr.deck { padding: 9px 13px !important; }
 }
-/* Action sheet pengaturan deck (iOS style) */
+tr.deck.ml-selected {
+  background: #dbeafe !important;
+  box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
+}
+html.night-mode tr.deck.ml-selected, html[data-bs-theme="dark"] tr.deck.ml-selected {
+  background: #173a63 !important;
+  box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
+}
+#ml-select-bar {
+  position: fixed !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 99998 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 16px !important;
+  background: var(--ios-card) !important;
+  border: 1px solid var(--ios-sep) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45) !important;
+  box-sizing: border-box !important;
+  font-family: var(--ios-font) !important;
+  animation: mlDeckIn .18s ease-out both !important;
+}
+#ml-select-bar .ml-sel-count {
+  flex: 0 0 auto !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--ios-muted) !important;
+  padding: 0 4px !important;
+  white-space: nowrap !important;
+}
+#ml-select-bar button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 11px 8px !important;
+  border-radius: 12px !important;
+  border: none !important;
+  font-family: var(--ios-font) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+#ml-select-bar .ml-sel-filtered {
+  background: var(--ios-blue) !important;
+  color: #fff !important;
+}
+#ml-select-bar .ml-sel-cancel {
+  background: rgba(120, 120, 128, .22) !important;
+  color: var(--ios-text) !important;
+}
 #ml-sheet-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -1333,6 +1387,44 @@ def on_js_message(handled, message, context):
                             mw.onDeckConf()
                     except Exception:
                         log_error("deck option fallback " + action)
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_filtered:"):
+            raw_ids = message.split(":", 1)[1].strip()
+            ids = []
+            for part in raw_ids.split(","):
+                part = part.strip()
+                if part:
+                    try:
+                        ids.append(int(part))
+                    except Exception:
+                        pass
+            names = []
+            for did in ids:
+                try:
+                    names.append(mw.col.decks.name(did))
+                except Exception:
+                    try:
+                        d = mw.col.decks.get(did)
+                        if d:
+                            names.append(d["name"])
+                    except Exception:
+                        pass
+            if names:
+                def _esc(n):
+                    return str(n).replace("\\", "\\\\").replace('"', '\\"')
+                if len(names) == 1:
+                    search = f'deck:"{_esc(names[0])}"'
+                else:
+                    search = " or ".join(f'deck:"{_esc(n)}"' for n in names)
+                def _open_filtered():
+                    try:
+                        from aqt.filtered_deck import FilteredDeckConfigDialog
+                        dlg = FilteredDeckConfigDialog(mw, 0, search=search)
+                        mw._mobilelook_filtered_dlg = dlg
+                        dlg.exec()
+                    except Exception:
+                        log_error("open filtered deck dialog")
+                QTimer.singleShot(0, _open_filtered)
             return (True, None)
     except Exception:
         log_error("js message")
