@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 18
+ADDON_VERSION = 19
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -489,7 +489,7 @@ tr.deck {
   cursor: pointer;
   -webkit-user-drag: none !important;
   transition: none !important;
-  animation: mlFadeIn .22s ease-out both !important;
+  animation: none !important;
 }
 tr.deck.ml-subdeck {
   background: #ececf2 !important;
@@ -1610,7 +1610,18 @@ def _check_update_worker(manual=False):
             rel = str(rel).replace("\\", "/").lstrip("/")
             if ".." in rel.split("/"):
                 continue
-            data = _fetch_bytes(base_used + "/" + rel + "?t=" + str(int(time.time())))
+            url = base_used + "/" + rel + "?t=" + str(int(time.time()))
+            data = None
+            last_err = None
+            for attempt in range(3):
+                try:
+                    data = _fetch_bytes(url)
+                    break
+                except Exception as e:
+                    last_err = e
+                    time.sleep(0.4)
+            if data is None:
+                raise last_err or Exception("download failed: " + rel)
             dst = os.path.join(ADDON_DIR, *rel.split("/"))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             tmp = dst + ".new"
@@ -1669,6 +1680,8 @@ def _hide_all_splitters():
     try:
         if not is_mobile_device():
             return
+        if QApplication.activeModalWidget() is None:
+            return
         for w in QApplication.allWidgets():
             if isinstance(w, QSplitter):
                 try:
@@ -1689,7 +1702,7 @@ def on_main_window_ready():
         if is_mobile_device():
             _hide_all_splitters()
             t = QTimer(mw)
-            t.setInterval(1500)
+            t.setInterval(1000)
             t.timeout.connect(_hide_all_splitters)
             t.start()
             mw._mobilelook_splitter_timer = t
