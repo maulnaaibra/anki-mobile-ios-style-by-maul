@@ -30,6 +30,17 @@
     { passive: false }
   );
 
+  // Cegah menu long-press / callout di UI (kecuali input/edit)
+  document.addEventListener(
+    "contextmenu",
+    function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest("input, textarea, [contenteditable='true']")) return;
+      e.preventDefault();
+    },
+    true
+  );
+
   // Highlight sederhana saat baris deck disentuh (tanpa efek getar/geser)
   function markTouch(e) {
     var row = e.target && e.target.closest ? e.target.closest("tr.deck") : null;

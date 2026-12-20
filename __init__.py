@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 11
+ADDON_VERSION = 12
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -157,6 +157,12 @@ html, body {
 img, a, table, tr, td, div, span {
   -webkit-user-drag: none !important;
   user-drag: none !important;
+}
+html, body, html body *, html body *::before, html body *::after {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
 }
 input, textarea, [contenteditable="true"] {
   -webkit-user-select: text !important;
@@ -464,21 +470,30 @@ tr.deck.ml-subdeck[data-depth="2"] { background: #e4e4ec !important; }
 html.night-mode tr.deck.ml-subdeck[data-depth="2"], html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"] {
   background: #2a2a2d !important;
 }
-tr.deck.ml-touch, tr.deck:active { background: #d9d9e2 !important; }
+tr.deck.ml-touch, tr.deck:active { background: #cfe3ff !important; }
+tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #cfe3ff !important; }
 html.night-mode tr.deck.ml-touch, html[data-bs-theme="dark"] tr.deck.ml-touch,
 html.night-mode tr.deck:active, html[data-bs-theme="dark"] tr.deck:active {
-  background: #3a3a3e !important;
+  background: #1e3a5f !important;
 }
-tr.deck:hover, tr.deck.current { background: var(--ios-card) !important; }
-tr.deck.ml-subdeck:hover, tr.deck.ml-subdeck.current { background: #ececf2 !important; }
-html.night-mode tr.deck.ml-subdeck:hover, html.night-mode tr.deck.ml-subdeck.current,
-html[data-bs-theme="dark"] tr.deck.ml-subdeck:hover, html[data-bs-theme="dark"] tr.deck.ml-subdeck.current {
-  background: #242426 !important;
+html.night-mode tr.deck.ml-subdeck.ml-touch, html.night-mode tr.deck.ml-subdeck:active,
+html[data-bs-theme="dark"] tr.deck.ml-subdeck.ml-touch, html[data-bs-theme="dark"] tr.deck.ml-subdeck:active {
+  background: #1e3a5f !important;
 }
-tr.deck.ml-subdeck[data-depth="2"]:hover, tr.deck.ml-subdeck[data-depth="2"].current { background: #e4e4ec !important; }
-html.night-mode tr.deck.ml-subdeck[data-depth="2"]:hover, html.night-mode tr.deck.ml-subdeck[data-depth="2"].current,
-html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"]:hover, html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"].current {
-  background: #2a2a2d !important;
+tr.deck, tr.deck td, tr.deck a, tr.deck span {
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+tr.deck.current { background: #dbeafe !important; }
+tr.deck.ml-subdeck.current { background: #dbeafe !important; }
+tr.deck.ml-subdeck[data-depth="2"].current { background: #dbeafe !important; }
+html.night-mode tr.deck.current, html[data-bs-theme="dark"] tr.deck.current,
+html.night-mode tr.deck.ml-subdeck.current, html[data-bs-theme="dark"] tr.deck.ml-subdeck.current,
+html.night-mode tr.deck.ml-subdeck[data-depth="2"].current, html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"].current {
+  background: #1e3a5f !important;
 }
 tr.deck td, tr.deck.current td, tr.deck:hover td {
   display: block !important;
