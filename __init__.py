@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 26
+ADDON_VERSION = 27
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1043,6 +1043,66 @@ def _ac_running(mod):
         return False
 
 
+def _ac_http_alive(port=None):
+    try:
+        if port is None:
+            port = int(get_conf().get("webBindPort", 8765) or 8765)
+        import json as _json
+        data = _json.dumps({"action": "version", "version": 6}).encode()
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{int(port)}/",
+            data=data,
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=2) as r:
+            obj = _json.loads(r.read().decode("utf-8", "ignore"))
+            return obj.get("result") is not None and obj.get("error") is None
+    except Exception:
+        return False
+
+
+def ankiconnect_status_text():
+    try:
+        conf = get_conf()
+        mod = _ac_mod
+        if mod is None:
+            ext = _find_external_ankiconnect()
+            if ext is not None:
+                mod = ext
+        running = _ac_running(mod) if mod is not None else False
+        port = conf.get("webBindPort", 8765)
+        addr = conf.get("webBindAddress", "127.0.0.1")
+        http_ok = _ac_http_alive(port)
+        err = ""
+        try:
+            lp = os.path.join(ADDON_DIR, "error.log")
+            if os.path.isfile(lp):
+                with open(lp, "r", encoding="utf-8", errors="ignore") as f:
+                    err = f.read()[-1200:]
+        except Exception:
+            pass
+        lines = [
+            f"AnkiConnect switch: {'ON' if conf.get('ankiconnect') else 'OFF'}",
+            f"Bind: {addr}:{port}",
+            f"Server object running: {running}",
+            f"HTTP 127.0.0.1:{port} menjawab: {http_ok}",
+            f"Modul: {'external' if mod is not None and mod is not _get_bundled_safe() else 'bundled' if mod is not None else 'belum dimuat'}",
+        ]
+        if err.strip():
+            lines.append("---- error.log terakhir ----")
+            lines.append(err[-600:])
+        return "\n".join(lines)
+    except Exception:
+        return "Gagal membaca status AnkiConnect:\n" + traceback.format_exc()
+
+
+def _get_bundled_safe():
+    try:
+        return sys.modules.get(__name__ + ".ankiconnect")
+    except Exception:
+        return None
+
+
 def _start_ac_module(mod):
     try:
         if hasattr(mod, "start_ankiconnect"):
@@ -1091,30 +1151,12 @@ def set_ankiconnect_enabled(enabled, save=True):
     try:
         mod = _get_ankiconnect()
         if enabled:
-            if _ac_running(mod):
+            if _ac_running(mod) or _ac_http_alive(conf.get("webBindPort", 8765)):
                 _ac_started = True
                 return
-            # kalau port terpakai, coba pindah port otomatis untuk bundled server
-            try:
-                port = int(conf.get("webBindPort", 8765) or 8765)
-            except Exception:
-                port = 8765
-            if _port_in_use(port):
-                # mungkin AnkiConnect eksternal sudah jalan tanpa module terdeteksi
-                new_port = None
-                for p in range(port + 1, port + 21):
-                    if not _port_in_use(p):
-                        new_port = p
-                        break
-                if new_port:
-                    conf["webBindPort"] = new_port
-                    save_conf(conf)
-                    try:
-                        from . import ankiconnect as acmod
-                        acmod.util.DEFAULT_CONFIG["webBindPort"] = new_port
-                    except Exception:
-                        pass
             ok = _start_ac_module(mod)
+            if not ok:
+                log_error("ankiconnect start failed")
             _ac_started = bool(ok)
         else:
             _stop_ac_module(mod)

@@ -8,7 +8,7 @@
   "ankiconnect": false,
   "webBindPort": 8765,
   "apiPollInterval": 100,
-  "webBindAddress": "0.0.0.0",
+  "webBindAddress": "127.0.0.1",
   "webCorsOriginList": [
     "http://localhost",
     "http://127.0.0.1",
