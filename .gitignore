@@ -3,3 +3,4 @@ __pycache__/
 error.log
 web/wallpaper.*
 installed_version.txt
+ankiconnect/__pycache__/

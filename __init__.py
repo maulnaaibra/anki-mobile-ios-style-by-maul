@@ -43,11 +43,11 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "blur": 0, "opacity": 100}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 13
+ADDON_VERSION = 14
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -266,8 +266,8 @@ html body { background-image: none !important; }
 #outer {
   border-top: 0.5px solid var(--ios-sep) !important;
   display: block !important;
-  height: calc(128px + env(safe-area-inset-bottom, 0px)) !important;
-  padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  height: calc(144px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 6px 12px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
   box-sizing: border-box !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -344,10 +344,10 @@ html body { background-image: none !important; }
   justify-content: center !important;
   gap: 1px;
 }
+#middle button[data-ease="2"], #middle button[data-ease="4"] { display: none !important; }
+#middle td.ml-hide-ease { display: none !important; }
 #middle button[data-ease="1"] { background: #c9342b !important; }
-#middle button[data-ease="2"] { background: #e08a00 !important; }
 #middle button[data-ease="3"] { background: #1a9e00 !important; }
-#middle button[data-ease="4"] { background: #0a7cff !important; }
 #middle button#defease { box-shadow: none !important; }
 #middle .nobold {
   position: static !important;
@@ -774,6 +774,59 @@ html body {
 }
 .toolbar .hitem:hover, .toolbar .hitem:active { opacity: .4; background: transparent !important; }
 #sync-spinner { width: 14px; height: 14px; vertical-align: -2px; }
+.header {
+  position: relative;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+.ml-ac-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 10px 0 10px;
+  font-family: var(--ios-font) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  color: var(--ios-muted) !important;
+  line-height: 1;
+}
+.ml-switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.ml-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.ml-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(120, 120, 128, .35);
+  border-radius: 999px;
+  transition: none !important;
+}
+.ml-slider:before {
+  content: "";
+  position: absolute;
+  height: 14px;
+  width: 14px;
+  left: 2px;
+  top: 2px;
+  background: #fff;
+  border-radius: 50%;
+  transition: none !important;
+}
+.ml-switch input:checked + .ml-slider { background: var(--ios-green); }
+.ml-switch input:checked + .ml-slider:before { transform: translateX(16px); }
 @media (max-width: 380px) {
   .toolbar .hitem { font-size: 16px !important; padding: 10px 5px !important; }
 }
@@ -795,6 +848,7 @@ html body { background-image: none !important; }
   box-sizing: border-box;
   border-top: 0.5px solid var(--ios-sep) !important;
   background: var(--ios-bar) !important;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
 }
 #header, #header tbody, #header tr { display: flex !important; width: 100% !important; }
 #header { display: block !important; }
@@ -809,7 +863,7 @@ html body { background-image: none !important; }
   flex: 1 1 0 !important;
   min-width: 0 !important;
   margin: 0 !important;
-  padding: 11px 4px !important;
+  padding: 12px 4px !important;
   border-radius: 0 !important;
   border: none !important;
   background: transparent !important;
@@ -875,8 +929,57 @@ html body {
     return base + layers + extra
 
 
+_ac_mod = None
+_ac_started = False
+
+
+def _get_ankiconnect():
+    global _ac_mod
+    if _ac_mod is not None:
+        return _ac_mod
+    from . import ankiconnect as acmod
+    _ac_mod = acmod
+    return _ac_mod
+
+
+def set_ankiconnect_enabled(enabled, save=True):
+    global _ac_started
+    conf = get_conf()
+    conf["ankiconnect"] = bool(enabled)
+    if save:
+        save_conf(conf)
+    try:
+        mod = _get_ankiconnect()
+        if enabled:
+            mod.start_ankiconnect()
+            _ac_started = True
+        else:
+            mod.stop_ankiconnect()
+            _ac_started = False
+    except Exception:
+        log_error("ankiconnect toggle")
+
+
+def on_js_message(handled, message, context):
+    try:
+        if isinstance(message, str) and message.startswith("ml_ac:"):
+            val = message.split(":", 1)[1].strip() == "1"
+            set_ankiconnect_enabled(val, save=True)
+            return (True, None)
+    except Exception:
+        log_error("js message")
+    return handled
+
+
 def on_webview_will_set_content(web_content, context):
     try:
+        name = type(context).__name__
+        if name == "TopToolbar":
+            try:
+                enabled = bool(get_conf().get("ankiconnect", False))
+                web_content.head += f"\n<script>window.__ML_AC_ENABLED = {'true' if enabled else 'false'};</script>\n"
+            except Exception:
+                pass
         css = css_for_context(context)
         if not css:
             return
@@ -1419,8 +1522,13 @@ def on_main_window_ready():
         QTimer.singleShot(2500, lambda: check_for_updates(manual=False))
     except Exception:
         pass
+    try:
+        QTimer.singleShot(1500, lambda: set_ankiconnect_enabled(True, save=False) if get_conf().get("ankiconnect", False) else None)
+    except Exception:
+        pass
 
 
 gui_hooks.webview_will_set_content.append(on_webview_will_set_content)
 gui_hooks.main_window_did_init.append(on_main_window_ready)
 gui_hooks.card_layout_will_show.append(on_card_layout_will_show)
+gui_hooks.webview_did_receive_js_message.append(on_js_message)

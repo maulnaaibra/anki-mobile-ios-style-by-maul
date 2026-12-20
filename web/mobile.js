@@ -5,12 +5,10 @@
     try { e.preventDefault(); } catch (err) {}
   }
 
-  // Cegah elemen digeser/di-drag (termasuk gambar/link/baris deck)
   document.addEventListener("dragstart", block, true);
   document.addEventListener("drop", block, true);
   document.addEventListener("gesturestart", block, { passive: false });
 
-  // Cegah seleksi teks di UI (kecuali input/edit)
   document.addEventListener(
     "selectstart",
     function (e) {
@@ -21,7 +19,6 @@
     true
   );
 
-  // Cegah zoom pinch / geser 2 jari
   document.addEventListener(
     "touchmove",
     function (e) {
@@ -30,7 +27,6 @@
     { passive: false }
   );
 
-  // Cegah menu long-press / callout di UI (kecuali input/edit)
   document.addEventListener(
     "contextmenu",
     function (e) {
@@ -41,7 +37,7 @@
     true
   );
 
-  // Highlight sederhana saat baris deck disentuh (tanpa efek getar/geser)
+  // Highlight sederhana saat baris deck disentuh
   function markTouch(e) {
     var row = e.target && e.target.closest ? e.target.closest("tr.deck") : null;
     if (row) row.classList.add("ml-touch");
@@ -55,7 +51,7 @@
   document.addEventListener("touchend", clearTouch, { passive: true, capture: true });
   document.addEventListener("touchcancel", clearTouch, { passive: true, capture: true });
 
-  // Beri kedalaman (indentasi & gaya) untuk subdeck
+  // Kedalaman subdeck
   function markDepths() {
     try {
       var rows = document.querySelectorAll("tr.deck");
@@ -75,7 +71,7 @@
     } catch (err) {}
   }
 
-  // Pisahkan angka New + Learn + Review dari tombol Show Answer (taruh di atasnya)
+  // Pisahkan angka New + Learn + Review dari tombol Show Answer
   function fixShowAnswerCounts() {
     try {
       var btn = document.getElementById("ansbut");
@@ -95,7 +91,88 @@
     } catch (err) {}
   }
 
-  // Matikan drag & drop baris deck bawaan Anki (jQuery UI)
+  // Hanya tampilkan Again (1) & Good (3); sembunyikan Hard (2) & Easy (4)
+  function filterAnswerButtons() {
+    try {
+      var tds = document.querySelectorAll("#middle td");
+      for (var i = 0; i < tds.length; i++) {
+        var td = tds[i];
+        var b = td.querySelector("button[data-ease]");
+        if (!b) continue;
+        var ease = String(b.getAttribute("data-ease"));
+        if (ease === "2" || ease === "4") {
+          td.classList.add("ml-hide-ease");
+          td.style.display = "none";
+          b.style.display = "none";
+        }
+      }
+    } catch (err) {}
+  }
+
+  // Swipe dari tepi kiri ke kanan = kembali (khusus layar review/overview)
+  function installSwipeBack() {
+    try {
+      if (!document.getElementById("qa") && !document.getElementById("study")) return;
+      var tracking = false, sx = 0, sy = 0, st = 0;
+      document.addEventListener(
+        "touchstart",
+        function (e) {
+          if (!e.touches || e.touches.length !== 1) return;
+          var t = e.touches[0];
+          if (t.clientX <= 45) {
+            tracking = true;
+            sx = t.clientX;
+            sy = t.clientY;
+            st = Date.now();
+          }
+        },
+        { passive: true, capture: true }
+      );
+      document.addEventListener(
+        "touchmove",
+        function (e) {
+          if (!tracking || !e.touches || e.touches.length !== 1) return;
+          var t = e.touches[0];
+          var dx = t.clientX - sx;
+          var dy = t.clientY - sy;
+          if (dx > 70 && Math.abs(dy) < 55 && Date.now() - st < 700) {
+            tracking = false;
+            try { if (window.pycmd) pycmd("decks"); } catch (err) {}
+          }
+        },
+        { passive: true, capture: true }
+      );
+      document.addEventListener(
+        "touchend",
+        function () { tracking = false; },
+        { passive: true, capture: true }
+      );
+    } catch (err) {}
+  }
+
+  // Toggle AnkiConnect di bar paling atas
+  function setupACToggle() {
+    try {
+      var header = document.querySelector(".header");
+      if (!header || document.getElementById("ml-ac-bar")) return;
+      var bar = document.createElement("div");
+      bar.id = "ml-ac-bar";
+      bar.className = "ml-ac-bar";
+      bar.innerHTML =
+        '<span class="ml-ac-text">AnkiConnect</span>' +
+        '<label class="ml-switch"><input type="checkbox" id="ml-ac-checkbox">' +
+        '<span class="ml-slider"></span></label>';
+      header.insertBefore(bar, header.firstChild);
+      var cb = bar.querySelector("input");
+      cb.checked = !!window.__ML_AC_ENABLED;
+      cb.addEventListener("change", function () {
+        try {
+          if (window.pycmd) pycmd("ml_ac:" + (cb.checked ? "1" : "0"));
+        } catch (err) {}
+      });
+    } catch (err) {}
+  }
+
   function disableDeckDrag() {
     try {
       if (window.jQuery) {
@@ -114,6 +191,9 @@
     markDepths();
     disableDeckDrag();
     fixShowAnswerCounts();
+    filterAnswerButtons();
+    setupACToggle();
+    installSwipeBack();
   }
 
   if (document.readyState === "loading") {
@@ -130,7 +210,6 @@
     setTimeout(runAll, 1000);
   }
 
-  // Kalau konten deck list di-update tanpa reload halaman
   try {
     var obs = new MutationObserver(function () {
       clearTimeout(window.__mlDepthTimer);
@@ -138,6 +217,7 @@
         markDepths();
         disableDeckDrag();
         fixShowAnswerCounts();
+        filterAnswerButtons();
       }, 60);
     });
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
