@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 28
+ADDON_VERSION = 29
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1102,7 +1102,7 @@ def _ac_http_alive(port=None):
         return False
 
 
-def ankiconnect_status_text():
+def ankiconnect_status_text(http_ok=None):
     try:
         conf = get_conf()
         mod = _ac_mod
@@ -1113,7 +1113,6 @@ def ankiconnect_status_text():
         running = _ac_running(mod) if mod is not None else False
         port = conf.get("webBindPort", 8765)
         addr = conf.get("webBindAddress", "127.0.0.1")
-        http_ok = _ac_http_alive(port)
         err = ""
         try:
             lp = os.path.join(ADDON_DIR, "error.log")
@@ -1126,7 +1125,7 @@ def ankiconnect_status_text():
             f"AnkiConnect switch: {'ON' if conf.get('ankiconnect') else 'OFF'}",
             f"Bind: {addr}:{port}",
             f"Server object running: {running}",
-            f"HTTP 127.0.0.1:{port} menjawab: {http_ok}",
+            f"HTTP check: {'menjawab OK' if http_ok is True else 'gagal/tidak menjawab' if http_ok is False else 'sedang dicek...'}",
             f"Modul: {'external' if mod is not None and mod is not _get_bundled_safe() else 'bundled' if mod is not None else 'belum dimuat'}",
         ]
         if err.strip():
@@ -1135,6 +1134,16 @@ def ankiconnect_status_text():
         return "\n".join(lines)
     except Exception:
         return "Gagal membaca status AnkiConnect:\n" + traceback.format_exc()
+
+
+def show_ankiconnect_status():
+    base_text = ankiconnect_status_text(None)
+    def worker():
+        port = get_conf().get("webBindPort", 8765)
+        ok = _ac_http_alive(port)
+        text = ankiconnect_status_text(ok)
+        _run_on_main(lambda: QMessageBox.information(mw, "AnkiConnect Status", text))
+    threading.Thread(target=worker, daemon=True).start()
 
 
 def _get_bundled_safe():
@@ -1192,7 +1201,7 @@ def set_ankiconnect_enabled(enabled, save=True):
     try:
         mod = _get_ankiconnect()
         if enabled:
-            if _ac_running(mod) or _ac_http_alive(conf.get("webBindPort", 8765)):
+            if _ac_running(mod):
                 _ac_started = True
                 return
             ok = _start_ac_module(mod)
