@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 12
+ADDON_VERSION = 13
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -266,11 +266,13 @@ html body { background-image: none !important; }
 #outer {
   border-top: 0.5px solid var(--ios-sep) !important;
   display: block !important;
-  padding: 8px 12px 10px !important;
+  height: calc(128px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
   box-sizing: border-box !important;
   width: 100% !important;
   max-width: 100% !important;
   background: var(--ios-bar) !important;
+  overflow: visible !important;
 }
 #innertable, #innertable > tbody {
   display: flex !important;
@@ -334,8 +336,8 @@ html body { background-image: none !important; }
   box-sizing: border-box !important;
 }
 #middle button[data-ease] {
-  height: 56px !important;
-  padding: 5px 6px !important;
+  height: 52px !important;
+  padding: 4px 6px !important;
   display: flex !important;
   flex-direction: column-reverse !important;
   align-items: center !important;
@@ -360,26 +362,44 @@ html body { background-image: none !important; }
   white-space: nowrap;
 }
 #ansbut {
-  height: 50px !important;
-  padding: 12px 16px !important;
+  height: 44px !important;
+  padding: 10px 14px !important;
   border-radius: 12px !important;
   background: var(--ios-blue) !important;
   color: #fff !important;
-  font-size: 18px !important;
+  font-size: 17px !important;
   font-weight: 600 !important;
 }
-#ansbut .stattxt {
+#ansbut .stattxt { display: none !important; }
+.ml-counts {
+  display: block;
+  text-align: center;
+  font-family: var(--ios-font) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 16px !important;
+  margin: 0 0 5px 0 !important;
+  padding: 0 !important;
+  color: var(--ios-muted) !important;
+}
+.ml-counts .stattxt {
   position: static !important;
   transform: none !important;
-  margin-left: 6px;
-  font-size: 13px !important;
-  font-weight: 400 !important;
-  opacity: .85;
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 15px !important;
+  line-height: 16px !important;
+  color: var(--ios-muted) !important;
 }
+.ml-counts .new-count { color: var(--ios-blue) !important; }
+.ml-counts .learn-count { color: var(--ios-red) !important; }
+.ml-counts .review-count { color: var(--ios-green) !important; }
+.ml-counts u { text-decoration: underline !important; }
 td.stat {
   order: 2;
   flex: 1 1 0 !important;
-  padding: 8px 0 0 0 !important;
+  padding: 4px 0 0 0 !important;
   margin: 0 !important;
   box-sizing: border-box !important;
 }
@@ -390,12 +410,12 @@ td.stat button {
   width: 100% !important;
   min-width: 0 !important;
   margin: 0 !important;
-  padding: 8px 6px !important;
+  padding: 6px 6px !important;
   background: transparent !important;
   border: none !important;
   color: var(--ios-blue) !important;
   font-family: var(--ios-font) !important;
-  font-size: 15px !important;
+  font-size: 14px !important;
   font-weight: 400 !important;
   white-space: nowrap;
   box-shadow: none !important;

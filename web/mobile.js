@@ -75,6 +75,26 @@
     } catch (err) {}
   }
 
+  // Pisahkan angka New + Learn + Review dari tombol Show Answer (taruh di atasnya)
+  function fixShowAnswerCounts() {
+    try {
+      var btn = document.getElementById("ansbut");
+      if (!btn) return;
+      var stat = btn.querySelector(".stattxt");
+      if (!stat) return;
+      var parent = btn.parentElement;
+      if (!parent) return;
+      var box = parent.querySelector(".ml-counts");
+      if (!box) {
+        box = document.createElement("div");
+        box.className = "ml-counts";
+        box.innerHTML = stat.innerHTML;
+        parent.insertBefore(box, btn);
+      }
+      stat.remove();
+    } catch (err) {}
+  }
+
   // Matikan drag & drop baris deck bawaan Anki (jQuery UI)
   function disableDeckDrag() {
     try {
@@ -93,6 +113,7 @@
   function runAll() {
     markDepths();
     disableDeckDrag();
+    fixShowAnswerCounts();
   }
 
   if (document.readyState === "loading") {
@@ -116,6 +137,7 @@
       window.__mlDepthTimer = setTimeout(function () {
         markDepths();
         disableDeckDrag();
+        fixShowAnswerCounts();
       }, 60);
     });
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
