@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 27
+ADDON_VERSION = 28
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -76,12 +76,53 @@ def is_mobile_device():
     return False
 
 
+REQUIRED_CORS = [
+    "http://localhost",
+    "http://127.0.0.1",
+    "http://127.0.0.1:5180",
+    "http://localhost:5180",
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    "http://127.0.0.1:5199",
+    "http://localhost:5199",
+    "http://192.168.1.5:5180",
+    "https://philiatracker.my.id",
+    "https://www.philiatracker.my.id",
+    "https://homeserver.tailabb513.ts.net",
+    "https://homeserver.tailabb513.ts.net:8443",
+    "https://ibrauhuy-1.tailabb513.ts.net",
+    "https://ibrauhuy-1.tailabb513.ts.net:8443",
+]
+ALLOWED_CONF_KEYS = set(DEFAULTS.keys()) | {
+    "webBindAddress", "webBindPort", "webCorsOriginList", "webCorsOrigin",
+    "ignoreOriginList", "apiPollInterval", "apiLogPath", "apiVersion",
+    "webBacklog", "webTimeout",
+}
+
+
 def get_conf():
     conf = mw.addonManager.getConfig(__name__)
     if not isinstance(conf, dict):
         conf = {}
     for k, v in DEFAULTS.items():
         conf.setdefault(k, v)
+    # bersihkan key lama (mis. sisa Memory Forest) yang tersimpan di meta config
+    for k in list(conf.keys()):
+        if k not in ALLOWED_CONF_KEYS:
+            conf.pop(k, None)
+    # paksa setting AnkiConnect yang benar (walau config lama di HP masih 0.0.0.0)
+    conf["webBindAddress"] = "127.0.0.1"
+    conf["webBindPort"] = 8765
+    conf["apiPollInterval"] = 100
+    origins = conf.get("webCorsOriginList")
+    if not isinstance(origins, list):
+        origins = []
+    for o in REQUIRED_CORS:
+        if o not in origins:
+            origins.append(o)
+    conf["webCorsOriginList"] = origins
+    if not isinstance(conf.get("ignoreOriginList"), list):
+        conf["ignoreOriginList"] = []
     return conf
 
 
@@ -1710,6 +1751,10 @@ def add_menu():
         ))
         mw.form.menuTools.addAction(ver)
         mw._mobilelook_ver_action = ver
+        acst = QAction("Mobile Look: AnkiConnect Status", mw)
+        acst.triggered.connect(lambda: QMessageBox.information(mw, "AnkiConnect Status", ankiconnect_status_text()))
+        mw.form.menuTools.addAction(acst)
+        mw._mobilelook_acst_action = acst
     except Exception as e:
         print("MobileLook menu error:", e)
 
@@ -1736,6 +1781,11 @@ def _hide_all_splitters():
 
 def on_main_window_ready():
     add_menu()
+    try:
+        # simpan config yang sudah dibersihkan/dipaksa agar menimpa config lama di meta
+        save_conf(get_conf())
+    except Exception:
+        pass
     try:
         if is_mobile_device():
             _hide_all_splitters()
