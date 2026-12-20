@@ -54,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 32
+ADDON_VERSION = 33
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1781,18 +1781,6 @@ def add_menu():
         upd.triggered.connect(lambda: check_for_updates(manual=True))
         mw.form.menuTools.addAction(upd)
         mw._mobilelook_update_action = upd
-        ver = QAction("Mobile Look: Info Versi", mw)
-        ver.triggered.connect(lambda: QMessageBox.information(
-            mw,
-            "Mobile Look",
-            f"Versi kode: v{ADDON_VERSION}\nVersi terpasang (marker): v{_installed_version_marker()}",
-        ))
-        mw.form.menuTools.addAction(ver)
-        mw._mobilelook_ver_action = ver
-        acst = QAction("Mobile Look: AnkiConnect Status", mw)
-        acst.triggered.connect(show_ankiconnect_status)
-        mw.form.menuTools.addAction(acst)
-        mw._mobilelook_acst_action = acst
         ph = QAction("Mobile Look: Buka Philia Tracker", mw)
         ph.triggered.connect(open_philia_tracker)
         mw.form.menuTools.addAction(ph)
