@@ -57,7 +57,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 42
+ADDON_VERSION = 43
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1012,7 +1012,9 @@ html body {
 .ml-menu-left {
   display: flex;
   align-items: center;
-  gap: 1px;
+  gap: 0;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .ml-menu-btn {
   appearance: none;
@@ -1021,28 +1023,30 @@ html body {
   background: transparent;
   color: var(--ios-blue) !important;
   font-family: var(--ios-font) !important;
-  font-size: 12px !important;
+  font-size: 12.5px !important;
   font-weight: 500 !important;
-  padding: 4px 5px !important;
+  padding: 5px 3px !important;
   margin: 0 !important;
   border-radius: 7px !important;
   line-height: 1.1;
   white-space: nowrap !important;
-  flex: 0 0 auto !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  text-align: center !important;
 }
 .ml-menu-btn:active { background: rgba(120, 120, 128, .22) !important; }
 .ml-menu-brand {
   font-family: var(--ios-font) !important;
-  font-size: 8.5px !important;
+  font-size: 8px !important;
   font-weight: 800 !important;
   color: var(--ios-muted) !important;
   white-space: nowrap !important;
   overflow: hidden;
   text-overflow: ellipsis;
   padding-left: 4px;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   text-align: right;
-  min-width: 0;
+  max-width: 92px;
 }
 .ml-switch {
   position: relative;
@@ -1450,16 +1454,33 @@ def style_menubar():
     try:
         if not is_mobile_device():
             return
+        bars = []
         mb = getattr(mw, "menuBar", lambda: None)()
-        if mb is None:
-            return
-        mb.hide()
+        if mb is not None:
+            bars.append(mb)
         try:
-            mb.setMaximumHeight(0)
+            fmb = getattr(getattr(mw, "form", None), "menubar", None)
+            if fmb is not None and fmb not in bars:
+                bars.append(fmb)
         except Exception:
             pass
-        QTimer.singleShot(300, lambda: _hide_native_menubar(mb))
-        QTimer.singleShot(1000, lambda: _hide_native_menubar(mb))
+        for bar in bars:
+            _hide_native_menubar(bar)
+        if bars and not getattr(mw, "_mobilelook_mb_timer", None):
+            def _tick():
+                for bar in bars:
+                    try:
+                        if bar.isVisible() or bar.maximumHeight() != 0:
+                            _hide_native_menubar(bar)
+                    except Exception:
+                        pass
+            t = QTimer(mw)
+            t.setInterval(400)
+            t.timeout.connect(_tick)
+            t.start()
+            mw._mobilelook_mb_timer = t
+        QTimer.singleShot(300, lambda: [_hide_native_menubar(b) for b in bars])
+        QTimer.singleShot(1000, lambda: [_hide_native_menubar(b) for b in bars])
     except Exception:
         pass
 
@@ -1468,6 +1489,7 @@ def _hide_native_menubar(mb):
     try:
         mb.hide()
         mb.setMaximumHeight(0)
+        mb.setVisible(False)
     except Exception:
         pass
 
