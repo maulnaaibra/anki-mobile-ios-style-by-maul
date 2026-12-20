@@ -1,0 +1,260 @@
+{
+  "_comment": "Every version's release notes, newest first: the one place they are written. dev/notes.py makes the AnkiWeb page's What's new from them (npm run notes), dev/release.py the GitHub release's, and the add-on reads them for the About tab and for what an update announces. See release_notes.py for what an item can hold. One short sentence each.",
+  "versions": [
+    {
+      "version": "1.9.0",
+      "new": [
+        {
+          "text": "Chalkboard and the Bay landscape are now in the free edition.",
+          "needs": "scenery:chalkboard edition:base",
+          "announce": {
+            "id": "chalkboard-free-1.9",
+            "kind": "note",
+            "title": "Now free: Chalkboard and the Bay landscape",
+            "text": "Chalkboard, the forest in coloured chalk on a green blackboard, and the Bay landscape, a sandy shore on the open sea.",
+            "action": "Choose a scenery",
+            "opens": "scenery"
+          }
+        }
+      ],
+      "plus": [
+        "Midnight sun fjord"
+      ]
+    },
+    {
+      "version": "1.8.0",
+      "new": [
+        "Your year in the forest: a look back at your year of study, available now until mid-January."
+      ],
+      "fixed": [
+        "On Wild, the fire can now be set to break out after a single day without reviews (Forest tab, Nature, Customize)."
+      ]
+    },
+    {
+      "version": "1.7.0",
+      "new": [
+        {
+          "text": "Each Nature level can be customized: turn crows, tall grass or tumbleweeds on or off, and choose how many missed days bring the asteroid or a fire (Forest tab, Nature).",
+          "announce": {
+            "id": "nature-custom-1.7",
+            "kind": "dot",
+            "settings": [
+              "nature_custom"
+            ]
+          }
+        }
+      ],
+      "improved": [
+        "When the asteroid waits more than a day, it comes closer each day you miss.",
+        "The tree under the pointer is now outlined.",
+        "With the Background layout, the heatmap can stand beside your decks instead of under them (Forest tab, Layout)."
+      ],
+      "fixed": [
+        "Pointing at a tree no longer sometimes picks the one next to it."
+      ]
+    },
+    {
+      "version": "1.6.0",
+      "new": [
+        {
+          "text": "A new layout, Background: the forest fills the window behind your decks, deck screens and finished decks too (Forest tab, Layout).",
+          "announce": {
+            "id": "background-1.6",
+            "kind": "note",
+            "title": "New: the forest as your background",
+            "text": "Your forest can now fill the whole window, behind your decks.",
+            "action": "Choose a layout",
+            "opens": "layout",
+            "settings": [
+              "layout"
+            ]
+          }
+        },
+        "With Onigiri, the heatmap can have a tile of its own: add Memory Forest Heatmap beside Memory Forest."
+      ],
+      "improved": [
+        "Forests with lots of short breaks are no longer crowded with ponds: at most one for every 20 trees.",
+        "Keeping your earlier trees now keeps everything they brought, animals too.",
+        "Young trees now grow over their first weeks, as you review their cards.",
+        "A new forest's first week is easier to follow: the day's new tree glows, and the first messages say how it grows.",
+        "Ponds look more like water at golden hour.",
+        "The weather line shows your city as you typed it, with its local name in brackets."
+      ],
+      "fixed": [
+        "The heatmap's words stay readable on a background picture, or on an Onigiri page that doesn't match Anki's mode.",
+        "Right-to-left fixes in the settings for Hebrew and Arabic.",
+        "Filtered decks: previewing a card no longer plants a tree, and new cards in a filter that doesn't reschedule no longer show as overdue.",
+        "Clicking a heatmap day no longer sometimes shows an error when the browser opens.",
+        "Crows and robins on far trees fade into the fog with their tree instead of floating in front of it.",
+        "Trees by a river no longer shift a little as they grow."
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "new": [
+        "Memory Forest now speaks your Anki's language: German, Spanish, French, Brazilian Portuguese, Japanese, Chinese, Arabic and Hebrew, with right-to-left layouts for Arabic and Hebrew; pick another on the About tab."
+      ],
+      "improved": [
+        "The Streak view and the forest's layouts got a polish, and the Streak view now fits in an Onigiri tile.",
+        "Selecting heatmap days is easier to find and works from the keyboard too.",
+        "The settings now fit on smaller screens, like 1280×720.",
+        "Frozen ponds now take on the colours of dusk and night."
+      ],
+      "fixed": [
+        "Your forest on your phone no longer gets cut off in landscape full screen, and says more plainly when it last synced.",
+        "No more \"tried to update its config\" warnings where Anki can't save the add-on's settings, like on NixOS."
+      ],
+      "plus": [
+        "Savanna sundown",
+        "Coral reef",
+        "1960s psychedelia"
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "new": [
+        {
+          "text": "Starry night is now in the free edition.",
+          "needs": "scenery:starry_night edition:base",
+          "announce": {
+            "id": "starry-night-free-1.4",
+            "kind": "dot"
+          }
+        },
+        {
+          "text": "Put the forest and heatmap beside or above your deck list (Forest tab).",
+          "announce": {
+            "id": "layout-1.4",
+            "kind": "note",
+            "title": "New: layouts and a Streak view",
+            "text": "Put the forest and heatmap beside or above your deck list, and see your whole streak at once in the heatmap's new Streak view.",
+            "action": "Choose a layout",
+            "opens": "layout",
+            "settings": [
+              "layout",
+              "calendar_width",
+              "calendar_fill",
+              "keep_earlier_trees"
+            ]
+          }
+        },
+        "A Streak view shows your whole streak at once.",
+        {
+          "text": "Select heatmap days with Shift-click or Ctrl/Cmd-click to light up their trees."
+        },
+        "Misty mountain valley and Rainy bamboo grove now have their own heatmap tiles.",
+        "Surprise me daily can skip sceneries you'd rather not see.",
+        "A start date can now keep your earlier trees (Decks tab)."
+      ],
+      "improved": [
+        "Every scenery got a polish: sunlit lakes, rain on the water, drifting mist and more.",
+        "The heatmap follows the time of day, and its width can be set.",
+        "Nature's levels now show what they do, in a short animation.",
+        "Empty heatmap days now match the scenery's tiles."
+      ],
+      "fixed": [
+        "Fixed a blank widget in Onigiri."
+      ],
+      "plus": [
+        "Chalkboard",
+        "a new seaside landscape"
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "summary": "This update is all about seeing your study day by day, in a heatmap under your forest.",
+      "new": [
+        {
+          "text": "A study heatmap under your forest, and on your phone: the days you studied in your scenery's colours, your streak, and the cards due ahead.",
+          "announce": {
+            "id": "calendar-1.3",
+            "kind": "note",
+            "title": "New: a study heatmap",
+            "text": "Under your forest, a heatmap of your study days, your streak and the cards due ahead.",
+            "settings": [
+              "calendar",
+              "finished_decks"
+            ]
+          }
+        },
+        "A new landmark: the Pagoda, a temple in the mist.",
+        "Your forest and heatmap now also show on a finished deck (Forest tab, \"On finished decks too\" turns it off)."
+      ],
+      "improved": [
+        {
+          "text": "Synthwave, Lanterns at night and the Rainy bamboo grove have been repainted.",
+          "announce": {
+            "id": "repainted-1.3",
+            "kind": "improved",
+            "sceneries": [
+              "synthwave",
+              "lanterns",
+              "bamboo"
+            ]
+          }
+        },
+        "The forest now uses about 45% less CPU on average, and up to 75% less in some sceneries."
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "improved": [
+        {
+          "text": "Clearer settings: Scenery, Forest and Decks tabs, and they now fit smaller laptop screens.",
+          "announce": {
+            "id": "settings-1.2",
+            "kind": "dot"
+          }
+        },
+        "Choose your scenery right on the Scenery tab, from moving previews of each one.",
+        "\"Animate the forest\" is now On, Off, or Follow system, which keeps the forest still when your system is set to reduce motion.",
+        "The settings reopen on the tab you last used until you quit Anki, and Cancel now also undoes Restore defaults.",
+        "Live weather now comes from MET Norway, and your city can be typed in its own language, like 東京.",
+        "The add-on now works in Anki 2.1.45 and later.",
+        "New sceneries and features now announce themselves, and the About tab shows what's new.",
+        "A tree's tooltip now says when a leech's crow leaves: once the card is mature again."
+      ],
+      "fixed": [
+        "A deck's own forest now reacts to how you study, just like your main forest, and on Peaceful it no longer shows the signs of bad habits.",
+        "The settings look right again in Anki 2.1.50, and the forest shows again in the versions of Anki made for older computers.",
+        "Unticking \"Show my forest on my phone\" now stays unticked after a sync from your phone.",
+        "A start date now begins the forest afresh: days before it no longer bring ancient-tree news, animals or Nature's marks.",
+        "The start date now follows Anki's day, which begins at its rollover hour."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "new": [
+        "Your forest on your phone, in AnkiDroid (turn it on in the General tab).",
+        "The forest notices how you study: good days and bad habits leave their marks.",
+        "Nature, a new setting on the General tab: choose how much the forest holds you to account for days away, from Peaceful to Wild to Merciless.",
+        "New animals to look forward to, years into your forest.",
+        "A new History tab: see how many trees each deck grows, leave decks out of the forest, or start it from a date.",
+        "New sceneries, and Memory Forest Plus on Patreon, where they arrive first.",
+        "Choose where the forest shows: on the main screen, on deck screens, or both (Fine-tuning tab)."
+      ],
+      "improved": [
+        "A tidier General tab, and a new scenery picker that shows each scenery as a picture.",
+        "Trees now stand on their own for up to two years before joining the deep forest at the back.",
+        "Rivers now wind through the middle of the forest.",
+        "Suspended cards keep their trees.",
+        "The forest uses about 25% less memory, and opening the settings no longer leaks memory.",
+        "The forest uses less CPU.",
+        "The add-on is packed about 27% smaller."
+      ],
+      "fixed": [
+        "A pond now appears after one week away instead of two.",
+        "The forest no longer looks wrong after an update.",
+        "Aurora night's mountains no longer vanish behind a very big forest.",
+        "Ponds stay on the ground and no longer overlap.",
+        "The settings cog no longer grows a border on hover."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "notes": [
+        "First release."
+      ]
+    }
+  ]
+}

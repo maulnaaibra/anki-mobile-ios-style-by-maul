@@ -4,3 +4,5 @@ error.log
 web/wallpaper.*
 installed_version.txt
 ankiconnect/__pycache__/
+memory_forest/__pycache__/
+memory_forest/user_files/

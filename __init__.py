@@ -39,7 +39,7 @@ except Exception:
     PKG = os.path.basename(ADDON_DIR)
 
 try:
-    mw.addonManager.setWebExports(__name__, r"web/.*")
+    mw.addonManager.setWebExports(__name__, r"(?:web|memory_forest/web)/.*")
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 16
+ADDON_VERSION = 17
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -634,6 +634,29 @@ html.night-mode tr.deck .gears { filter: invert(1) !important; opacity: .45; }
   html body { padding: 10px 14px 16px !important; }
   tr.deck { padding: 9px 13px !important; }
 }
+/* Memory Forest panel: kasih latar kartu biar kontras walau wallpaper foto */
+.af-panel {
+  background: var(--ios-card) !important;
+  color: var(--ios-text) !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--ios-sep) !important;
+  box-shadow: var(--ios-shadow) !important;
+  padding: 12px !important;
+  margin: 18px auto 12px !important;
+  max-width: 720px !important;
+  box-sizing: border-box !important;
+  --fg: var(--ios-text);
+  --fg-subtle: var(--ios-muted);
+  --fg-faint: var(--ios-faint);
+  --fg-link: var(--ios-blue);
+  --canvas: var(--ios-card);
+  --canvas-elevated: var(--ios-card);
+  --canvas-inset: var(--ios-card);
+  --border: var(--ios-sep);
+  --border-subtle: var(--ios-sep);
+}
+.af-panel .af-scene { border-radius: 12px !important; overflow: hidden !important; }
+.af-panel .af-caption, .af-panel .af-visit { color: var(--ios-muted) !important; }
 """
 
 # ---------- Deck overview ----------
@@ -737,6 +760,27 @@ body > center > table > tbody > tr > td > table td:last-child { font-weight: 600
   box-sizing: border-box !important;
 }
 #study:active { opacity: .75; }
+/* Memory Forest panel di overview */
+.af-panel {
+  background: var(--ios-card) !important;
+  color: var(--ios-text) !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--ios-sep) !important;
+  box-shadow: var(--ios-shadow) !important;
+  padding: 12px !important;
+  margin: 18px auto 12px !important;
+  max-width: 720px !important;
+  box-sizing: border-box !important;
+  --fg: var(--ios-text);
+  --fg-subtle: var(--ios-muted);
+  --fg-faint: var(--ios-faint);
+  --fg-link: var(--ios-blue);
+  --canvas: var(--ios-card);
+  --canvas-elevated: var(--ios-card);
+  --canvas-inset: var(--ios-card);
+  --border: var(--ios-sep);
+  --border-subtle: var(--ios-sep);
+}
 """
 
 # ---------- Top toolbar ----------
@@ -1665,3 +1709,8 @@ gui_hooks.webview_will_set_content.append(on_webview_will_set_content)
 gui_hooks.main_window_did_init.append(on_main_window_ready)
 gui_hooks.card_layout_will_show.append(on_card_layout_will_show)
 gui_hooks.webview_did_receive_js_message.append(on_js_message)
+
+try:
+    from . import memory_forest as _memory_forest  # noqa: F401
+except Exception:
+    log_error("memory_forest import")
