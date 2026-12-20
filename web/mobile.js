@@ -160,15 +160,25 @@
       bar.id = "ml-ac-bar";
       bar.className = "ml-ac-bar";
       bar.innerHTML =
-        '<span class="ml-ac-text">AnkiConnect</span>' +
+        '<span class="ml-ac-item"><span class="ml-ac-text">Forest</span>' +
+        '<label class="ml-switch"><input type="checkbox" id="ml-mf-checkbox">' +
+        '<span class="ml-slider"></span></label></span>' +
+        '<span class="ml-ac-item"><span class="ml-ac-text">AnkiConnect</span>' +
         '<label class="ml-switch"><input type="checkbox" id="ml-ac-checkbox">' +
-        '<span class="ml-slider"></span></label>';
+        '<span class="ml-slider"></span></label></span>';
       header.insertBefore(bar, header.firstChild);
-      var cb = bar.querySelector("input");
+      var cb = bar.querySelector("#ml-ac-checkbox");
       cb.checked = !!window.__ML_AC_ENABLED;
       cb.addEventListener("change", function () {
         try {
           if (window.pycmd) pycmd("ml_ac:" + (cb.checked ? "1" : "0"));
+        } catch (err) {}
+      });
+      var mf = bar.querySelector("#ml-mf-checkbox");
+      mf.checked = window.__ML_MF_ENABLED !== false;
+      mf.addEventListener("change", function () {
+        try {
+          if (window.pycmd) pycmd("ml_mf:" + (mf.checked ? "1" : "0"));
         } catch (err) {}
       });
     } catch (err) {}

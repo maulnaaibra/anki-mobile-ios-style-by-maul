@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 20
+ADDON_VERSION = 21
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -847,7 +847,7 @@ html body {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   width: 100%;
   box-sizing: border-box;
   padding: 3px 10px 0 10px;
@@ -856,6 +856,11 @@ html body {
   font-weight: 600;
   color: var(--ios-muted) !important;
   line-height: 1;
+}
+.ml-ac-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .ml-switch {
   position: relative;
@@ -1134,11 +1139,36 @@ def set_ankiconnect_enabled(enabled, save=True):
         log_error("ankiconnect toggle")
 
 
+def memory_forest_enabled(conf=None):
+    try:
+        c = conf if conf is not None else get_conf()
+        return bool(c.get("main_forest", True)) or bool(c.get("calendar_main", True))
+    except Exception:
+        return True
+
+
+def set_memory_forest_enabled(enabled, save=True):
+    conf = get_conf()
+    conf["main_forest"] = bool(enabled)
+    conf["calendar_main"] = bool(enabled)
+    # keep forest off on deck screens biar ringan
+    conf["deck_forest_mode"] = "off"
+    conf["calendar_decks"] = False
+    conf["finished_decks"] = False
+    if save:
+        save_conf(conf)
+    refresh_ui()
+
+
 def on_js_message(handled, message, context):
     try:
         if isinstance(message, str) and message.startswith("ml_ac:"):
             val = message.split(":", 1)[1].strip() == "1"
             set_ankiconnect_enabled(val, save=True)
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_mf:"):
+            val = message.split(":", 1)[1].strip() == "1"
+            set_memory_forest_enabled(val, save=True)
             return (True, None)
     except Exception:
         log_error("js message")
@@ -1150,9 +1180,12 @@ def on_webview_will_set_content(web_content, context):
         name = type(context).__name__
         if name == "TopToolbar":
             try:
-                enabled = bool(get_conf().get("ankiconnect", False))
+                conf = get_conf()
+                enabled = bool(conf.get("ankiconnect", False))
+                mf_enabled = memory_forest_enabled(conf)
                 web_content.head += (
                     f"\n<script>window.__ML_AC_ENABLED = {'true' if enabled else 'false'};"
+                    f"window.__ML_MF_ENABLED = {'true' if mf_enabled else 'false'};"
                     f"window.__ML_IS_TOPBAR = true;</script>\n"
                 )
             except Exception:
