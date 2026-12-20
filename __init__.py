@@ -33,6 +33,7 @@ from aqt.qt import (
     QTimer,
     QUrl,
     QVBoxLayout,
+    QWidget,
     Qt,
 )
 
@@ -51,11 +52,11 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "webBindPort": 8765}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "webBindPort": 8765}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 39
+ADDON_VERSION = 40
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -138,6 +139,8 @@ def save_conf(conf):
 
 
 def wallpaper_url(conf):
+    if not conf.get("wallpaper_enabled", True):
+        return ""
     name = conf.get("wallpaper") or ""
     if not name:
         return ""
@@ -981,12 +984,12 @@ html body {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   box-sizing: border-box;
-  padding: 3px 10px 0 10px;
+  padding: 3px 8px 0 8px;
   font-family: var(--ios-font) !important;
-  font-size: 11px !important;
+  font-size: 10.5px !important;
   font-weight: 600;
   color: var(--ios-muted) !important;
   line-height: 1;
@@ -1404,34 +1407,54 @@ def style_menubar():
             return
         dark = system_is_dark()
         if dark:
-            bg, fg, sel, sel_fg, lblc = "#1c1c1e", "#e5e5ea", "rgba(255,255,255,0.14)", "#ffffff", "#8e8e93"
+            bg, bg2, fg, sel, sel_fg, lblc, border = (
+                "#232328", "#161618", "#e5e5ea", "rgba(255,255,255,0.16)", "#ffffff", "#a1a1aa", "rgba(255,255,255,0.08)"
+            )
         else:
-            bg, fg, sel, sel_fg, lblc = "#f2f2f2", "#1c1c1e", "rgba(0,0,0,0.08)", "#000000", "#6b7280"
+            bg, bg2, fg, sel, sel_fg, lblc, border = (
+                "#ffffff", "#ececf2", "#1c1c1e", "rgba(0,0,0,0.08)", "#000000", "#6b7280", "rgba(0,0,0,0.10)"
+            )
         mb.setStyleSheet(
-            f"QMenuBar {{ background: {bg}; color: {fg}; font-size: 15px; "
-            f"font-weight: 500; padding: 2px 8px; border: none; }} "
+            f"QMenuBar {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, "
+            f"stop:0 {bg}, stop:0.55 {bg2}, stop:1 {bg}); color: {fg}; font-size: 15px; "
+            f"font-weight: 500; padding: 2px 8px; border: none; "
+            f"border-bottom: 1px solid {border}; }} "
             f"QMenuBar::item {{ padding: 5px 9px; margin: 0 1px; border-radius: 8px; "
             f"background: transparent; }} "
             f"QMenuBar::item:selected {{ background: {sel}; color: {sel_fg}; }}"
         )
         try:
+            mb.setNativeMenuBar(False)
+        except Exception:
+            pass
+        try:
             mb.setFixedHeight(36)
         except Exception:
             pass
         try:
-            lbl = getattr(mw, "_mobilelook_menubar_label", None)
-            if lbl is None:
-                lbl = QLabel("iOS STYLE BY MAUL")
+            wrap = getattr(mw, "_mobilelook_menubar_wrap", None)
+            if wrap is None:
+                wrap = QWidget(mb)
+                lay = QHBoxLayout(wrap)
+                lay.setContentsMargins(0, 0, 10, 0)
+                lay.setSpacing(0)
+                lbl = QLabel("✦ iOS STYLE BY MAUL")
+                lay.addWidget(lbl)
+                wrap.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
                 try:
-                    lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+                    wrap.setStyleSheet("QWidget { background: transparent; }")
                 except Exception:
                     pass
-                mb.setCornerWidget(lbl, Qt.Corner.TopRightCorner)
+                mb.setCornerWidget(wrap, Qt.Corner.TopRightCorner)
+                mw._mobilelook_menubar_wrap = wrap
                 mw._mobilelook_menubar_label = lbl
-            lbl.setStyleSheet(
-                f"QLabel {{ color: {lblc}; font-size: 10px; font-weight: 700; "
-                f"padding: 0 8px; background: transparent; }}"
-            )
+            lbl = getattr(mw, "_mobilelook_menubar_label", None)
+            if lbl is not None:
+                lbl.setStyleSheet(
+                    f"QLabel {{ color: {lblc}; font-size: 10px; font-weight: 700; "
+                    f"padding: 0; background: transparent; }}"
+                )
+            wrap.show()
         except Exception:
             pass
         try:
@@ -1454,6 +1477,13 @@ def on_js_message(handled, message, context):
         if isinstance(message, str) and message.startswith("ml_bg:"):
             val = message.split(":", 1)[1].strip() == "1"
             set_background_enabled(val)
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_wp:"):
+            val = message.split(":", 1)[1].strip() == "1"
+            conf = get_conf()
+            conf["wallpaper_enabled"] = bool(val)
+            save_conf(conf)
+            refresh_ui()
             return (True, None)
         if isinstance(message, str) and message == "ml_back":
             try:
@@ -1547,10 +1577,12 @@ def on_webview_will_set_content(web_content, context):
                 enabled = bool(conf.get("ankiconnect", False))
                 bg_supported = _bg_supported()
                 bg_enabled = _bg_enabled()
+                wp_enabled = bool(conf.get("wallpaper_enabled", True))
                 web_content.head += (
                     f"\n<script>window.__ML_AC_ENABLED = {'true' if enabled else 'false'};"
                     f"window.__ML_BG_SUPPORTED = {'true' if bg_supported else 'false'};"
                     f"window.__ML_BG_ENABLED = {'true' if bg_enabled else 'false'};"
+                    f"window.__ML_WP_ENABLED = {'true' if wp_enabled else 'false'};"
                     f"window.__ML_IS_TOPBAR = true;</script>\n"
                 )
             except Exception:

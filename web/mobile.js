@@ -460,6 +460,9 @@
             '<label class="ml-switch"><input type="checkbox" id="ml-bg-checkbox">' +
             '<span class="ml-slider"></span></label></span>'
           : "") +
+        '<span class="ml-ac-item"><span class="ml-ac-text">Wallpaper</span>' +
+        '<label class="ml-switch"><input type="checkbox" id="ml-wp-checkbox">' +
+        '<span class="ml-slider"></span></label></span>' +
         '<span class="ml-ac-item"><span class="ml-ac-text">AnkiConnect</span>' +
         '<label class="ml-switch"><input type="checkbox" id="ml-ac-checkbox">' +
         '<span class="ml-slider"></span></label></span>';
@@ -477,6 +480,15 @@
         bg.addEventListener("change", function () {
           try {
             if (window.pycmd) pycmd("ml_bg:" + (bg.checked ? "1" : "0"));
+          } catch (err) {}
+        });
+      }
+      var wp = bar.querySelector("#ml-wp-checkbox");
+      if (wp) {
+        wp.checked = window.__ML_WP_ENABLED !== false;
+        wp.addEventListener("change", function () {
+          try {
+            if (window.pycmd) pycmd("ml_wp:" + (wp.checked ? "1" : "0"));
           } catch (err) {}
         });
       }
