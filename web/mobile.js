@@ -150,11 +150,12 @@
     } catch (err) {}
   }
 
-  // Toggle AnkiConnect di bar paling atas
+  // Toggle AnkiConnect di bar paling atas (khusus TopToolbar, jangan di preview/card)
   function setupACToggle() {
     try {
+      if (window.__ML_IS_TOPBAR !== true) return;
       var header = document.querySelector(".header");
-      if (!header || document.getElementById("ml-ac-bar")) return;
+      if (!header || !header.querySelector(".toolbar") || document.getElementById("ml-ac-bar")) return;
       var bar = document.createElement("div");
       bar.id = "ml-ac-bar";
       bar.className = "ml-ac-bar";
@@ -182,8 +183,12 @@
       }
     } catch (err) {}
     try {
-      document.documentElement.style.overflowX = "hidden";
-      document.body.style.overflowX = "hidden";
+      document.documentElement.style.overflowX = "clip";
+      document.body.style.overflowX = "clip";
+      document.documentElement.style.webkitOverflowScrolling = "touch";
+      document.body.style.webkitOverflowScrolling = "touch";
+      document.documentElement.style.scrollBehavior = "smooth";
+      document.body.style.scrollBehavior = "smooth";
     } catch (err) {}
   }
 

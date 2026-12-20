@@ -102,8 +102,13 @@ class AnkiConnect:
             self.timer.timeout.connect(self.advance)
             self.timer.start(util.setting('apiPollInterval'))
         except Exception as error:
-            QMessageBox.critical(self.window(), 'AnkiConnect', str(error))
-            return
+            print('AnkiConnect startWebServer error:', error)
+            try:
+                self.server.close()
+            except Exception:
+                pass
+            self.timer = None
+            return False
 
         if macos_helper is not None:
             try:
@@ -111,6 +116,7 @@ class AnkiConnect:
                 macos_helper.disable_appnap()
             except Exception as error:
                 print('AnkiConnect: failed to disable App Nap: {}'.format(error))
+        return True
 
     def advance(self):
         self.server.advance()
@@ -762,7 +768,9 @@ if __name__ != "plugin":
                 _hooks_registered = True
             if not _server_started:
                 ac.initLogging()
-                ac.startWebServer()
+                ok = ac.startWebServer()
+                if not ok:
+                    return False
                 _server_started = True
             return True
         except Exception as e:

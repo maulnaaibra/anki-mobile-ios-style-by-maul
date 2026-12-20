@@ -43,11 +43,11 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "webBindPort": 8765}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 14
+ADDON_VERSION = 15
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -144,7 +144,7 @@ html.night-mode, html[data-bs-theme="dark"], body.nightMode {
 
 NO_DRAG_CSS = """
 html, body {
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   max-width: 100vw !important;
   -webkit-user-select: none !important;
   user-select: none !important;
@@ -153,6 +153,13 @@ html, body {
   overscroll-behavior: none !important;
   touch-action: pan-y !important;
   -webkit-tap-highlight-color: transparent !important;
+  -webkit-overflow-scrolling: touch !important;
+  scroll-behavior: smooth !important;
+}
+body { overscroll-behavior-y: contain !important; }
+@keyframes mlFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 img, a, table, tr, td, div, span {
   -webkit-user-drag: none !important;
@@ -189,10 +196,12 @@ def wallpaper_layer_css(conf, wu):
         photo_op = 1.0
     if blur > 0:
         inset = "-30px"
-        transform = "scale(1.05)"
+        transform = "scale(1.05) translateZ(0)"
+        filt = f"blur({blur}px)"
     else:
         inset = "0"
-        transform = "none"
+        transform = "translateZ(0)"
+        filt = "none"
     return f"""
 html::before {{
   content: "";
@@ -208,10 +217,13 @@ html::before {{
   background-size: cover !important;
   background-position: center center !important;
   background-repeat: no-repeat !important;
-  filter: blur({blur}px);
-  transform: {transform};
+  filter: {filt} !important;
+  transform: {transform} !important;
   opacity: {photo_op};
   pointer-events: none !important;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }}
 html::after {{
   content: "";
@@ -473,7 +485,7 @@ tr.deck {
   cursor: pointer;
   -webkit-user-drag: none !important;
   transition: none !important;
-  animation: none !important;
+  animation: mlFadeIn .22s ease-out both !important;
 }
 tr.deck.ml-subdeck {
   background: #ececf2 !important;
@@ -505,7 +517,6 @@ tr.deck, tr.deck td, tr.deck a, tr.deck span {
   translate: none !important;
   scale: none !important;
   transition: none !important;
-  animation: none !important;
 }
 tr.deck.current { background: #dbeafe !important; }
 tr.deck.ml-subdeck.current { background: #dbeafe !important; }
@@ -933,13 +944,97 @@ _ac_mod = None
 _ac_started = False
 
 
+def _find_external_ankiconnect():
+    try:
+        for name, mod in list(sys.modules.items()):
+            if mod is None:
+                continue
+            if name == __name__ or name.startswith(__name__ + "."):
+                continue
+            ac = getattr(mod, "ac", None)
+            if ac is not None and hasattr(ac, "server") and hasattr(ac, "startWebServer"):
+                return mod
+    except Exception:
+        pass
+    return None
+
+
 def _get_ankiconnect():
     global _ac_mod
     if _ac_mod is not None:
         return _ac_mod
+    ext = _find_external_ankiconnect()
+    if ext is not None:
+        _ac_mod = ext
+        return _ac_mod
     from . import ankiconnect as acmod
     _ac_mod = acmod
     return _ac_mod
+
+
+def _port_in_use(port):
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(0.4)
+    try:
+        return s.connect_ex(("127.0.0.1", int(port))) == 0
+    except Exception:
+        return False
+    finally:
+        try:
+            s.close()
+        except Exception:
+            pass
+
+
+def _ac_running(mod):
+    try:
+        ac = getattr(mod, "ac", None)
+        if ac is None:
+            return False
+        srv = getattr(ac, "server", None)
+        return bool(getattr(srv, "sock", None) is not None)
+    except Exception:
+        return False
+
+
+def _start_ac_module(mod):
+    try:
+        if hasattr(mod, "start_ankiconnect"):
+            return bool(mod.start_ankiconnect())
+        ac = getattr(mod, "ac", None)
+        if ac is None:
+            return False
+        if getattr(ac, "timer", None) is None:
+            ac.initLogging()
+            ac.startWebServer()
+        return True
+    except Exception:
+        log_error("ankiconnect start")
+        return False
+
+
+def _stop_ac_module(mod):
+    try:
+        if hasattr(mod, "stop_ankiconnect"):
+            return bool(mod.stop_ankiconnect())
+        ac = getattr(mod, "ac", None)
+        if ac is None:
+            return True
+        if getattr(ac, "timer", None) is not None:
+            try:
+                ac.timer.stop()
+            except Exception:
+                pass
+            ac.timer = None
+        try:
+            ac.server.close()
+        except Exception:
+            pass
+        return True
+    except Exception:
+        log_error("ankiconnect stop")
+        return False
 
 
 def set_ankiconnect_enabled(enabled, save=True):
@@ -951,10 +1046,33 @@ def set_ankiconnect_enabled(enabled, save=True):
     try:
         mod = _get_ankiconnect()
         if enabled:
-            mod.start_ankiconnect()
-            _ac_started = True
+            if _ac_running(mod):
+                _ac_started = True
+                return
+            # kalau port terpakai, coba pindah port otomatis untuk bundled server
+            try:
+                port = int(conf.get("webBindPort", 8765) or 8765)
+            except Exception:
+                port = 8765
+            if _port_in_use(port):
+                # mungkin AnkiConnect eksternal sudah jalan tanpa module terdeteksi
+                new_port = None
+                for p in range(port + 1, port + 21):
+                    if not _port_in_use(p):
+                        new_port = p
+                        break
+                if new_port:
+                    conf["webBindPort"] = new_port
+                    save_conf(conf)
+                    try:
+                        from . import ankiconnect as acmod
+                        acmod.util.DEFAULT_CONFIG["webBindPort"] = new_port
+                    except Exception:
+                        pass
+            ok = _start_ac_module(mod)
+            _ac_started = bool(ok)
         else:
-            mod.stop_ankiconnect()
+            _stop_ac_module(mod)
             _ac_started = False
     except Exception:
         log_error("ankiconnect toggle")
@@ -977,7 +1095,10 @@ def on_webview_will_set_content(web_content, context):
         if name == "TopToolbar":
             try:
                 enabled = bool(get_conf().get("ankiconnect", False))
-                web_content.head += f"\n<script>window.__ML_AC_ENABLED = {'true' if enabled else 'false'};</script>\n"
+                web_content.head += (
+                    f"\n<script>window.__ML_AC_ENABLED = {'true' if enabled else 'false'};"
+                    f"window.__ML_IS_TOPBAR = true;</script>\n"
+                )
             except Exception:
                 pass
         css = css_for_context(context)

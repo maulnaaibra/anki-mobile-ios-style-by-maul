@@ -5,5 +5,6 @@
   "dim": 35,
   "blur": 0,
   "opacity": 100,
-  "ankiconnect": false
+  "ankiconnect": false,
+  "webBindPort": 8765
 }
