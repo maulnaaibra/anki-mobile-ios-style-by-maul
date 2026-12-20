@@ -22,6 +22,7 @@ from aqt.qt import (
     QDialog,
     QDialogButtonBox,
     QFileDialog,
+    QGuiApplication,
     QHBoxLayout,
     QImage,
     QLabel,
@@ -54,7 +55,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 38
+ADDON_VERSION = 39
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -172,7 +173,7 @@ IOS_VARS = """
   --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
     "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
 }
-html.night-mode, html[data-bs-theme="dark"], body.nightMode {
+html.ml-dark {
   --ios-blue: #0a84ff;
   --ios-green: #30d158;
   --ios-red: #ff453a;
@@ -557,21 +558,19 @@ tr.deck.ml-subdeck {
 }
 tr.deck.ml-subdeck a.deck { font-size: 15px !important; }
 tr.deck.ml-subdeck a.deck::before { content: "↳ "; color: var(--ios-muted); }
-html.night-mode tr.deck.ml-subdeck, html[data-bs-theme="dark"] tr.deck.ml-subdeck {
+html.ml-dark tr.deck.ml-subdeck {
   background: #242426 !important;
 }
 tr.deck.ml-subdeck[data-depth="2"] { background: #e4e4ec !important; }
-html.night-mode tr.deck.ml-subdeck[data-depth="2"], html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"] {
+html.ml-dark tr.deck.ml-subdeck[data-depth="2"] {
   background: #2a2a2d !important;
 }
 tr.deck.ml-touch, tr.deck:active { background: #cfe3ff !important; }
 tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #cfe3ff !important; }
-html.night-mode tr.deck.ml-touch, html[data-bs-theme="dark"] tr.deck.ml-touch,
-html.night-mode tr.deck:active, html[data-bs-theme="dark"] tr.deck:active {
+html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active {
   background: #1e3a5f !important;
 }
-html.night-mode tr.deck.ml-subdeck.ml-touch, html.night-mode tr.deck.ml-subdeck:active,
-html[data-bs-theme="dark"] tr.deck.ml-subdeck.ml-touch, html[data-bs-theme="dark"] tr.deck.ml-subdeck:active {
+html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active {
   background: #1e3a5f !important;
 }
 tr.deck td, tr.deck a, tr.deck span {
@@ -583,9 +582,8 @@ tr.deck td, tr.deck a, tr.deck span {
 tr.deck.current { background: #dbeafe !important; }
 tr.deck.ml-subdeck.current { background: #dbeafe !important; }
 tr.deck.ml-subdeck[data-depth="2"].current { background: #dbeafe !important; }
-html.night-mode tr.deck.current, html[data-bs-theme="dark"] tr.deck.current,
-html.night-mode tr.deck.ml-subdeck.current, html[data-bs-theme="dark"] tr.deck.ml-subdeck.current,
-html.night-mode tr.deck.ml-subdeck[data-depth="2"].current, html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"].current {
+html.ml-dark tr.deck.current, html.ml-dark tr.deck.ml-subdeck.current,
+html.ml-dark tr.deck.ml-subdeck[data-depth="2"].current {
   background: #1e3a5f !important;
 }
 tr.deck td, tr.deck.current td, tr.deck:hover td {
@@ -677,7 +675,7 @@ tr.deck .gears {
   filter: none !important;
   pointer-events: none;
 }
-html.night-mode tr.deck .gears { filter: invert(1) !important; opacity: .45; }
+html.ml-dark tr.deck .gears { filter: invert(1) !important; opacity: .45; }
 #studiedToday {
   display: block !important;  max-width: 720px;
   margin: 14px auto 0 !important;
@@ -700,7 +698,7 @@ tr.deck.ml-selected {
   background: #dbeafe !important;
   box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
 }
-html.night-mode tr.deck.ml-selected, html[data-bs-theme="dark"] tr.deck.ml-selected {
+html.ml-dark tr.deck.ml-selected {
   background: #173a63 !important;
   box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
 }
@@ -1369,6 +1367,34 @@ def set_background_enabled(on):
         log_error("background toggle")
 
 
+def system_is_dark():
+    try:
+        app = QGuiApplication.instance()
+        if app is not None:
+            scheme = app.styleHints().colorScheme()
+            s = str(scheme)
+            if "Dark" in s:
+                return True
+            if "Light" in s:
+                return False
+    except Exception:
+        pass
+    try:
+        from aqt.theme import Theme
+        t = mw.pm.theme()
+        if t == Theme.DARK:
+            return True
+        if t == Theme.LIGHT:
+            return False
+    except Exception:
+        pass
+    try:
+        from aqt.theme import theme_manager
+        return bool(theme_manager.night_mode)
+    except Exception:
+        return False
+
+
 def style_menubar():
     try:
         if not is_mobile_device():
@@ -1376,12 +1402,17 @@ def style_menubar():
         mb = getattr(mw, "menuBar", lambda: None)()
         if mb is None:
             return
+        dark = system_is_dark()
+        if dark:
+            bg, fg, sel, sel_fg, lblc = "#1c1c1e", "#e5e5ea", "rgba(255,255,255,0.14)", "#ffffff", "#8e8e93"
+        else:
+            bg, fg, sel, sel_fg, lblc = "#f2f2f2", "#1c1c1e", "rgba(0,0,0,0.08)", "#000000", "#6b7280"
         mb.setStyleSheet(
-            "QMenuBar { background: #1c1c1e; color: #e5e5ea; font-size: 15px; "
-            "font-weight: 500; padding: 2px 8px; border: none; } "
-            "QMenuBar::item { padding: 5px 9px; margin: 0 1px; border-radius: 8px; "
-            "background: transparent; } "
-            "QMenuBar::item:selected { background: rgba(255,255,255,0.14); color: #ffffff; }"
+            f"QMenuBar {{ background: {bg}; color: {fg}; font-size: 15px; "
+            f"font-weight: 500; padding: 2px 8px; border: none; }} "
+            f"QMenuBar::item {{ padding: 5px 9px; margin: 0 1px; border-radius: 8px; "
+            f"background: transparent; }} "
+            f"QMenuBar::item:selected {{ background: {sel}; color: {sel_fg}; }}"
         )
         try:
             mb.setFixedHeight(36)
@@ -1391,16 +1422,23 @@ def style_menubar():
             lbl = getattr(mw, "_mobilelook_menubar_label", None)
             if lbl is None:
                 lbl = QLabel("iOS STYLE BY MAUL")
-                lbl.setStyleSheet(
-                    "QLabel { color: #8e8e93; font-size: 10px; font-weight: 700; "
-                    "padding: 0 8px; background: transparent; }"
-                )
                 try:
                     lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
                 except Exception:
                     pass
                 mb.setCornerWidget(lbl, Qt.Corner.TopRightCorner)
                 mw._mobilelook_menubar_label = lbl
+            lbl.setStyleSheet(
+                f"QLabel {{ color: {lblc}; font-size: 10px; font-weight: 700; "
+                f"padding: 0 8px; background: transparent; }}"
+            )
+        except Exception:
+            pass
+        try:
+            hints = QGuiApplication.styleHints()
+            if not getattr(mw, "_mobilelook_scheme_conn", False):
+                hints.colorSchemeChanged.connect(lambda *a: style_menubar())
+                mw._mobilelook_scheme_conn = True
         except Exception:
             pass
     except Exception:
@@ -1520,7 +1558,16 @@ def on_webview_will_set_content(web_content, context):
         css = css_for_context(context)
         if not css:
             return
-        web_content.head += f"\n<style id='mobile-look-style'>\n{css}\n</style>\n"
+        dark_default = "true" if system_is_dark() else "false"
+        theme_js = (
+            "<script>(function(){try{"
+            "var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');"
+            "function ap(){var d=mq?mq.matches:" + dark_default + ";"
+            "document.documentElement.classList.toggle('ml-dark',!!d);}"
+            "ap();if(mq){if(mq.addEventListener)mq.addEventListener('change',ap);"
+            "else if(mq.addListener)mq.addListener(ap);}}catch(e){}})();</script>\n"
+        )
+        web_content.head += theme_js + f"\n<style id='mobile-look-style'>\n{css}\n</style>\n"
         try:
             web_content.js.append(f"/_addons/{PKG}/web/mobile.js")
         except Exception:
