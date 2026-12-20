@@ -122,6 +122,51 @@
     } catch (err) {}
   }
 
+  function openSimpleSheet(titleText, items) {
+    try {
+      closeDeckSheet();
+      var ov = document.createElement("div");
+      ov.id = "ml-sheet-overlay";
+      var sheet = document.createElement("div");
+      sheet.id = "ml-sheet";
+      var title = document.createElement("div");
+      title.className = "ml-sheet-title";
+      title.textContent = titleText || "";
+      sheet.appendChild(title);
+      for (var i = 0; i < items.length; i++) {
+        (function (item) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "ml-sheet-btn" + (item.danger ? " ml-danger" : "");
+          b.textContent = item.label;
+          b.addEventListener("click", function (e) {
+            stop(e);
+            closeDeckSheet();
+            try { item.fn(); } catch (err) {}
+          });
+          sheet.appendChild(b);
+        })(items[i]);
+      }
+      var cancelWrap = document.createElement("div");
+      cancelWrap.style.padding = "0 8px 8px 8px";
+      var cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "ml-sheet-btn ml-sheet-cancel";
+      cancel.textContent = "Batal";
+      cancel.addEventListener("click", function (e) {
+        stop(e);
+        closeDeckSheet();
+      });
+      cancelWrap.appendChild(cancel);
+      sheet.appendChild(cancelWrap);
+      ov.appendChild(sheet);
+      ov.addEventListener("click", function (e) {
+        if (e.target === ov) closeDeckSheet();
+      });
+      document.body.appendChild(ov);
+    } catch (err) {}
+  }
+
   function openDeckSheet(row) {
     try {
       if (!row) return;
@@ -327,14 +372,129 @@
         var tr = rows[i];
         var td = tr.querySelector("td.decktd");
         if (!td) continue;
-        var html = td.innerHTML || "";
-        var pre = html.split("<a")[0];
-        var n = (pre.match(/&nbsp;|\u00a0/g) || []).length;
-        var depth = Math.round(n / 6);
-        tr.setAttribute("data-depth", String(depth));
-        tr.style.setProperty("--ml-depth", String(depth));
-        if (depth > 0) tr.classList.add("ml-subdeck");
-        else tr.classList.remove("ml-subdeck");
+        if (!tr.__mlDepthLocked) {
+          var html = td.innerHTML || "";
+          var pre = html.split("<a")[0];
+          var n = (pre.match(/&nbsp;|\u00a0/g) || []).length;
+          var depth = Math.round(n / 6);
+          tr.setAttribute("data-depth", String(depth));
+          tr.style.setProperty("--ml-depth", String(depth));
+          if (depth > 0) tr.classList.add("ml-subdeck");
+          else tr.classList.remove("ml-subdeck");
+          // buang spasi &nbsp; indentasi bawaan Anki, indentasi diatur CSS
+          var node = td.firstChild;
+          while (node) {
+            var next = node.nextSibling;
+            if (node.nodeType === 3) {
+              var txt = (node.nodeValue || "").replace(/[\s\u00a0]+/g, "");
+              if (!txt) {
+                td.removeChild(node);
+                node = next;
+                continue;
+              }
+              node.nodeValue = (node.nodeValue || "").replace(/^[\s\u00a0]+/, "");
+              break;
+            }
+            if (node.nodeType === 1) {
+              if (node.classList && node.classList.contains("collapse")) {
+                node = next;
+                continue;
+              }
+              break;
+            }
+            node = next;
+          }
+          tr.__mlDepthLocked = true;
+        }
+      }
+    } catch (err) {}
+  }
+
+  function decorateDeckRow(tr) {
+    try {
+      var td = tr.querySelector("td.decktd");
+      if (!td) return;
+      function cnt(sel) {
+        var el = tr.querySelector(sel);
+        if (!el) return 0;
+        var m = (el.textContent || "").match(/\d+/);
+        return m ? parseInt(m[0], 10) : 0;
+      }
+      var n = cnt(".new-count");
+      var l = cnt(".learn-count");
+      var r = cnt(".review-count");
+      var total = n + l + r;
+      var meta = td.querySelector(".ml-deck-meta");
+      if (!meta) {
+        meta = document.createElement("div");
+        meta.className = "ml-deck-meta";
+        td.appendChild(meta);
+      }
+      var html =
+        '<span class="ml-total">' + total + " Total</span>" +
+        '<span class="ml-sep">|</span>' +
+        '<span class="ml-new">' + n + " New</span>" +
+        '<span class="ml-dot">·</span>' +
+        '<span class="ml-learn">' + l + " Learning</span>" +
+        '<span class="ml-dot">·</span>' +
+        '<span class="ml-review">' + r + " To Review</span>";
+      if (meta.__mlHtml !== html) {
+        meta.innerHTML = html;
+        meta.__mlHtml = html;
+      }
+      var col = td.querySelector("a.collapse");
+      if (col) {
+        var t = (col.textContent || "").trim();
+        if (t === "+") col.textContent = "▸";
+        else if (t === "−" || t === "-" || t === "–") col.textContent = "▾";
+      }
+    } catch (err) {}
+  }
+
+  function groupDecks() {
+    try {
+      var grouped = document.getElementById("ml-deck-list");
+      var all = [];
+      var rows = document.querySelectorAll("tr.deck");
+      for (var i = 0; i < rows.length; i++) all.push(rows[i]);
+      if (!all.length) return;
+      if (grouped) {
+        var outside = 0;
+        for (var j = 0; j < all.length; j++) {
+          if (!grouped.contains(all[j])) outside++;
+        }
+        if (outside === 0) {
+          for (var k = 0; k < all.length; k++) decorateDeckRow(all[k]);
+          return;
+        }
+      }
+      var first = null;
+      for (var m = 0; m < all.length; m++) {
+        if (!grouped || !grouped.contains(all[m])) { first = all[m]; break; }
+      }
+      var srcTable = first ? first.closest("table") : null;
+      if (grouped) grouped.remove();
+      var list = document.createElement("div");
+      list.id = "ml-deck-list";
+      list.className = "ml-deck-list";
+      var group = null;
+      for (var q = 0; q < all.length; q++) {
+        var tr = all[q];
+        decorateDeckRow(tr);
+        var depth = parseInt(tr.getAttribute("data-depth") || "0", 10) || 0;
+        if (depth === 0 || !group) {
+          group = document.createElement("div");
+          group.className = "ml-deck-group";
+          list.appendChild(group);
+        }
+        group.appendChild(tr);
+      }
+      if (srcTable && srcTable.parentNode) {
+        srcTable.parentNode.insertBefore(list, srcTable.nextSibling);
+        srcTable.classList.add("ml-source-table");
+        srcTable.style.display = "none";
+      } else {
+        document.body.appendChild(list);
       }
     } catch (err) {}
   }
@@ -468,11 +628,102 @@
     } catch (err) {}
   }
 
+  function setupIOSToolbarNav() {
+    try {
+      if (window.__ML_IS_TOPBAR !== true) return;
+      var tb = document.querySelector(".header .toolbar");
+      if (!tb || tb.__mlNavReady) return;
+      var decks = tb.querySelector("#decks");
+      if (!decks) return;
+      tb.__mlNavReady = true;
+      var stats = tb.querySelector("#stats");
+      var browse = tb.querySelector("#browse");
+      var add = tb.querySelector("#add");
+      var sync = tb.querySelector("#sync");
+      var icons = {
+        stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><rect x="7" y="11" width="3" height="5" rx="1" fill="currentColor" stroke="none"/><rect x="12" y="7" width="3" height="9" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="9" width="3" height="7" rx="1" fill="currentColor" stroke="none"/></svg>',
+        browse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+        add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+        sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.3 4.9"/><path d="M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3.5v4h-4"/><path d="M5.5 20.5v-4h4"/></svg>'
+      };
+      function iconify(el, key, label) {
+        if (!el) return;
+        el.classList.add("ml-nav-btn");
+        el.setAttribute("aria-label", label);
+        el.innerHTML = icons[key] || "";
+        if (key === "sync") {
+          var sp = document.createElement("img");
+          sp.id = "sync-spinner";
+          sp.src = "/_anki/imgs/refresh.svg";
+          el.appendChild(sp);
+        }
+      }
+      iconify(stats, "stats", "Stats");
+      iconify(browse, "browse", "Browse");
+      iconify(add, "add", "Add");
+      iconify(sync, "sync", "Sync");
+      decks.classList.add("ml-nav-title");
+      var left = document.createElement("div");
+      left.className = "ml-toolbar-left";
+      var right = document.createElement("div");
+      right.className = "ml-toolbar-right";
+      if (stats) left.appendChild(stats);
+      if (browse) left.appendChild(browse);
+      if (add) right.appendChild(add);
+      if (sync) right.appendChild(sync);
+      while (tb.firstChild) tb.removeChild(tb.firstChild);
+      tb.appendChild(left);
+      tb.appendChild(decks);
+      tb.appendChild(right);
+    } catch (err) {}
+  }
+
+  function setupBottomBar() {
+    try {
+      if (window.__ML_IS_TOPBAR === true) return;
+      if (document.querySelector("tr.deck") || document.querySelector(".toolbar") || document.getElementById("qa") || document.getElementById("study")) return;
+      var header = document.getElementById("header");
+      var outer = document.getElementById("outer");
+      if (!outer || !header) return;
+      if (document.getElementById("ml-bottom-pills")) return;
+      var td = header.querySelector("td") || header;
+      var orig = td.querySelectorAll("button");
+      if (!orig.length) return;
+      for (var i = 0; i < orig.length; i++) orig[i].classList.add("ml-orig-btn");
+      var wrap = document.createElement("div");
+      wrap.id = "ml-bottom-pills";
+      var addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "ml-bottom-pill";
+      addBtn.innerHTML = '<span class="ml-pill-icon">＋</span>Add/Export';
+      addBtn.addEventListener("click", function (e) {
+        stop(e);
+        openSimpleSheet("Add / Export", [
+          { label: "Create Deck", fn: function () { if (window.pycmd) pycmd("create"); } },
+          { label: "Import File", fn: function () { if (window.pycmd) pycmd("import"); } },
+          { label: "Get Shared Deck", fn: function () { if (window.pycmd) pycmd("shared"); } }
+        ]);
+      });
+      var syncBtn = document.createElement("button");
+      syncBtn.type = "button";
+      syncBtn.className = "ml-bottom-pill";
+      syncBtn.innerHTML = '<span class="ml-pill-icon">⟳</span>Synchronize';
+      syncBtn.addEventListener("click", function (e) {
+        stop(e);
+        if (window.pycmd) pycmd("sync");
+      });
+      wrap.appendChild(addBtn);
+      wrap.appendChild(syncBtn);
+      td.appendChild(wrap);
+    } catch (err) {}
+  }
+
   // Toggle AnkiConnect di bar paling atas
   function setupACToggle() {
     try {
       if (window.__ML_IS_TOPBAR !== true) return;
       setupMenuBar();
+      setupIOSToolbarNav();
       var header = document.querySelector(".header");
       if (!header || !header.querySelector(".toolbar") || document.getElementById("ml-ac-bar")) return;
       var bar = document.createElement("div");
@@ -573,10 +824,12 @@
 
   function runAll() {
     markDepths();
+    groupDecks();
     disableDeckDrag();
     fixShowAnswerCounts();
     filterAnswerButtons();
     setupACToggle();
+    setupBottomBar();
     installSwipeBack();
     lockBars();
     syncSelectionUI();
@@ -601,6 +854,7 @@
       clearTimeout(window.__mlDepthTimer);
       window.__mlDepthTimer = setTimeout(function () {
         markDepths();
+        groupDecks();
         disableDeckDrag();
         fixShowAnswerCounts();
         filterAnswerButtons();

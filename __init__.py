@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 44
+ADDON_VERSION = 45
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -70,6 +70,8 @@ _update_lock = threading.Lock()
 
 def is_mobile_device():
     try:
+        if os.environ.get("MOBILELOOK_FORCE_MOBILE") == "1":
+            return True
         if sys.platform.lower() in ("ios", "android"):
             return True
         if platform.system().lower() in ("ios", "android"):
@@ -516,196 +518,202 @@ DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
-  padding: 12px 16px 20px !important;
+  padding: 10px 14px 14px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
   background-color: transparent !important;
   background-image: none !important;
   font-family: var(--ios-font) !important;
+  -webkit-font-smoothing: antialiased;
 }
-table {
-  display: block !important;
-  width: 100% !important;
+table.ml-source-table { display: none !important; }
+.ml-deck-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
   max-width: 720px;
-  margin: 0 auto !important;
-  padding: 0 !important;
-  border: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
+  margin: 0 auto;
+  box-sizing: border-box;
+  text-align: left !important;
+  -webkit-text-align: left !important;
 }
-table > tbody { display: block !important; width: 100% !important; }
-table > tbody > tr:not(.deck) { display: none !important; }
-tr.deck {
-  display: grid !important;
-  grid-template-columns: 1fr auto auto;
-  grid-template-rows: auto auto auto;
-  row-gap: 1px;
-  column-gap: 8px;
-  align-items: center;
-  margin: 0 0 10px 0 !important;
-  margin-left: calc(var(--ml-depth, 0) * 16px) !important;
-  padding: 10px 14px !important;
-  border-radius: 12px !important;
+.ml-deck-group {
+  display: flex;
+  flex-direction: column;
+  text-align: left !important;
+  -webkit-text-align: left !important;
+  width: 100%;
+  border-radius: 16px;
   background: var(--ios-card) !important;
-  border: none !important;
+  overflow: hidden;
+  box-sizing: border-box;
   box-shadow: var(--ios-shadow);
+  animation: mlDeckIn .22s ease-out both;
+}
+html.ml-dark .ml-deck-group { background: #1c1c1e !important; }
+tr.deck {
+  position: relative;
+  text-align: left !important;
+  -webkit-text-align: left !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto !important;
+  grid-template-rows: auto !important;
+  align-items: center !important;
+  gap: 0 6px !important;
+  width: 100%;
+  margin: 0 !important;
+  padding: 12px 10px 12px 14px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
   cursor: pointer;
   -webkit-user-drag: none !important;
   transition: background-color .14s ease !important;
-  animation: mlDeckIn .22s ease-out both !important;
+  animation: none !important;
+}
+tr.deck + tr.deck::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 0.5px;
+  background: var(--ios-sep);
+  opacity: .75;
+  pointer-events: none;
 }
 tr.deck.ml-subdeck {
-  background: #ececf2 !important;
-  padding: 8px 12px !important;
-  margin-bottom: 7px !important;
-  border-radius: 10px !important;
+  background: transparent !important;
+  padding: 11px 10px 11px 36px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
 }
-tr.deck.ml-subdeck a.deck { font-size: 15px !important; }
-tr.deck.ml-subdeck a.deck::before { content: "↳ "; color: var(--ios-muted); }
-html.ml-dark tr.deck.ml-subdeck {
-  background: #242426 !important;
-}
-tr.deck.ml-subdeck[data-depth="2"] { background: #e4e4ec !important; }
-html.ml-dark tr.deck.ml-subdeck[data-depth="2"] {
-  background: #2a2a2d !important;
-}
-tr.deck.ml-touch, tr.deck:active { background: #cfe3ff !important; }
-tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #cfe3ff !important; }
-html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active {
-  background: #1e3a5f !important;
-}
-html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active {
-  background: #1e3a5f !important;
-}
-tr.deck td, tr.deck a, tr.deck span {
-  transform: none !important;
-  translate: none !important;
-  scale: none !important;
-  transition: none !important;
-}
-tr.deck.current { background: #dbeafe !important; }
-tr.deck.ml-subdeck.current { background: #dbeafe !important; }
-tr.deck.ml-subdeck[data-depth="2"].current { background: #dbeafe !important; }
-html.ml-dark tr.deck.current, html.ml-dark tr.deck.ml-subdeck.current,
-html.ml-dark tr.deck.ml-subdeck[data-depth="2"].current {
-  background: #1e3a5f !important;
-}
+tr.deck.ml-subdeck[data-depth="2"] { padding-left: 50px !important; }
+tr.deck.ml-subdeck[data-depth="3"] { padding-left: 64px !important; }
 tr.deck td, tr.deck.current td, tr.deck:hover td {
   display: block !important;
   border: none !important;
   padding: 0 !important;
-  white-space: nowrap;
+  white-space: normal !important;
   background: transparent !important;
   border-radius: 0 !important;
   transition: none !important;
   animation: none !important;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
 }
 tr.deck td.decktd {
   grid-column: 1;
-  grid-row: 1 / span 3;
+  grid-row: 1;
   min-width: 0;
+  max-width: 100% !important;
   overflow: hidden;
-  text-overflow: ellipsis;
+  width: 100% !important;
+  justify-self: stretch !important;
+  align-self: stretch !important;
+  text-align: left !important;
+  -webkit-text-align: left !important;
 }
+tr.deck td:nth-of-type(2), tr.deck td:nth-of-type(3), tr.deck td:nth-of-type(4) {
+  display: none !important;
+}
+tr.deck td.opts { display: none !important; }
+tr.deck { grid-template-columns: 1fr !important; }
+tr.deck .gears {
+  visibility: visible !important;
+  opacity: .55;
+  width: 16px !important;
+  height: 16px !important;
+  padding: 0 !important;
+  filter: none !important;
+  pointer-events: none;
+}
+html.ml-dark tr.deck .gears { filter: invert(1) !important; opacity: .55; }
 tr.deck a.deck {
   color: var(--ios-text) !important;
+  font-family: var(--ios-font) !important;
   font-size: 17px !important;
-  font-weight: 400 !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
   text-decoration: none !important;
-  display: inline;
+  display: inline !important;
+  white-space: normal !important;
+}
+tr.deck.ml-subdeck a.deck {
+  font-size: 16px !important;
+  font-weight: 400 !important;
 }
 tr.deck a.collapse {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-right: 4px;
-  background: transparent;
+  width: 22px;
+  height: 22px;
+  margin: 0 2px 0 -2px !important;
+  padding: 0 !important;
+  background: transparent !important;
   color: var(--ios-muted) !important;
   text-decoration: none !important;
-  font-size: 14px;
-  line-height: 1;
-  vertical-align: middle;
-}
-tr.deck td:nth-of-type(2) { /* new */
-  grid-column: 2;
-  grid-row: 3;
-  text-align: right;
-}
-tr.deck td:nth-of-type(3) { /* learning */
-  grid-column: 2;
-  grid-row: 2;
-  text-align: right;
-}
-tr.deck td:nth-of-type(4) { /* due/review */
-  grid-column: 2;
-  grid-row: 1;
-  text-align: right;
-}
-tr.deck td[align="end"] span {
-  display: block !important;
-  text-align: right;
+  font-family: var(--ios-font) !important;
   font-size: 15px !important;
-  font-weight: 400 !important;
-  line-height: 1.15 !important;
-  background: none !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  vertical-align: -2px;
+}
+tr.deck span.collapse, tr.deck.ml-subdeck a.collapse { display: none !important; }
+.ml-deck-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  margin: 4px 0 0 24px;
   padding: 0 !important;
-  min-width: 0 !important;
-  border-radius: 0 !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  color: var(--ios-text) !important;
+  white-space: nowrap;
 }
-.new-count { color: var(--ios-blue) !important; }
-.review-count { color: var(--ios-green) !important; }
-.learn-count { color: var(--ios-red) !important; }
-.zero-count { color: var(--ios-faint) !important; opacity: 1; }
-tr.deck td.opts {
-  grid-column: 3;
-  grid-row: 1 / span 3;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-left: 2px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .06) !important;
+tr.deck.ml-subdeck .ml-deck-meta { margin-left: 0 !important; }
+
+.ml-deck-meta .ml-total { color: var(--ios-text) !important; font-weight: 700; }
+.ml-deck-meta .ml-sep { color: var(--ios-faint) !important; font-weight: 400; margin: 0 1px; }
+.ml-deck-meta .ml-new { color: var(--ios-blue) !important; }
+.ml-deck-meta .ml-learn { color: var(--ios-red) !important; }
+.ml-deck-meta .ml-review { color: var(--ios-green) !important; }
+.ml-deck-meta .ml-dot { color: var(--ios-faint) !important; font-weight: 700; margin: 0 1px; }
+html.ml-dark .ml-deck-meta .ml-new { color: #0a84ff !important; }
+html.ml-dark .ml-deck-meta .ml-learn { color: #ff453a !important; }
+html.ml-dark .ml-deck-meta .ml-review { color: #30d158 !important; }
+tr.deck.ml-touch, tr.deck:active { background: rgba(120, 120, 128, .16) !important; }
+html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: rgba(255, 255, 255, .08) !important; }
+tr.deck.current, tr.deck.ml-subdeck.current, tr.deck.ml-subdeck[data-depth="2"].current {
+  background: transparent !important;
 }
-tr.deck .gears {
-  visibility: visible !important;
-  opacity: .65;
-  width: 20px !important;
-  height: 20px !important;
-  padding: 0 !important;
-  filter: none !important;
-  pointer-events: none;
+tr.deck.ml-selected {
+  background: rgba(10, 132, 255, .18) !important;
+  box-shadow: inset 3px 0 0 var(--ios-blue) !important;
 }
-html.ml-dark tr.deck .gears { filter: invert(1) !important; opacity: .45; }
+html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !important; }
 #studiedToday {
-  display: block !important;  max-width: 720px;
+  display: block !important;
+  max-width: 720px;
   margin: 14px auto 0 !important;
-  padding: 11px 14px;
-  border-radius: 12px;
-  background: var(--ios-card) !important;
-  box-shadow: var(--ios-shadow);
+  padding: 2px 10px 12px;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--ios-muted) !important;
   font-family: var(--ios-font) !important;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.45;
   text-align: center;
   box-sizing: border-box;
-}
-@media (max-width: 600px) {
-  html body { padding: 10px 14px 16px !important; }
-  tr.deck { padding: 9px 13px !important; }
-}
-tr.deck.ml-selected {
-  background: #dbeafe !important;
-  box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
-}
-html.ml-dark tr.deck.ml-selected {
-  background: #173a63 !important;
-  box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
 }
 #ml-select-bar {
   position: fixed !important;
@@ -1097,15 +1105,79 @@ html body {
   white-space: nowrap !important;
   line-height: 1;
 }
+.toolbar {
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 2px 14px 6px !important;
+  min-height: 48px !important;
+  box-sizing: border-box !important;
+}
+.toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0;
+}
+.toolbar .ml-toolbar-left { justify-content: flex-start !important; }
+.toolbar .ml-toolbar-right { justify-content: flex-end !important; }
+.toolbar .hitem.ml-nav-btn {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(120, 120, 128, .22) !important;
+  color: var(--ios-text) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
+.toolbar .hitem.ml-nav-btn:hover, .toolbar .hitem.ml-nav-btn:active {
+  opacity: .65 !important;
+  background: rgba(120, 120, 128, .3) !important;
+}
+.toolbar .hitem.ml-nav-btn svg {
+  width: 20px !important;
+  height: 20px !important;
+  display: block !important;
+  pointer-events: none;
+}
+.toolbar .hitem.ml-nav-btn #sync-spinner { display: none !important; }
+.toolbar .hitem.ml-nav-title {
+  grid-column: 2;
+  justify-self: center;
+  font-family: var(--ios-font) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: var(--ios-text) !important;
+  padding: 6px 12px !important;
+  margin: 0 !important;
+  background: transparent !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  letter-spacing: -.2px;
+}
+/* menu bar + switch bar tampil rapi di atas navbar */
+.ml-menu-bar { padding: 4px 10px 0 8px !important; }
+.ml-ac-bar { padding: 1px 10px 2px 8px !important; }
 @media (max-width: 380px) {
-  .toolbar .hitem { font-size: 16px !important; padding: 10px 5px !important; }
+  .toolbar { padding: 2px 10px 6px !important; }
+  .toolbar .hitem.ml-nav-btn { width: 36px !important; height: 36px !important; min-width: 36px !important; }
+  .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right { gap: 7px !important; }
+  .toolbar .hitem.ml-nav-title { font-size: 17px !important; }
+  .ml-ac-bar { gap: 6px !important; font-size: 10px !important; }
 }
 """
 
 # ---------- Deck list bottom bar ----------
 DECKBOTTOM_CSS = """
 html, body {
-  background: var(--ios-bar) !important;
+  background: var(--ios-bg) !important;
   margin: 0 !important;
   padding: 0 !important;
   font-family: var(--ios-font) !important;
@@ -1116,21 +1188,17 @@ html, body {
 }
 html body { background-image: none !important; }
 #outer {
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  padding: 0 12px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  display: block !important;
+  padding: 0 !important;
   margin: 0 !important;
   box-sizing: border-box !important;
   width: 100% !important;
-  border-top: 0.5px solid var(--ios-sep) !important;
-  background: var(--ios-bar) !important;
+  border: none !important;
+  background: var(--ios-bg) !important;
 }
-#header, #header tbody, #header tr { display: flex !important; width: 100% !important; }
+#header, #header tbody, #header tr { display: block !important; width: 100% !important; }
 #header {
-  display: block !important;
   width: 100% !important;
-  max-width: 720px !important;
   margin: 0 auto !important;
   border-collapse: collapse !important;
   border-spacing: 0 !important;
@@ -1140,32 +1208,114 @@ html body { background-image: none !important; }
   display: flex !important;
   justify-content: center !important;
   align-items: center !important;
-  gap: 8px !important;
   width: 100% !important;
   margin: 0 auto !important;
-  padding: 0 !important;
-  background: var(--ios-bar) !important;
+  padding: 6px 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  background: var(--ios-bg) !important;
+  box-sizing: border-box !important;
 }
-#header button {
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  max-width: 240px !important;
+#header button.ml-orig-btn { display: none !important; }
+#ml-bottom-pills {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+}
+#ml-bottom-pills button.ml-bottom-pill {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  min-height: 46px !important;
+  padding: 0 18px !important;
   margin: 0 !important;
-  padding: 12px 6px !important;
-  border-radius: 0 !important;
   border: none !important;
+  border-radius: 999px !important;
+  background: rgba(120, 120, 128, .24) !important;
+  color: var(--ios-text) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+  box-sizing: border-box !important;
+}
+html:not(.ml-dark) #ml-bottom-pills button.ml-bottom-pill { background: rgba(120, 120, 128, .16) !important; }
+html.ml-dark #ml-bottom-pills button.ml-bottom-pill { background: #2c2c2e !important; }
+#ml-bottom-pills button.ml-bottom-pill:active { opacity: .65 !important; }
+#ml-bottom-pills .ml-pill-icon { font-size: 16px !important; line-height: 1 !important; }
+#ml-sheet-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  background: rgba(0, 0, 0, .48) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 8px calc(10px + env(safe-area-inset-bottom, 0px)) 8px !important;
+  box-sizing: border-box !important;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: mlFadeIn .15s ease-out both !important;
+}
+#ml-sheet {
+  width: 100% !important;
+  max-width: 520px !important;
+  border-radius: 18px !important;
+  background: var(--ios-card) !important;
+  border: 1px solid var(--ios-sep) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .5) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  animation: mlDeckIn .18s ease-out both !important;
+}
+#ml-sheet .ml-sheet-title {
+  padding: 14px 16px 8px !important;
+  text-align: center !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--ios-muted) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#ml-sheet .ml-sheet-btn {
+  display: block !important;
+  width: 100% !important;
+  padding: 15px 16px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-top: 0.5px solid var(--ios-sep) !important;
   background: transparent !important;
   color: var(--ios-blue) !important;
   font-family: var(--ios-font) !important;
-  font-size: 17px !important;
-  font-weight: 400 !important;
-  white-space: nowrap;
+  font-size: 18px !important;
+  font-weight: 500 !important;
   text-align: center !important;
-  -webkit-appearance: none !important;
-  box-shadow: none !important;
+  cursor: pointer !important;
   box-sizing: border-box !important;
 }
-#header button:active { opacity: .4; }
+#ml-sheet .ml-sheet-btn:active { background: rgba(120, 120, 128, .18) !important; }
+#ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
+#ml-sheet .ml-sheet-cancel {
+  margin-top: 8px !important;
+  border-radius: 14px !important;
+  border: none !important;
+  border-top: 1px solid var(--ios-sep) !important;
+  background: var(--ios-card) !important;
+  font-weight: 700 !important;
+}
 """
 
 
@@ -1199,6 +1349,8 @@ def css_for_context(context):
         "Previewer": PREVIEW_CSS,
         "MultiCardPreviewer": PREVIEW_CSS,
         "AddCards": PREVIEW_CSS,
+        "Editor": EDITOR_PAGE_CSS,
+        "NewEditor": EDITOR_PAGE_CSS,
     }.get(name, "")
     if not extra:
         # tetap suntik CSS dasar (hide scrollbar, anti seleksi) untuk webview lain di HP
@@ -1220,6 +1372,1420 @@ html body {
 }
 """
     return base + layers + extra
+
+
+# ============================================================
+# Statistics page (SvelteKit /graphs) - iOS style
+# ============================================================
+
+STATS_PAGE_CSS = """
+html.ml-stats, html.ml-stats:root {
+  --ml-bg: #f2f2f7;
+  --ml-card: #ffffff;
+  --ml-card2: #ececf2;
+  --ml-bar: #ffffff;
+  --ml-text: #000000;
+  --ml-muted: rgba(60, 60, 67, .60);
+  --ml-faint: rgba(60, 60, 67, .32);
+  --ml-sep: rgba(60, 60, 67, .20);
+  --ml-fill: rgba(118, 118, 128, .12);
+  --ml-blue: #007aff;
+  --ml-green: #34c759;
+  --ml-red: #ff3b30;
+  --ml-orange: #ff9500;
+  --canvas: var(--ml-bg) !important;
+  --canvas-elevated: var(--ml-card) !important;
+  --canvas-inset: #ffffff !important;
+  --canvas-code: #ffffff !important;
+  --canvas-glass: rgba(255, 255, 255, .85) !important;
+  --fg: var(--ml-text) !important;
+  --fg-subtle: var(--ml-muted) !important;
+  --fg-faint: var(--ml-faint) !important;
+  --fg-link: var(--ml-blue) !important;
+  --border: var(--ml-sep) !important;
+  --border-subtle: var(--ml-sep) !important;
+  --border-focus: var(--ml-blue) !important;
+  --accent-card: var(--ml-blue) !important;
+  --accent-note: var(--ml-blue) !important;
+  --button-bg: var(--ml-card2) !important;
+  --fill: var(--ml-fill) !important;
+  --state-new: var(--ml-blue) !important;
+  --state-learn: var(--ml-red) !important;
+  --state-review: var(--ml-green) !important;
+  --border-radius-medium: 18px !important;
+  --border-radius: 12px !important;
+  color-scheme: light;
+  background: var(--ml-bg) !important;
+}
+html.ml-stats.ml-dark, html.ml-stats.ml-dark:root {
+  --ml-bg: #000000;
+  --ml-card: #1c1c1e;
+  --ml-card2: #2c2c2e;
+  --ml-bar: #1c1c1e;
+  --ml-text: #ffffff;
+  --ml-muted: rgba(235, 235, 245, .62);
+  --ml-faint: rgba(235, 235, 245, .32);
+  --ml-sep: rgba(84, 84, 88, .55);
+  --ml-fill: rgba(118, 118, 128, .24);
+  --ml-blue: #0a84ff;
+  --ml-green: #30d158;
+  --ml-red: #ff453a;
+  --ml-orange: #ff9f0a;
+  --canvas-inset: #2c2c2e !important;
+  --canvas-code: #2c2c2e !important;
+  --canvas-glass: rgba(28, 28, 30, .88) !important;
+  color-scheme: dark;
+  background: var(--ml-bg) !important;
+}
+html.ml-stats body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--ml-bg) !important;
+  color: var(--ml-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden !important;
+}
+html.ml-stats .range-box {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 10px 12px 10px !important;
+  background: var(--ml-bg) !important;
+  color: var(--ml-text) !important;
+  border-bottom: 0.5px solid var(--ml-sep) !important;
+}
+html.ml-stats .range-box .spin { display: none !important; }
+html.ml-stats .range-box > div:not(.spin) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: stretch !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html.ml-stats .range-box > div:not(.spin) > * {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html.ml-stats .range-box label {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  padding: 6px 8px !important;
+  border-radius: 11px !important;
+  background: var(--ml-card) !important;
+  color: var(--ml-text) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--ml-sep) !important;
+}
+html.ml-stats .range-box label input[type="radio"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+}
+html.ml-stats .range-box label.ml-on {
+  background: var(--ml-blue) !important;
+  border-color: var(--ml-blue) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(10, 132, 255, .30) !important;
+}
+html.ml-stats .range-box #statisticsSearchText {
+  order: 9;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  box-sizing: border-box !important;
+  padding: 0 12px !important;
+  border-radius: 11px !important;
+  border: 1px solid var(--ml-sep) !important;
+  background: var(--ml-card) !important;
+  color: var(--ml-text) !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  outline: none !important;
+}
+html.ml-stats .range-box #statisticsSearchText:focus {
+  border-color: var(--ml-blue) !important;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, .18) !important;
+}
+html.ml-stats .range-box #statisticsSearchText::placeholder { color: var(--ml-muted) !important; }
+html.ml-stats .range-box-pad { height: 10px !important; }
+html.ml-stats .graphs-container {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  width: auto !important;
+  max-width: 760px !important;
+  margin: 10px 12px 0 12px !important;
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)) 0 !important;
+  box-sizing: border-box !important;
+  font-size: 14px !important;
+}
+html.ml-stats .graphs-container > * { width: 100% !important; min-width: 0 !important; }
+html.ml-stats .container {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: var(--ml-card) !important;
+  color: var(--ml-text) !important;
+  border: 1px solid var(--ml-sep) !important;
+  border-radius: 18px !important;
+  padding: 16px 14px 14px 14px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+html.ml-stats .container h1 {
+  margin: 0 0 10px 0 !important;
+  padding: 0 0 9px 0 !important;
+  border-bottom: 0.5px solid var(--ml-sep) !important;
+  color: var(--ml-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif !important;
+  font-size: 23px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.3px !important;
+}
+html.ml-stats .help-badge { display: none !important; }
+html.ml-stats .subtitle {
+  color: var(--ml-muted) !important;
+  font-size: 13.5px !important;
+  line-height: 1.4 !important;
+  margin-bottom: 10px !important;
+  text-align: center !important;
+}
+html.ml-stats .graph svg {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin: 6px auto 4px auto !important;
+}
+html.ml-stats .graph .tick text { fill: var(--ml-muted) !important; opacity: 1 !important; }
+html.ml-stats .graph .legend {
+  color: var(--ml-text) !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  text-align: center !important;
+}
+html.ml-stats .container label {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  min-height: 32px !important;
+  padding: 5px 8px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  background: var(--ml-fill) !important;
+  color: var(--ml-text) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  box-sizing: border-box !important;
+  accent-color: var(--ml-blue);
+}
+html.ml-stats .container label.ml-on {
+  background: var(--ml-blue) !important;
+  color: #ffffff !important;
+}
+html.ml-stats .container label input[type="radio"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+}
+html.ml-stats .container label input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  accent-color: #ffffff !important;
+}
+html.ml-stats .container label:not(.ml-on) input[type="checkbox"] { accent-color: var(--ml-blue) !important; }
+html.ml-stats .container .graph > div {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 5px 6px !important;
+  margin-bottom: 6px !important;
+}
+html.ml-stats .container table {
+  width: 100% !important;
+  margin: 10px auto 2px auto !important;
+  color: var(--ml-text) !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+  border: none !important;
+}
+html.ml-stats .container table td {
+  padding: 3px 4px !important;
+  color: var(--ml-text) !important;
+  border: none !important;
+}
+html.ml-stats .container table td:first-child { color: var(--ml-muted) !important; }
+html.ml-stats button {
+  font-family: inherit !important;
+  border-radius: 12px !important;
+}
+html.ml-stats .spacer { height: 8px !important; }
+html.ml-stats ::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+"""
+
+STATS_PAGE_JS_TEMPLATE = r"""
+(function(){
+  try {
+    var MODE = __MODE__;
+    var DARK_DEFAULT = __DARK_DEFAULT__;
+    var CSS = __CSS__;
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var curMode = MODE;
+    function isDark(){
+      if (curMode === 'dark') return true;
+      if (curMode === 'light') return false;
+      return mq ? mq.matches : DARK_DEFAULT;
+    }
+    function ensureStyle(){
+      var h = document.documentElement;
+      if (!h) return;
+      h.classList.add('ml-stats');
+      if (!document.getElementById('ml-stats-style')) {
+        var st = document.createElement('style');
+        st.id = 'ml-stats-style';
+        st.textContent = CSS;
+        (document.head || h).appendChild(st);
+      }
+    }
+    function syncLabels(){
+      try {
+        var labels = document.querySelectorAll('.range-box label, .container label, .graphs-container label');
+        for (var i = 0; i < labels.length; i++) {
+          var inp = labels[i].querySelector('input');
+          if (inp) labels[i].classList.toggle('ml-on', !!inp.checked);
+        }
+      } catch (e) {}
+    }
+    function applyTheme(){
+      ensureStyle();
+      var d = isDark();
+      var h = document.documentElement;
+      h.classList.toggle('ml-dark', !!d);
+      h.classList.toggle('ml-light', !d);
+      try { h.classList.toggle('night-mode', !!d); } catch (e) {}
+      try { h.style.colorScheme = d ? 'dark' : 'light'; } catch (e) {}
+      syncLabels();
+    }
+    window.__mlApplyThemeMode = function(m){ curMode = m || 'system'; applyTheme(); };
+    function boot(){
+      applyTheme();
+      document.addEventListener('change', function(){ setTimeout(syncLabels, 0); }, true);
+      document.addEventListener('click', function(){ setTimeout(syncLabels, 40); }, true);
+      if (mq) {
+        try {
+          var onMq = function(){ if (curMode === 'system') applyTheme(); };
+          if (mq.addEventListener) mq.addEventListener('change', onMq);
+          else if (mq.addListener) mq.addListener(onMq);
+        } catch (e) {}
+      }
+      var tries = 0;
+      var iv = setInterval(function(){
+        applyTheme();
+        if (++tries > 30) clearInterval(iv);
+      }, 300);
+      var pendingApply = false;
+      function scheduleApply(){
+        var h = document.documentElement;
+        var need = !document.getElementById('ml-stats-style') || (!h.classList.contains('ml-dark') && !h.classList.contains('ml-light')) || (h.classList.contains('night-mode') !== isDark());
+        if (!need) { syncLabels(); return; }
+        if (pendingApply) return;
+        pendingApply = true;
+        setTimeout(function(){ pendingApply = false; applyTheme(); }, 120);
+      }
+      try {
+        var mo = new MutationObserver(function(){ scheduleApply(); });
+        mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      } catch (e) {}
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  } catch (e) {}
+})();
+"""
+
+
+def stats_page_js():
+    mode = get_conf().get("theme_mode", "system")
+    if mode not in ("system", "light", "dark"):
+        mode = "system"
+    return (
+        STATS_PAGE_JS_TEMPLATE
+        .replace("__MODE__", json.dumps(mode))
+        .replace("__DARK_DEFAULT__", "true" if system_is_dark() else "false")
+        .replace("__CSS__", json.dumps(STATS_PAGE_CSS))
+    )
+
+
+# ============================================================
+# Editor page (SvelteKit /editor) - iOS style
+# ============================================================
+
+EDITOR_PAGE_CSS = """
+html.ml-editor, html.ml-editor:root {
+  --ml-bg: #f2f2f7;
+  --ml-card: #ffffff;
+  --ml-card2: #f7f7fa;
+  --ml-bar: #f9f9f9;
+  --ml-text: #000000;
+  --ml-muted: rgba(60, 60, 67, .60);
+  --ml-sep: rgba(60, 60, 67, .22);
+  --ml-fill: rgba(118, 118, 128, .12);
+  --ml-blue: #007aff;
+  --canvas: var(--ml-bg) !important;
+  --canvas-elevated: var(--ml-card) !important;
+  --canvas-inset: #ffffff !important;
+  --canvas-code: #ffffff !important;
+  --fg: var(--ml-text) !important;
+  --fg-subtle: var(--ml-muted) !important;
+  --fg-link: var(--ml-blue) !important;
+  --border: var(--ml-sep) !important;
+  --border-subtle: var(--ml-sep) !important;
+  --border-focus: var(--ml-blue) !important;
+  --accent-card: var(--ml-blue) !important;
+  --accent-note: var(--ml-blue) !important;
+  --button-bg: var(--ml-fill) !important;
+  --fill: var(--ml-fill) !important;
+  --border-radius: 12px !important;
+  color-scheme: light;
+  background: var(--ml-bg) !important;
+  height: 100% !important;
+}
+html.ml-editor.ml-dark, html.ml-editor.ml-dark:root {
+  --ml-bg: #000000;
+  --ml-card: #1c1c1e;
+  --ml-card2: #2c2c2e;
+  --ml-bar: #1c1c1e;
+  --ml-text: #ffffff;
+  --ml-muted: rgba(235, 235, 245, .62);
+  --ml-sep: rgba(84, 84, 88, .55);
+  --ml-fill: rgba(118, 118, 128, .24);
+  --ml-blue: #0a84ff;
+  --canvas-inset: #2c2c2e !important;
+  --canvas-code: #2c2c2e !important;
+  color-scheme: dark;
+  background: var(--ml-bg) !important;
+}
+html.ml-editor body {
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--ml-bg) !important;
+  color: var(--ml-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden !important;
+}
+html.ml-editor .note-editor {
+  background: var(--ml-bg) !important;
+  color: var(--ml-text) !important;
+  font-family: inherit !important;
+  height: 100vh !important;
+}
+html.ml-editor .editor-toolbar {
+  background: var(--ml-bar) !important;
+  border-bottom: 0.5px solid var(--ml-sep) !important;
+  padding: 6px 8px 5px 8px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+}
+html.ml-editor .editor-toolbar .button-toolbar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding-left: 0 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+html.ml-editor .editor-toolbar .button-group {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin: 0 !important;
+}
+html.ml-editor .editor-toolbar button,
+html.ml-editor .editor-toolbar .icon-button,
+html.ml-editor .editor-toolbar [role="button"] {
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 7px !important;
+  border-radius: 8px !important;
+  background: var(--ml-fill) !important;
+  color: var(--ml-text) !important;
+  border: none !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+html.ml-editor .editor-toolbar .icon-button {
+  min-width: 30px !important;
+  padding: 0 !important;
+}
+html.ml-editor .editor-toolbar button:active,
+html.ml-editor .editor-toolbar .icon-button:active {
+  background: var(--ml-blue) !important;
+  color: #fff !important;
+}
+html.ml-editor .editor-toolbar img {
+  max-height: 16px !important;
+  width: auto !important;
+}
+html.ml-editor .fields {
+  margin-top: 10px !important;
+  padding: 0 12px 14px 12px !important;
+  gap: 12px !important;
+  box-sizing: border-box !important;
+}
+html.ml-editor .field-container {
+  background: var(--ml-card) !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--ml-sep) !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+html.ml-editor .label-container {
+  background: var(--ml-card) !important;
+  padding: 10px 12px 7px 12px !important;
+  border-top-left-radius: 16px !important;
+  border-top-right-radius: 16px !important;
+  position: static !important;
+}
+html.ml-editor .label-container .label-name,
+html.ml-editor .label-container .label-name span,
+html.ml-editor .label-container > span:not(.collapse-label) {
+  color: var(--ml-muted) !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: .25px !important;
+  text-transform: uppercase !important;
+}
+html.ml-editor .label-container .collapse-label {
+  color: var(--ml-muted) !important;
+}
+html.ml-editor .editor-field {
+  margin: 0 8px 8px 8px !important;
+  border-radius: 12px !important;
+  border: 1px solid transparent !important;
+  background: var(--ml-card2) !important;
+  box-shadow: none !important;
+  min-height: 54px !important;
+  overflow: hidden !important;
+}
+html.ml-editor .editor-field:focus-within {
+  border-color: var(--ml-blue) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, .18) !important;
+}
+html.ml-editor .editing-area { background: transparent !important; }
+html.ml-editor .rich-text-input,
+html.ml-editor .plain-text-input,
+html.ml-editor .rich-text-editable,
+html.ml-editor .plain-text-input textarea,
+html.ml-editor .code-mirror {
+  color: var(--ml-text) !important;
+  font-family: inherit !important;
+  font-size: 17px !important;
+  line-height: 1.45 !important;
+  background: transparent !important;
+  padding: 12px !important;
+  min-height: 48px !important;
+  box-sizing: border-box !important;
+  caret-color: var(--ml-blue) !important;
+}
+html.ml-editor .tag-editor,
+html.ml-editor .tags,
+html.ml-editor .tag-list {
+  background: var(--ml-card) !important;
+  border-radius: 14px !important;
+  padding: 8px !important;
+  margin: 0 12px 12px 12px !important;
+  color: var(--ml-text) !important;
+  font-size: 14px !important;
+}
+html.ml-editor .badge {
+  border-radius: 999px !important;
+}
+html.ml-editor ::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+"""
+
+EDITOR_PAGE_JS_TEMPLATE = r"""
+(function(){
+  try {
+    var MODE = __MODE__;
+    var DARK_DEFAULT = __DARK_DEFAULT__;
+    var CSS = __CSS__;
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var curMode = MODE;
+    function isDark(){
+      if (curMode === 'dark') return true;
+      if (curMode === 'light') return false;
+      return mq ? mq.matches : DARK_DEFAULT;
+    }
+    function ensureStyle(){
+      var h = document.documentElement;
+      if (!h) return;
+      h.classList.add('ml-editor');
+      if (!document.getElementById('ml-editor-style')) {
+        var st = document.createElement('style');
+        st.id = 'ml-editor-style';
+        st.textContent = CSS;
+        (document.head || h).appendChild(st);
+      }
+    }
+    function applyTheme(){
+      ensureStyle();
+      var d = isDark();
+      var h = document.documentElement;
+      h.classList.toggle('ml-dark', !!d);
+      h.classList.toggle('ml-light', !d);
+      try { h.classList.toggle('night-mode', !!d); } catch (e) {}
+      try { h.style.colorScheme = d ? 'dark' : 'light'; } catch (e) {}
+    }
+    window.__mlApplyThemeMode = function(m){ curMode = m || 'system'; applyTheme(); };
+    function boot(){
+      applyTheme();
+      if (mq) {
+        try {
+          var onMq = function(){ if (curMode === 'system') applyTheme(); };
+          if (mq.addEventListener) mq.addEventListener('change', onMq);
+          else if (mq.addListener) mq.addListener(onMq);
+        } catch (e) {}
+      }
+      var tries = 0;
+      var iv = setInterval(function(){
+        applyTheme();
+        if (++tries > 30) clearInterval(iv);
+      }, 300);
+      var pendingApply = false;
+      function scheduleApply(){
+        var h = document.documentElement;
+        var need = !document.getElementById('ml-editor-style') || (!h.classList.contains('ml-dark') && !h.classList.contains('ml-light')) || (h.classList.contains('night-mode') !== isDark());
+        if (!need) return;
+        if (pendingApply) return;
+        pendingApply = true;
+        setTimeout(function(){ pendingApply = false; applyTheme(); }, 120);
+      }
+      try {
+        var mo = new MutationObserver(function(){ scheduleApply(); });
+        mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      } catch (e) {}
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  } catch (e) {}
+})();
+"""
+
+
+def editor_page_js():
+    mode = get_conf().get("theme_mode", "system")
+    if mode not in ("system", "light", "dark"):
+        mode = "system"
+    return (
+        EDITOR_PAGE_JS_TEMPLATE
+        .replace("__MODE__", json.dumps(mode))
+        .replace("__DARK_DEFAULT__", "true" if system_is_dark() else "false")
+        .replace("__CSS__", json.dumps(EDITOR_PAGE_CSS))
+    )
+
+
+def _webview_path_str(webview):
+    try:
+        u = webview.url()
+        s = u.toString() if u is not None else ""
+    except Exception:
+        s = ""
+    if not s:
+        try:
+            s = webview.page().url().toString()
+        except Exception:
+            s = ""
+    return s or ""
+
+
+def _webview_path_only(webview):
+    s = _webview_path_str(webview)
+    try:
+        return urllib.parse.urlparse(s).path or ""
+    except Exception:
+        return s
+
+
+def on_webview_did_inject_style_into_page(webview):
+    try:
+        if not is_mobile_device():
+            return
+        conf = get_conf()
+        if not conf.get("enabled", True):
+            return
+        path = _webview_path_only(webview)
+        if not path:
+            return
+        if path.rstrip("/").endswith("/graphs"):
+            webview.eval(stats_page_js())
+        elif path.rstrip("/").endswith("/editor"):
+            webview.eval(editor_page_js())
+    except Exception:
+        log_error("svelte page style")
+
+
+def _push_theme_to_open_pages():
+    mode = get_conf().get("theme_mode", "system")
+    try:
+        for w in QApplication.allWidgets():
+            try:
+                if not hasattr(w, "eval") or not hasattr(w, "url"):
+                    continue
+                path = _webview_path_only(w)
+                if path.rstrip("/").endswith("/graphs") or path.rstrip("/").endswith("/editor") or "legacyPageData" in path:
+                    w.eval("window.__mlApplyThemeMode && window.__mlApplyThemeMode(%s);" % json.dumps(mode))
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+# ============================================================
+# Stats dialog (Qt shell) - iOS style
+# ============================================================
+
+def _qt_palette(dark):
+    if dark:
+        return {
+            "bg": "#000000", "bar": "#1c1c1e", "card": "#1c1c1e", "card2": "#2c2c2e",
+            "text": "#ffffff", "muted": "rgba(235,235,245,0.62)", "sep": "rgba(84,84,88,0.55)",
+            "fill": "rgba(118,118,128,0.24)", "blue": "#0a84ff",
+        }
+    return {
+        "bg": "#f2f2f7", "bar": "#ffffff", "card": "#ffffff", "card2": "#ececf2",
+        "text": "#000000", "muted": "rgba(60,60,67,0.60)", "sep": "rgba(60,60,67,0.22)",
+        "fill": "rgba(118,118,128,0.12)", "blue": "#007aff",
+    }
+
+
+def _titlebar_qss(c):
+    return f"""
+QWidget#kiokuTitleBar {{ background: {c['bar']} !important; border-bottom: 0.5px solid {c['sep']}; }}
+QWidget#kiokuTitleBar QPushButton {{ color: {c['blue']} !important; background: transparent !important; border: none !important; font-size: 16px; font-weight: 600; padding: 4px 10px; }}
+QWidget#kiokuTitleBar QLabel {{ color: {c['text']} !important; font-size: 17px; font-weight: 700; }}
+"""
+
+
+def _stats_dialog_qss(c):
+    return _titlebar_qss(c) + f"""
+QDialog {{ background: {c['bg']} !important; }}
+QWidget#mlStatsBottom {{ background: {c['bar']} !important; border-top: 0.5px solid {c['sep']}; }}
+QLabel {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; font-size: 14px; font-weight: 600; }}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
+  padding: 10px 14px; min-height: 44px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 15px; font-weight: 600;
+}}
+QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#mlStatsDeckBtn {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
+  padding: 8px 12px; min-height: 42px; text-align: left; font-weight: 500; font-size: 15px;
+}}
+QPushButton#mlStatsSave {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#mlStatsSave:pressed {{ opacity: .7; }}
+"""
+
+
+def _style_stats_dialog(dlg):
+    try:
+        if not is_mobile_device():
+            return
+        dlg._ml_window_kind = "stats"
+        conf = get_conf()
+        if not conf.get("enabled", True):
+            return
+        dark = effective_dark()
+        c = _qt_palette(dark)
+        try:
+            dlg.setMinimumWidth(0)
+            dlg.setMinimumHeight(0)
+        except Exception:
+            pass
+        form = getattr(dlg, "form", None)
+        if form is None:
+            return
+        deck_area = getattr(form, "deckArea", None)
+        button_box = getattr(form, "buttonBox", None)
+        web = getattr(form, "web", None)
+        restructured = bool(getattr(dlg, "_ml_stats_restructured", False))
+        if not restructured:
+            try:
+                outer = dlg.layout()
+                if isinstance(outer, QVBoxLayout):
+                    h3 = getattr(form, "horizontalLayout_3", None)
+                    if h3 is not None:
+                        idx = outer.indexOf(h3)
+                        if idx >= 0:
+                            outer.takeAt(idx)
+                    if deck_area is not None:
+                        for lay_attr in ("horizontalLayout_4",):
+                            lay = getattr(form, lay_attr, None)
+                            if lay is not None:
+                                try:
+                                    lay.removeWidget(deck_area)
+                                except Exception:
+                                    pass
+                    if button_box is not None and h3 is not None:
+                        try:
+                            h3.removeWidget(button_box)
+                        except Exception:
+                            pass
+                    bottom = QWidget(dlg)
+                    bottom.setObjectName("mlStatsBottom")
+                    v = QVBoxLayout(bottom)
+                    v.setContentsMargins(12, 8, 12, 10)
+                    v.setSpacing(8)
+                    if deck_area is not None:
+                        deck_area.setParent(bottom)
+                        deck_area.setMinimumHeight(44)
+                        v.addWidget(deck_area)
+                        try:
+                            dch = getattr(dlg, "deck_chooser", None)
+                            if dch is not None:
+                                try:
+                                    dch.deckLabel.setVisible(True)
+                                    dch.deck.setObjectName("mlStatsDeckBtn")
+                                    dch.deck.setMinimumHeight(42)
+                                    from aqt.qt import QSizePolicy
+                                    dch.deck.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+                                except Exception:
+                                    pass
+                        except Exception:
+                            pass
+                    if button_box is not None:
+                        row = QHBoxLayout()
+                        row.setContentsMargins(0, 0, 0, 0)
+                        row.setSpacing(8)
+                        btns = list(button_box.buttons())
+                        btns.sort(key=lambda b: 0 if "pdf" in (b.text() or "").lower() else 1)
+                        for b in btns:
+                            try:
+                                button_box.removeButton(b)
+                            except Exception:
+                                pass
+                            b.setParent(bottom)
+                            b.setMinimumHeight(44)
+                            from aqt.qt import QSizePolicy
+                            b.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+                            if "pdf" in (b.text() or "").lower():
+                                b.setObjectName("mlStatsSave")
+                            row.addWidget(b, 1)
+                        v.addLayout(row)
+                        button_box.hide()
+                    outer.addWidget(bottom)
+                    if web is not None:
+                        try:
+                            outer.setStretchFactor(web, 1)
+                        except Exception:
+                            pass
+                    dlg._ml_stats_restructured = True
+            except Exception:
+                log_error("stats dialog layout")
+        # apply styles
+        dlg.setStyleSheet(_stats_dialog_qss(c))
+        try:
+            if web is not None and hasattr(web, "page") and web.page() is not None:
+                from aqt.qt import QColor
+                web.page().setBackgroundColor(QColor(c["bg"]))
+        except Exception:
+            pass
+    except Exception:
+        log_error("stats dialog style")
+
+
+def on_stats_dialog_will_show(dialog):
+    try:
+        if not is_mobile_device():
+            return
+        if not getattr(dialog, "_ml_stats_hooked", False):
+            dialog._ml_stats_hooked = True
+            QTimer.singleShot(0, lambda d=dialog: _style_stats_dialog(d))
+            QTimer.singleShot(250, lambda d=dialog: _style_stats_dialog(d))
+            QTimer.singleShot(800, lambda d=dialog: _style_stats_dialog(d))
+        else:
+            QTimer.singleShot(0, lambda d=dialog: _style_stats_dialog(d))
+    except Exception:
+        log_error("stats dialog hook")
+
+
+# ============================================================
+# Browse window - mobile iOS style
+# ============================================================
+
+_MOBILE_DELEGATE_CLS = None
+
+
+def _get_mobile_delegate_cls():
+    global _MOBILE_DELEGATE_CLS
+    if _MOBILE_DELEGATE_CLS is not None:
+        return _MOBILE_DELEGATE_CLS
+    from aqt.qt import (
+        QStyledItemDelegate,
+        QStyle,
+        QStyleOptionViewItem,
+        QPainter,
+        QColor,
+        QPen,
+        QFont,
+        QFontMetrics,
+        QRectF,
+        Qt,
+    )
+
+    class MobileCardDelegate(QStyledItemDelegate):
+        def __init__(self, browser):
+            super().__init__(browser)
+            self._browser = browser
+
+        def _model(self):
+            try:
+                return self._browser.table._model
+            except Exception:
+                return None
+
+        def paint(self, painter, option, index):
+            try:
+                model = self._model()
+                if painter is None or model is None or not hasattr(model, "get_row"):
+                    return
+                try:
+                    row = model.get_row(index)
+                except Exception:
+                    row = None
+                if row is None:
+                    return
+                painter.save()
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+                dark = bool(getattr(self._browser, "_ml_dark", True))
+                selected = bool(option.state & QStyle.StateFlag.State_Selected)
+                disabled = bool(getattr(row, "is_disabled", False))
+                if dark:
+                    card_c = QColor("#1c1c1e")
+                    sel_c = QColor("#12365f")
+                    text_c = QColor("#ffffff")
+                    muted_c = QColor(235, 235, 245, 150)
+                    faint_c = QColor(235, 235, 245, 85)
+                    border_c = QColor("#0a84ff")
+                else:
+                    card_c = QColor("#ffffff")
+                    sel_c = QColor("#e3f0ff")
+                    text_c = QColor("#000000")
+                    muted_c = QColor(60, 60, 67, 150)
+                    faint_c = QColor(60, 60, 67, 95)
+                    border_c = QColor("#007aff")
+                r = QRectF(option.rect).adjusted(8, 4, -8, -4)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(sel_c if selected else card_c)
+                painter.drawRoundedRect(r, 15, 15)
+                if selected:
+                    pen = QPen(border_c)
+                    pen.setWidthF(1.6)
+                    painter.setPen(pen)
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+                    painter.drawRoundedRect(r.adjusted(0.8, 0.8, -0.8, -0.8), 14.4, 14.4)
+                try:
+                    cells = [c.text for c in row.cells]
+                except Exception:
+                    cells = []
+                try:
+                    ncols = model.len_columns()
+                except Exception:
+                    ncols = len(cells)
+                try:
+                    labels = []
+                    for ci in range(ncols):
+                        try:
+                            labels.append(model._state.column_label(model.column_at_section(ci)))
+                        except Exception:
+                            labels.append("")
+                except Exception:
+                    labels = []
+                title_idx = -1
+                for ci, t in enumerate(cells):
+                    if str(t or "").strip():
+                        title_idx = ci
+                        break
+                if title_idx < 0:
+                    try:
+                        t = model.data(index, Qt.ItemDataRole.DisplayRole)
+                        cells = [str(t or "")]
+                        title_idx = 0
+                    except Exception:
+                        cells = [""]
+                        title_idx = 0
+                title = str(cells[title_idx] or "").strip()
+                pieces = []
+                for ci, t in enumerate(cells):
+                    if ci == title_idx:
+                        continue
+                    t = str(t or "").strip()
+                    if not t:
+                        continue
+                    lab = labels[ci] if ci < len(labels) else ""
+                    lab_l = str(lab or "").lower()
+                    if lab and lab_l not in ("sort field", "sortfield", "card type", "note type"):
+                        pieces.append(f"{lab}: {t}")
+                    else:
+                        pieces.append(t)
+                sub = "  ·  ".join(pieces[:4])
+                if disabled:
+                    text_c = muted_c
+                inner = r.adjusted(16, 8, -30, -8)
+                tf = QFont()
+                tf.setPixelSize(17)
+                tf.setWeight(QFont.Weight.DemiBold)
+                painter.setFont(tf)
+                painter.setPen(text_c)
+                fm = QFontMetrics(tf)
+                title_txt = fm.elidedText(title or "(tanpa teks)", Qt.TextElideMode.ElideRight, max(10, int(inner.width())))
+                painter.drawText(QRectF(inner.left(), inner.top(), inner.width(), 24), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), title_txt)
+                sf = QFont()
+                sf.setPixelSize(12)
+                sf.setWeight(QFont.Weight.Medium)
+                painter.setFont(sf)
+                painter.setPen(muted_c)
+                fm2 = QFontMetrics(sf)
+                sub_txt = fm2.elidedText(sub, Qt.TextElideMode.ElideRight, max(10, int(inner.width())))
+                painter.drawText(QRectF(inner.left(), inner.top() + 24, inner.width(), 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), sub_txt)
+                # status dot from row color
+                try:
+                    rc = row.color
+                    if rc and isinstance(rc, dict):
+                        col = rc.get("dark" if dark else "light")
+                        if col:
+                            painter.setPen(Qt.PenStyle.NoPen)
+                            painter.setBrush(QColor(col))
+                            painter.drawEllipse(QRectF(r.right() - 48, r.top() + 15, 10, 10))
+                except Exception:
+                    pass
+                # chevron
+                cf = QFont()
+                cf.setPixelSize(22)
+                cf.setWeight(QFont.Weight.Medium)
+                painter.setFont(cf)
+                painter.setPen(faint_c)
+                painter.drawText(QRectF(r.right() - 28, r.top(), 22, r.height()), int(Qt.AlignmentFlag.AlignCenter), "›")
+                painter.restore()
+            except Exception:
+                try:
+                    painter.restore()
+                except Exception:
+                    pass
+
+        def sizeHint(self, option, index):
+            from aqt.qt import QSize
+            return QSize(100, 80)
+
+    _MOBILE_DELEGATE_CLS = MobileCardDelegate
+    return _MOBILE_DELEGATE_CLS
+
+
+def _strip_menu_amp(mb):
+    try:
+        for act in mb.actions():
+            txt = act.text() or ""
+            clean = txt.replace("&", "")
+            if clean != txt:
+                act.setText(clean)
+            menu = act.menu()
+            if menu is not None:
+                for sub in menu.actions():
+                    st = sub.text() or ""
+                    if "&" in st:
+                        sub.setText(st.replace("&", ""))
+                    sm = sub.menu()
+                    if sm is not None:
+                        for s2 in sm.actions():
+                            t2 = s2.text() or ""
+                            if "&" in t2:
+                                s2.setText(t2.replace("&", ""))
+    except Exception:
+        pass
+
+
+def _browser_qss(c):
+    return _titlebar_qss(c) + f"""
+QMainWindow, QWidget#centralwidget {{ background: {c['bg']} !important; }}
+QMenuBar {{
+  background: {c['bar']}; color: {c['blue']}; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 15px; font-weight: 600; padding: 4px 8px; border: none; border-bottom: 0.5px solid {c['sep']};
+}}
+QMenuBar::item {{ padding: 6px 9px; margin: 0 1px; border-radius: 9px; background: transparent; }}
+QMenuBar::item:selected {{ background: {c['fill']}; }}
+QMenu {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
+  padding: 6px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; font-size: 15px;
+}}
+QMenu::item {{ padding: 9px 16px; border-radius: 8px; background: transparent; }}
+QMenu::item:selected {{ background: {c['blue']}; color: #ffffff; }}
+QMenu::item:disabled {{ color: {c['muted']}; }}
+QMenu::separator {{ height: 1px; background: {c['sep']}; margin: 5px 8px; }}
+QComboBox {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
+  padding: 6px 12px; min-height: 38px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; font-size: 16px;
+}}
+QComboBox:focus {{ border: 2px solid {c['blue']}; padding: 5px 11px; }}
+QComboBox::drop-down {{ border: none; background: transparent; width: 28px; }}
+QComboBox::down-arrow {{ image: none; width: 0; height: 0; }}
+QComboBox QAbstractItemView {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
+  selection-background-color: {c['blue']}; selection-color: #ffffff; padding: 4px; outline: 0;
+}}
+QComboBox QLineEdit {{ background: transparent; color: {c['text']}; border: none; selection-background-color: {c['blue']}; }}
+QWidget#mlSegSwitch {{ background: {c['fill']}; border-radius: 11px; }}
+QPushButton#mlSegBtn {{
+  background: transparent; color: {c['text']}; border: none; border-radius: 9px;
+  padding: 7px 10px; min-height: 34px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 13px; font-weight: 700;
+}}
+QPushButton#mlSegBtn:checked {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#mlSegBtn:pressed {{ opacity: .7; }}
+QTableView {{
+  background: transparent; alternate-background-color: transparent; border: none; outline: 0;
+  color: {c['text']}; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; font-size: 15px;
+}}
+QTableView::item {{ border: none; padding: 0; background: transparent; }}
+QTableView::item:selected {{ background: transparent; }}
+QTableCornerButton::section {{ background: transparent; border: none; }}
+QHeaderView {{ background: transparent; }}
+QScrollBar:vertical {{ width: 0; background: transparent; }}
+QScrollBar:horizontal {{ height: 0; background: transparent; }}
+QDockWidget {{ color: {c['text']}; font-size: 15px; }}
+QDockWidget QWidget {{ background: {c['bg']}; color: {c['text']}; }}
+QDockWidget QLineEdit, QLineEdit {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  padding: 6px 10px; min-height: 34px; font-size: 15px;
+}}
+QDockWidget QTreeView, QTreeView {{
+  background: {c['bg']}; color: {c['text']}; border: none; outline: 0; font-size: 15px;
+}}
+QDockWidget QTreeView::item:selected, QTreeView::item:selected {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px; padding: 6px 10px;
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; font-size: 14px; font-weight: 600;
+}}
+QDockWidget QToolButton {{ background: transparent; color: {c['blue']}; border: none; padding: 4px; }}
+"""
+
+
+def _apply_mobile_switch(browser, c):
+    try:
+        switch = getattr(browser, "_switch", None)
+        if switch is None:
+            return
+        form = browser.form
+        existing = getattr(browser, "_ml_seg", None)
+        if existing is not None:
+            try:
+                if hasattr(existing, "_ml_sync"):
+                    existing._ml_sync()
+            except Exception:
+                pass
+            return
+        from aqt.qt import QWidget, QHBoxLayout, QPushButton
+        try:
+            switch.toggled.connect(lambda checked=False, b=browser: QTimer.singleShot(0, lambda: _sync_mobile_switch(b)))
+        except Exception:
+            pass
+        wrap = QWidget(form.widget)
+        wrap.setObjectName("mlSegSwitch")
+        wrap.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        wrap.setFixedHeight(42)
+        lay = QHBoxLayout(wrap)
+        lay.setContentsMargins(3, 3, 3, 3)
+        lay.setSpacing(2)
+        btn_cards = QPushButton("Cards", wrap)
+        btn_notes = QPushButton("Notes", wrap)
+        for b in (btn_cards, btn_notes):
+            b.setObjectName("mlSegBtn")
+            b.setCheckable(True)
+            b.setAutoExclusive(True)
+            b.setFixedHeight(36)
+            b.setMinimumWidth(48)
+            lay.addWidget(b)
+        btn_cards.setChecked(not switch.isChecked())
+        btn_notes.setChecked(bool(switch.isChecked()))
+
+        def set_mode(notes):
+            try:
+                sw = getattr(browser, "_switch", None)
+                if sw is None:
+                    return
+                if bool(sw.isChecked()) != bool(notes):
+                    try:
+                        sw.setChecked(bool(notes))
+                    except Exception:
+                        sw.toggle()
+                _sync_mobile_switch(browser)
+            except Exception:
+                pass
+
+        btn_cards.clicked.connect(lambda: set_mode(False))
+        btn_notes.clicked.connect(lambda: set_mode(True))
+
+        def sync():
+            try:
+                notes = bool(switch.isChecked())
+                btn_notes.setChecked(notes)
+                btn_cards.setChecked(not notes)
+            except Exception:
+                pass
+        wrap._ml_sync = sync
+        browser._ml_seg = wrap
+        browser._ml_seg_buttons = (btn_cards, btn_notes)
+        grid = form.gridLayout
+        try:
+            grid.removeWidget(switch)
+        except Exception:
+            pass
+        switch.hide()
+        grid.addWidget(wrap, 0, 0)
+    except Exception:
+        log_error("mobile switch")
+
+
+def _sync_mobile_switch(browser):
+    try:
+        wrap = getattr(browser, "_ml_seg", None)
+        if wrap is not None and hasattr(wrap, "_ml_sync"):
+            wrap._ml_sync()
+    except Exception:
+        pass
+
+
+def _style_browser(browser):
+    try:
+        if not is_mobile_device():
+            return
+        browser._ml_window_kind = "browser"
+        conf = get_conf()
+        if not conf.get("enabled", True):
+            return
+        dark = effective_dark()
+        browser._ml_dark = dark
+        try:
+            browser.setMinimumSize(320, 300)
+            browser.centralWidget().setMinimumSize(0, 0)
+            for wname in ("widget", "verticalLayoutWidget", "tableView", "searchEdit", "splitter"):
+                ww = getattr(form, wname, None)
+                if ww is not None:
+                    try:
+                        ww.setMinimumWidth(0)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+        c = _qt_palette(dark)
+        form = getattr(browser, "form", None)
+        if form is None:
+            return
+        # menu bar
+        mb = browser.menuBar() if hasattr(browser, "menuBar") else None
+        if mb is not None:
+            _strip_menu_amp(mb)
+            try:
+                mb.setNativeMenuBar(False)
+            except Exception:
+                pass
+            mb.show()
+        browser.setStyleSheet(_browser_qss(c))
+        # table
+        view = getattr(form, "tableView", None)
+        table = getattr(browser, "table", None)
+        model = getattr(table, "_model", None)
+        if model is None and view is not None:
+            model = view.model()
+        if view is not None and model is not None:
+            delegate = getattr(browser, "_ml_delegate", None)
+            if delegate is None:
+                delegate = _get_mobile_delegate_cls()(browser)
+                browser._ml_delegate = delegate
+            view.setItemDelegate(delegate)
+            view.setShowGrid(False)
+            view.setAlternatingRowColors(False)
+            view.setFrameShape(view.frameShape().__class__.NoFrame)
+            view.setVerticalScrollMode(view.verticalScrollMode().__class__.ScrollPerPixel)
+            view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            try:
+                view.setStyleSheet("background: transparent; border: none; outline: 0;")
+            except Exception:
+                pass
+            vh = view.verticalHeader()
+            if vh is not None:
+                vh.hide()
+                vh.setDefaultSectionSize(80)
+                vh.setSectionResizeMode(vh.ResizeMode.Fixed)
+            hh = view.horizontalHeader()
+            ncols = 0
+            try:
+                ncols = model.columnCount()
+            except Exception:
+                ncols = 0
+            if hh is not None:
+                hh.hide()
+                for cidx in range(1, max(1, ncols)):
+                    try:
+                        view.setColumnHidden(cidx, True)
+                    except Exception:
+                        pass
+                try:
+                    view.setColumnHidden(0, False)
+                    hh.setSectionResizeMode(0, hh.ResizeMode.Stretch)
+                except Exception:
+                    pass
+            if not getattr(browser, "_ml_model_connected", False):
+                try:
+                    model.modelReset.connect(lambda b=browser: QTimer.singleShot(0, lambda: _style_browser(b)))
+                    browser._ml_model_connected = True
+                except Exception:
+                    pass
+            # single card selection -> give table a bit more room once
+            try:
+                single = bool(getattr(browser, "singleCard", False))
+                last = getattr(browser, "_ml_last_single", None)
+                if single and last is not True:
+                    sp = getattr(form, "splitter", None)
+                    if sp is not None:
+                        sp.setOrientation(Qt.Orientation.Vertical)
+                        QTimer.singleShot(60, lambda s=sp: _size_browser_splitter(s))
+                browser._ml_last_single = single
+            except Exception:
+                pass
+        # search row
+        try:
+            se = getattr(form, "searchEdit", None)
+            if se is not None:
+                se.setMinimumHeight(42)
+                try:
+                    se.setMinimumWidth(80)
+                    se.setSizeAdjustPolicy(se.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+                    se.setMinimumContentsLength(6)
+                    se.setSizePolicy(se.sizePolicy().horizontalPolicy().Expanding, se.sizePolicy().verticalPolicy().Fixed)
+                except Exception:
+                    pass
+                try:
+                    se.setClearButtonEnabled(True)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        try:
+            browser.centralWidget().setMinimumWidth(1)
+            browser.centralWidget().setMinimumSize(0, 0)
+        except Exception:
+            pass
+        _apply_mobile_switch(browser, c)
+        # editor webview -> inject styles via standard url loader hook; also re-run styles when browser re-shown
+        try:
+            editor = getattr(browser, "editor", None)
+            ew = getattr(editor, "web", None) if editor is not None else None
+            if ew is not None:
+                try:
+                    ew.page().setBackgroundColor(Qt.GlobalColor.transparent)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    except Exception:
+        log_error("browser style")
+
+
+def _size_browser_splitter(splitter):
+    try:
+        if splitter is None:
+            return
+        if splitter.orientation() != Qt.Orientation.Vertical:
+            return
+        h = splitter.height() or splitter.sizeHint().height() or 600
+        if h <= 10:
+            h = 600
+        splitter.setSizes([int(h * 0.52), int(h * 0.48)])
+    except Exception:
+        pass
+
+
+def on_browser_will_show(browser):
+    try:
+        if not is_mobile_device():
+            return
+        if os.environ.get("MOBILELOOK_FORCE_MOBILE") == "1":
+            try:
+                QTimer.singleShot(120, lambda b=browser: b.showSidebar(False))
+            except Exception:
+                pass
+        QTimer.singleShot(0, lambda b=browser: _style_browser(b))
+        QTimer.singleShot(200, lambda b=browser: _style_browser(b))
+        QTimer.singleShot(700, lambda b=browser: _style_browser(b))
+        QTimer.singleShot(350, lambda b=browser: _size_browser_splitter(getattr(b.form, "splitter", None)))
+    except Exception:
+        log_error("browser will show")
+
+
+def on_browser_did_change_row(browser):
+    try:
+        if not is_mobile_device():
+            return
+        _style_browser(browser)
+    except Exception:
+        pass
+
+
+def _restyle_all_mobile_windows():
+    try:
+        if not is_mobile_device():
+            return
+        for w in QApplication.topLevelWidgets():
+            try:
+                kind = getattr(w, "_ml_window_kind", None)
+                if kind == "stats":
+                    _style_stats_dialog(w)
+                elif kind == "browser":
+                    _style_browser(w)
+            except Exception:
+                pass
+    except Exception:
+        pass
 
 
 _ac_mod = None
@@ -1466,6 +3032,18 @@ def system_is_dark():
         return False
 
 
+def effective_dark():
+    try:
+        mode = get_conf().get("theme_mode", "system")
+        if mode == "dark":
+            return True
+        if mode == "light":
+            return False
+    except Exception:
+        pass
+    return system_is_dark()
+
+
 def style_menubar():
     try:
         if not is_mobile_device():
@@ -1529,6 +3107,11 @@ def _set_theme_mode(mode):
                     "if(window.__mlApplyTheme)window.__mlApplyTheme();}catch(e){}})()"
                     % (json.dumps(mode), labels.get(mode, "Sistem"))
                 )
+        except Exception:
+            pass
+        try:
+            _push_theme_to_open_pages()
+            _restyle_all_mobile_windows()
         except Exception:
             pass
     except Exception:
@@ -1735,19 +3318,37 @@ def on_webview_will_set_content(web_content, context):
         if mode not in ("system", "light", "dark"):
             mode = "system"
         dark_default = "true" if system_is_dark() else "false"
+        page_cls = ""
+        if name in ("Editor", "NewEditor"):
+            page_cls = "ml-editor"
         theme_js = (
             "<script>(function(){try{"
             "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
+            "var PAGE_CLS=" + json.dumps(page_cls) + ";"
             "var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');"
             "window.__mlApplyTheme=function(){var m=window.__ML_THEME_MODE||'system';"
             "var d=m==='dark'?true:m==='light'?false:(mq?mq.matches:" + dark_default + ");"
-            "document.documentElement.classList.toggle('ml-dark',!!d);};"
+            "var h=document.documentElement;if(PAGE_CLS)h.classList.add(PAGE_CLS);"
+            "h.classList.toggle('ml-dark',!!d);h.classList.toggle('ml-light',!d);"
+            "try{h.style.colorScheme=d?'dark':'light';}catch(e){}};"
+            "window.__mlApplyThemeMode=function(m){window.__ML_THEME_MODE=m||'system';window.__mlApplyTheme();};"
             "window.__mlApplyTheme();if(mq){if(mq.addEventListener)mq.addEventListener('change',function(){window.__mlApplyTheme();});"
             "else if(mq.addListener)mq.addListener(function(){window.__mlApplyTheme();});}}catch(e){}})();</script>\n"
         )
-        web_content.head += theme_js + f"\n<style id='mobile-look-style'>\n{css}\n</style>\n"
+        is_editor_ctx = name in ("Editor", "NewEditor")
+        if is_editor_ctx:
+            # Halaman Editor memakai CSP ketat (inline script diblokir);
+            # pakai script eksternal dari /_addons/ yang diizinkan CSP.
+            web_content.head += f"\n<style id='mobile-look-style'>\n{css}\n</style>\n"
+        else:
+            web_content.head += theme_js + f"\n<style id='mobile-look-style'>\n{css}\n</style>\n"
         try:
-            web_content.js.append(f"/_addons/{PKG}/web/mobile.js")
+            if is_editor_ctx:
+                web_content.js.append(
+                    f"/_addons/{PKG}/web/page_boot.js?page=editor&mode={mode}&dark={'1' if system_is_dark() else '0'}"
+                )
+            else:
+                web_content.js.append(f"/_addons/{PKG}/web/mobile.js")
         except Exception:
             pass
     except Exception as e:
@@ -2460,3 +4061,7 @@ gui_hooks.webview_will_set_content.append(on_webview_will_set_content)
 gui_hooks.main_window_did_init.append(on_main_window_ready)
 gui_hooks.card_layout_will_show.append(on_card_layout_will_show)
 gui_hooks.webview_did_receive_js_message.append(on_js_message)
+gui_hooks.webview_did_inject_style_into_page.append(on_webview_did_inject_style_into_page)
+gui_hooks.stats_dialog_will_show.append(on_stats_dialog_will_show)
+gui_hooks.browser_will_show.append(on_browser_will_show)
+gui_hooks.browser_did_change_row.append(on_browser_did_change_row)
