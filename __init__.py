@@ -45,7 +45,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 8
+ADDON_VERSION = 9
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1152,13 +1152,16 @@ def _check_update_worker(manual=False):
     try:
         info = None
         base_used = None
+        best_ver = -1
         for base in UPDATE_BASES:
             try:
-                sep = "&" if "?" in base else "?"
                 raw = _fetch_bytes(base.rstrip("/") + "/version.json?t=" + str(int(time.time())))
-                info = json.loads(raw.decode("utf-8"))
-                base_used = base.rstrip("/")
-                break
+                cand = json.loads(raw.decode("utf-8"))
+                cand_ver = int(cand.get("version", 0))
+                if cand_ver > best_ver:
+                    best_ver = cand_ver
+                    info = cand
+                    base_used = base.rstrip("/")
             except Exception:
                 continue
         if not info:
