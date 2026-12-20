@@ -54,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 30
+ADDON_VERSION = 31
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1699,6 +1699,29 @@ def _check_update_worker(manual=False):
             if manual:
                 _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Sudah versi terbaru (v{ADDON_VERSION})."))
             return
+        # Tanya dulu ke user sebelum update (biar kelihatan, bukan diam-diam)
+        if not manual:
+            ans = {"ok": False}
+            ev = threading.Event()
+
+            def _ask():
+                try:
+                    r = QMessageBox.question(
+                        mw,
+                        "Update Mobile Look",
+                        f"Update Mobile Look v{remote_ver} tersedia (terpasang v{ADDON_VERSION}).\n\nUpdate sekarang?",
+                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    )
+                    ans["ok"] = (r == QMessageBox.StandardButton.Yes)
+                except Exception:
+                    ans["ok"] = False
+                finally:
+                    ev.set()
+
+            _run_on_main(_ask)
+            ev.wait(180)
+            if not ans["ok"]:
+                return
         files = info.get("files") or ["__init__.py", "web/mobile.js"]
         for rel in files:
             rel = str(rel).replace("\\", "/").lstrip("/")
@@ -1727,11 +1750,11 @@ def _check_update_worker(manual=False):
         if manual:
             _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update v{remote_ver} terpasang. Tutup paksa Kioku lalu buka lagi."))
         else:
-            try:
-                from aqt.utils import tooltip
-                _run_on_main(lambda: tooltip(f"Mobile Look v{remote_ver} terpasang, tutup-buka Kioku"))
-            except Exception:
-                pass
+            _run_on_main(lambda: QMessageBox.information(
+                mw,
+                "Update Mobile Look",
+                f"Update v{remote_ver} terpasang.\n\nTutup paksa Kioku (swipe up dari app switcher) lalu buka lagi untuk menerapkan.",
+            ))
     except Exception:
         log_error("auto update")
         if manual:
