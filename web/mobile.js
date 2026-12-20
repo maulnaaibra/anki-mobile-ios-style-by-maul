@@ -30,6 +30,40 @@
     { passive: false }
   );
 
+  // Highlight sederhana saat baris deck disentuh (tanpa efek getar/geser)
+  function markTouch(e) {
+    var row = e.target && e.target.closest ? e.target.closest("tr.deck") : null;
+    if (row) row.classList.add("ml-touch");
+  }
+  function clearTouch(e) {
+    var row = e.target && e.target.closest ? e.target.closest("tr.deck") : null;
+    if (!row) return;
+    setTimeout(function () { row.classList.remove("ml-touch"); }, 180);
+  }
+  document.addEventListener("touchstart", markTouch, { passive: true, capture: true });
+  document.addEventListener("touchend", clearTouch, { passive: true, capture: true });
+  document.addEventListener("touchcancel", clearTouch, { passive: true, capture: true });
+
+  // Beri kedalaman (indentasi & gaya) untuk subdeck
+  function markDepths() {
+    try {
+      var rows = document.querySelectorAll("tr.deck");
+      for (var i = 0; i < rows.length; i++) {
+        var tr = rows[i];
+        var td = tr.querySelector("td.decktd");
+        if (!td) continue;
+        var html = td.innerHTML || "";
+        var pre = html.split("<a")[0];
+        var n = (pre.match(/&nbsp;|\u00a0/g) || []).length;
+        var depth = Math.round(n / 6);
+        tr.setAttribute("data-depth", String(depth));
+        tr.style.setProperty("--ml-depth", String(depth));
+        if (depth > 0) tr.classList.add("ml-subdeck");
+        else tr.classList.remove("ml-subdeck");
+      }
+    } catch (err) {}
+  }
+
   // Matikan drag & drop baris deck bawaan Anki (jQuery UI)
   function disableDeckDrag() {
     try {
@@ -45,15 +79,37 @@
     } catch (err) {}
   }
 
+  function runAll() {
+    markDepths();
+    disableDeckDrag();
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
-      setTimeout(disableDeckDrag, 0);
-      setTimeout(disableDeckDrag, 250);
-      setTimeout(disableDeckDrag, 800);
+      runAll();
+      setTimeout(runAll, 100);
+      setTimeout(runAll, 400);
+      setTimeout(runAll, 1000);
     });
   } else {
-    setTimeout(disableDeckDrag, 0);
-    setTimeout(disableDeckDrag, 250);
-    setTimeout(disableDeckDrag, 800);
+    runAll();
+    setTimeout(runAll, 100);
+    setTimeout(runAll, 400);
+    setTimeout(runAll, 1000);
   }
+
+  // Kalau konten deck list di-update tanpa reload halaman
+  try {
+    var obs = new MutationObserver(function () {
+      clearTimeout(window.__mlDepthTimer);
+      window.__mlDepthTimer = setTimeout(function () {
+        markDepths();
+        disableDeckDrag();
+      }, 60);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    else document.addEventListener("DOMContentLoaded", function () {
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  } catch (err) {}
 })();

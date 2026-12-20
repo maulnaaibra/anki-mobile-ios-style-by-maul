@@ -11,6 +11,7 @@ import urllib.request
 from aqt import mw, gui_hooks
 from aqt.qt import (
     QAction,
+    QApplication,
     QCheckBox,
     QDialog,
     QDialogButtonBox,
@@ -21,6 +22,7 @@ from aqt.qt import (
     QMessageBox,
     QPushButton,
     QSlider,
+    QSplitter,
     QTimer,
     QVBoxLayout,
     Qt,
@@ -41,11 +43,11 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "blur": 0, "opacity": 100}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 10
+ADDON_VERSION = 11
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -120,7 +122,6 @@ IOS_VARS = """
   --ios-sep: rgba(60, 60, 67, .29);
   --ios-fill: rgba(120, 120, 128, .16);
   --ios-shadow: 0 1px 3px rgba(0, 0, 0, .06);
-  --ml-bg-image: {bg_image};
   --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
     "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
 }
@@ -161,6 +162,62 @@ input, textarea, [contenteditable="true"] {
   -webkit-user-select: text !important;
   user-select: text !important;
 }
+::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+"""
+
+
+def wallpaper_layer_css(conf, wu):
+    if not wu:
+        return ""
+    try:
+        dim = max(0, min(90, int(conf.get("dim", 35)))) / 100.0
+    except Exception:
+        dim = 0.35
+    try:
+        blur = max(0, min(30, int(conf.get("blur", 0))))
+    except Exception:
+        blur = 0
+    try:
+        photo_op = max(20, min(100, int(conf.get("opacity", 100)))) / 100.0
+    except Exception:
+        photo_op = 1.0
+    if blur > 0:
+        inset = "-30px"
+        transform = "scale(1.05)"
+    else:
+        inset = "0"
+        transform = "none"
+    return f"""
+html::before {{
+  content: "";
+  position: fixed !important;
+  top: {inset} !important;
+  left: {inset} !important;
+  right: {inset} !important;
+  bottom: {inset} !important;
+  width: auto !important;
+  height: auto !important;
+  z-index: -2 !important;
+  background-image: url("{wu}") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  filter: blur({blur}px);
+  transform: {transform};
+  opacity: {photo_op};
+  pointer-events: none !important;
+}}
+html::after {{
+  content: "";
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: -1 !important;
+  background: rgba(0, 0, 0, {dim});
+  pointer-events: none !important;
+}}
 """
 
 # ---------- Reviewer (study card area) ----------
@@ -350,19 +407,15 @@ td.stat button {
 
 # ---------- Deck list ----------
 DECKBROWSER_CSS = """
-html { background: var(--ios-bg) !important; }
+html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
   padding: 12px 16px 20px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
-  background-color: var(--ios-bg) !important;
-  background-image: var(--ml-bg-image) !important;
-  background-size: cover !important;
-  background-position: center center !important;
-  background-repeat: no-repeat !important;
-  background-attachment: fixed !important;
+  background-color: transparent !important;
+  background-image: none !important;
   font-family: var(--ios-font) !important;
 }
 table {
@@ -385,6 +438,7 @@ tr.deck {
   column-gap: 8px;
   align-items: center;
   margin: 0 0 10px 0 !important;
+  margin-left: calc(var(--ml-depth, 0) * 16px) !important;
   padding: 10px 14px !important;
   border-radius: 12px !important;
   background: var(--ios-card) !important;
@@ -392,8 +446,40 @@ tr.deck {
   box-shadow: var(--ios-shadow);
   cursor: pointer;
   -webkit-user-drag: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+tr.deck.ml-subdeck {
+  background: #ececf2 !important;
+  padding: 8px 12px !important;
+  margin-bottom: 7px !important;
+  border-radius: 10px !important;
+}
+tr.deck.ml-subdeck a.deck { font-size: 15px !important; }
+tr.deck.ml-subdeck a.deck::before { content: "↳ "; color: var(--ios-muted); }
+html.night-mode tr.deck.ml-subdeck, html[data-bs-theme="dark"] tr.deck.ml-subdeck {
+  background: #242426 !important;
+}
+tr.deck.ml-subdeck[data-depth="2"] { background: #e4e4ec !important; }
+html.night-mode tr.deck.ml-subdeck[data-depth="2"], html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"] {
+  background: #2a2a2d !important;
+}
+tr.deck.ml-touch, tr.deck:active { background: #d9d9e2 !important; }
+html.night-mode tr.deck.ml-touch, html[data-bs-theme="dark"] tr.deck.ml-touch,
+html.night-mode tr.deck:active, html[data-bs-theme="dark"] tr.deck:active {
+  background: #3a3a3e !important;
 }
 tr.deck:hover, tr.deck.current { background: var(--ios-card) !important; }
+tr.deck.ml-subdeck:hover, tr.deck.ml-subdeck.current { background: #ececf2 !important; }
+html.night-mode tr.deck.ml-subdeck:hover, html.night-mode tr.deck.ml-subdeck.current,
+html[data-bs-theme="dark"] tr.deck.ml-subdeck:hover, html[data-bs-theme="dark"] tr.deck.ml-subdeck.current {
+  background: #242426 !important;
+}
+tr.deck.ml-subdeck[data-depth="2"]:hover, tr.deck.ml-subdeck[data-depth="2"].current { background: #e4e4ec !important; }
+html.night-mode tr.deck.ml-subdeck[data-depth="2"]:hover, html.night-mode tr.deck.ml-subdeck[data-depth="2"].current,
+html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"]:hover, html[data-bs-theme="dark"] tr.deck.ml-subdeck[data-depth="2"].current {
+  background: #2a2a2d !important;
+}
 tr.deck td, tr.deck.current td, tr.deck:hover td {
   display: block !important;
   border: none !important;
@@ -401,6 +487,8 @@ tr.deck td, tr.deck.current td, tr.deck:hover td {
   white-space: nowrap;
   background: transparent !important;
   border-radius: 0 !important;
+  transition: none !important;
+  animation: none !important;
 }
 tr.deck td.decktd {
   grid-column: 1;
@@ -500,19 +588,15 @@ html.night-mode tr.deck .gears { filter: invert(1) !important; opacity: .45; }
 
 # ---------- Deck overview ----------
 OVERVIEW_CSS = """
-html { background: var(--ios-bg) !important; }
+html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
   padding: 14px 16px 20px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
-  background-color: var(--ios-bg) !important;
-  background-image: var(--ml-bg-image) !important;
-  background-size: cover !important;
-  background-position: center center !important;
-  background-repeat: no-repeat !important;
-  background-attachment: fixed !important;
+  background-color: transparent !important;
+  background-image: none !important;
   font-family: var(--ios-font) !important;
 }
 body > center {
@@ -724,16 +808,7 @@ def css_for_context(context):
         return ""
 
     wu = wallpaper_url(conf)
-    if wu:
-        try:
-            dim = max(0, min(80, int(conf.get("dim", 35)))) / 100.0
-        except Exception:
-            dim = 0.35
-        bg_image = f'linear-gradient(rgba(0,0,0,{dim}), rgba(0,0,0,{dim})), url("{wu}")'
-    else:
-        bg_image = "none"
-
-    base = IOS_VARS.replace("{bg_image}", bg_image) + NO_DRAG_CSS
+    base = IOS_VARS + NO_DRAG_CSS
     extra = {
         "Reviewer": REVIEWER_CSS,
         "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
@@ -749,19 +824,20 @@ def css_for_context(context):
     if not extra:
         return ""
 
-    # Untuk reviewer: wallpaper hanya menimpa background kalau user memasang wallpaper.
+    layers = ""
+    if wu and name in ("Reviewer", "DeckBrowser", "Overview"):
+        layers = wallpaper_layer_css(conf, wu)
+
+    # Untuk reviewer: kalau wallpaper dipasang, body dibuat transparan supaya foto di belakang terlihat.
     if name == "Reviewer" and wu:
-        extra += f"""
-html body {{
-  background-color: #000 !important;
-  background-image: {bg_image} !important;
-  background-size: cover !important;
-  background-position: center center !important;
-  background-repeat: no-repeat !important;
-  background-attachment: fixed !important;
-}}
+        extra += """
+html { background-color: #000 !important; }
+html body {
+  background-color: transparent !important;
+  background-image: none !important;
+}
 """
-    return base + extra
+    return base + layers + extra
 
 
 def on_webview_will_set_content(web_content, context):
@@ -965,18 +1041,24 @@ class SettingsDialog(QDialog):
         row2.addWidget(clear_btn)
         layout.addLayout(row2)
 
-        dim_row = QHBoxLayout()
-        dim_row.addWidget(QLabel("Gelap overlay:"))
-        self.dim_slider = QSlider(Qt.Orientation.Horizontal)
-        self.dim_slider.setRange(0, 80)
-        self.dim_slider.setValue(int(self.conf.get("dim", 35)))
-        self.dim_slider.setTickInterval(10)
-        self.dim_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
-        dim_row.addWidget(self.dim_slider, 1)
-        self.dim_val = QLabel(f"{self.dim_slider.value()}%")
-        self.dim_slider.valueChanged.connect(lambda v: self.dim_val.setText(f"{v}%"))
-        dim_row.addWidget(self.dim_val)
-        layout.addLayout(dim_row)
+        for label_text, attr, lo, hi, default, suffix in [
+            ("Blur wallpaper:", "blur_slider", 0, 30, int(self.conf.get("blur", 0)), "px"),
+            ("Opacity foto:", "opacity_slider", 20, 100, int(self.conf.get("opacity", 100)), "%"),
+            ("Gelap overlay:", "dim_slider", 0, 90, int(self.conf.get("dim", 35)), "%"),
+        ]:
+            dim_row = QHBoxLayout()
+            dim_row.addWidget(QLabel(label_text))
+            slider = QSlider(Qt.Orientation.Horizontal)
+            slider.setRange(lo, hi)
+            slider.setValue(max(lo, min(hi, default)))
+            slider.setTickInterval(5)
+            slider.setTickPosition(QSlider.TickPosition.TicksBelow)
+            dim_row.addWidget(slider, 1)
+            val_lbl = QLabel(f"{slider.value()}{suffix}")
+            slider.valueChanged.connect(lambda v, l=val_lbl, s=suffix: l.setText(f"{v}{s}"))
+            dim_row.addWidget(val_lbl)
+            layout.addLayout(dim_row)
+            setattr(self, attr, slider)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Close
@@ -1082,6 +1164,8 @@ class SettingsDialog(QDialog):
             self.conf["enabled"] = bool(self.enabled_cb.isChecked())
             self.conf["mobile_only"] = bool(self.mobile_only_cb.isChecked())
             self.conf["dim"] = int(self.dim_slider.value())
+            self.conf["blur"] = int(self.blur_slider.value())
+            self.conf["opacity"] = int(self.opacity_slider.value())
             save_conf(self.conf)
             self.accept()
         except Exception as e:
@@ -1266,8 +1350,36 @@ def add_menu():
         print("MobileLook menu error:", e)
 
 
+def _hide_all_splitters():
+    try:
+        if not is_mobile_device():
+            return
+        for w in QApplication.allWidgets():
+            if isinstance(w, QSplitter):
+                try:
+                    w.setHandleWidth(0)
+                    for i in range(w.count()):
+                        h = w.handle(i)
+                        if h is not None:
+                            h.hide()
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+
 def on_main_window_ready():
     add_menu()
+    try:
+        if is_mobile_device():
+            _hide_all_splitters()
+            t = QTimer(mw)
+            t.setInterval(1500)
+            t.timeout.connect(_hide_all_splitters)
+            t.start()
+            mw._mobilelook_splitter_timer = t
+    except Exception:
+        pass
     try:
         QTimer.singleShot(2500, lambda: check_for_updates(manual=False))
     except Exception:

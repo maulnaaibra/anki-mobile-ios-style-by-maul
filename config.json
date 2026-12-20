@@ -2,5 +2,7 @@
   "enabled": true,
   "mobile_only": true,
   "wallpaper": "",
-  "dim": 35
+  "dim": 35,
+  "blur": 0,
+  "opacity": 100
 }
