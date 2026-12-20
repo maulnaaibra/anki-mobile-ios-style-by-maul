@@ -1,0 +1,1230 @@
+import os
+import shutil
+import sys
+import platform
+import traceback
+import json
+import threading
+import urllib.request
+
+from aqt import mw, gui_hooks
+from aqt.qt import (
+    QAction,
+    QCheckBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QHBoxLayout,
+    QImage,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QSlider,
+    QTimer,
+    QVBoxLayout,
+    Qt,
+)
+
+ADDON_DIR = os.path.dirname(__file__)
+WEB_DIR = os.path.join(ADDON_DIR, "web")
+os.makedirs(WEB_DIR, exist_ok=True)
+
+PKG = None
+try:
+    PKG = mw.addonManager.addonFromModule(__name__)
+except Exception:
+    PKG = os.path.basename(ADDON_DIR)
+
+try:
+    mw.addonManager.setWebExports(__name__, r"web/.*")
+except Exception as e:
+    print("MobileLook setWebExports error:", e)
+
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35}
+_PICKER_REF = {}
+
+# Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
+ADDON_VERSION = 7
+UPDATE_BASES = [
+    "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
+    "http://100.92.3.88:8090",
+    "http://ibrauhuy-1.tailabb513.ts.net:8090",
+]
+_update_lock = threading.Lock()
+
+
+def is_mobile_device():
+    try:
+        if sys.platform.lower() in ("ios", "android"):
+            return True
+        if platform.system().lower() in ("ios", "android"):
+            return True
+        home = os.path.expanduser("~").replace("\\", "/").lower()
+        if "/var/mobile" in home or "/containers/data/application" in home:
+            return True
+        if "/data/user/" in home or "/storage/emulated/" in home:
+            return True
+        blob = (sys.executable + " " + " ".join(sys.argv) + " " + home).lower()
+        if "kioku" in blob or "ankimobile" in blob:
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def get_conf():
+    conf = mw.addonManager.getConfig(__name__)
+    if not isinstance(conf, dict):
+        conf = {}
+    for k, v in DEFAULTS.items():
+        conf.setdefault(k, v)
+    return conf
+
+
+def save_conf(conf):
+    mw.addonManager.writeConfig(__name__, conf)
+
+
+def wallpaper_url(conf):
+    name = conf.get("wallpaper") or ""
+    if not name:
+        return ""
+    path = os.path.join(WEB_DIR, name)
+    if not os.path.isfile(path):
+        return ""
+    try:
+        v = int(os.path.getmtime(path))
+    except Exception:
+        v = 1
+    return f"/_addons/{PKG}/web/{name}?v={v}"
+
+
+# ============================================================
+# iOS / AnkiMobile-style theme
+# ============================================================
+
+IOS_VARS = """
+:root {
+  --ios-blue: #007aff;
+  --ios-green: #34c759;
+  --ios-red: #ff3b30;
+  --ios-orange: #ff9500;
+  --ios-bg: #f2f2f7;
+  --ios-bar: #f9f9f9;
+  --ios-card: #ffffff;
+  --ios-text: #000000;
+  --ios-muted: rgba(60, 60, 67, .60);
+  --ios-faint: rgba(60, 60, 67, .30);
+  --ios-sep: rgba(60, 60, 67, .29);
+  --ios-fill: rgba(120, 120, 128, .16);
+  --ios-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+  --ml-bg-image: {bg_image};
+  --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+}
+html.night-mode, html[data-bs-theme="dark"], body.nightMode {
+  --ios-blue: #0a84ff;
+  --ios-green: #30d158;
+  --ios-red: #ff453a;
+  --ios-orange: #ff9f0a;
+  --ios-bg: #000000;
+  --ios-bar: #1c1c1e;
+  --ios-card: #1c1c1e;
+  --ios-text: #ffffff;
+  --ios-muted: rgba(235, 235, 245, .60);
+  --ios-faint: rgba(235, 235, 245, .30);
+  --ios-sep: rgba(84, 84, 88, .65);
+  --ios-fill: rgba(120, 120, 128, .24);
+  --ios-shadow: none;
+}
+"""
+
+NO_DRAG_CSS = """
+html, body {
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+  overscroll-behavior: none !important;
+  touch-action: pan-y !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+img, a, table, tr, td, div, span {
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+"""
+
+# ---------- Reviewer (study card area) ----------
+REVIEWER_CSS = """
+html { background: var(--ios-bg) !important; }
+html body {
+  margin: 0 !important;
+  padding: 10px 12px 16px !important;
+  min-height: 100vh;
+  box-sizing: border-box;
+  font-family: var(--ios-font);
+  background-color: var(--ios-bg);
+}
+#qa {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow-x: hidden;
+}
+@media (max-width: 600px) {
+  html body { padding: 8px 10px 12px !important; }
+}
+"""
+
+# ---------- Reviewer bottom bar ----------
+REVIEWER_BOTTOM_CSS = """
+html, body {
+  background: var(--ios-bar) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--ios-font) !important;
+}
+html body { background-image: none !important; }
+#outer {
+  border-top: 0.5px solid var(--ios-sep) !important;
+  display: block !important;
+  padding: 8px 12px 10px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  background: var(--ios-bar) !important;
+}
+#innertable, #innertable > tbody {
+  display: flex !important;
+  flex-wrap: wrap;
+  width: 100% !important;
+  max-width: 100% !important;
+  table-layout: fixed;
+}
+#innertable > tbody > tr {
+  display: flex !important;
+  flex-wrap: wrap;
+  width: 100% !important;
+  max-width: 100% !important;
+  align-items: center;
+}
+#middle {
+  order: 1;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+#middle > center { display: block; width: 100%; max-width: 100%; }
+#middle table, #middle tbody {
+  display: flex !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 8px;
+  box-sizing: border-box !important;
+}
+#middle tr {
+  display: flex !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 8px;
+  box-sizing: border-box !important;
+}
+#middle td {
+  display: block !important;
+  flex: 1 1 0;
+  padding: 0 !important;
+  min-width: 0;
+  box-sizing: border-box !important;
+}
+#middle button {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: #fff !important;
+  font-family: var(--ios-font) !important;
+  font-weight: 500 !important;
+  font-size: 17px !important;
+  line-height: 1.15 !important;
+  white-space: normal !important;
+  box-shadow: none !important;
+  -webkit-appearance: none !important;
+  box-sizing: border-box !important;
+}
+#middle button[data-ease] {
+  height: 56px !important;
+  padding: 5px 6px !important;
+  display: flex !important;
+  flex-direction: column-reverse !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px;
+}
+#middle button[data-ease="1"] { background: #c9342b !important; }
+#middle button[data-ease="2"] { background: #e08a00 !important; }
+#middle button[data-ease="3"] { background: #1a9e00 !important; }
+#middle button[data-ease="4"] { background: #0a7cff !important; }
+#middle button#defease { box-shadow: none !important; }
+#middle .nobold {
+  position: static !important;
+  display: block !important;
+  transform: none !important;
+  top: auto !important;
+  left: auto !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  opacity: .95;
+  white-space: nowrap;
+}
+#ansbut {
+  height: 50px !important;
+  padding: 12px 16px !important;
+  border-radius: 12px !important;
+  background: var(--ios-blue) !important;
+  color: #fff !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+}
+#ansbut .stattxt {
+  position: static !important;
+  transform: none !important;
+  margin-left: 6px;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  opacity: .85;
+}
+td.stat {
+  order: 2;
+  flex: 1 1 0 !important;
+  padding: 8px 0 0 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+td.stat:last-child { order: 3; }
+td.stat:first-child { padding-right: 4px !important; }
+td.stat:last-child { padding-left: 4px !important; }
+td.stat button {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 8px 6px !important;
+  background: transparent !important;
+  border: none !important;
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+.stattxt {
+  position: static !important;
+  transform: none !important;
+  display: inline-block !important;
+  margin-left: 4px;
+  color: var(--ios-muted) !important;
+  font-size: 12px !important;
+}
+"""
+
+# ---------- Deck list ----------
+DECKBROWSER_CSS = """
+html { background: var(--ios-bg) !important; }
+html body {
+  margin: 0 !important;
+  padding: 12px 16px 20px !important;
+  min-height: 100vh;
+  box-sizing: border-box;
+  color: var(--ios-text) !important;
+  background-color: var(--ios-bg) !important;
+  background-image: var(--ml-bg-image) !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  font-family: var(--ios-font) !important;
+}
+table {
+  display: block !important;
+  width: 100% !important;
+  max-width: 720px;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+table > tbody { display: block !important; width: 100% !important; }
+table > tbody > tr:not(.deck) { display: none !important; }
+tr.deck {
+  display: grid !important;
+  grid-template-columns: 1fr auto auto;
+  grid-template-rows: auto auto auto;
+  row-gap: 1px;
+  column-gap: 8px;
+  align-items: center;
+  margin: 0 0 10px 0 !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: var(--ios-card) !important;
+  border: none !important;
+  box-shadow: var(--ios-shadow);
+  cursor: pointer;
+  -webkit-user-drag: none !important;
+}
+tr.deck:hover, tr.deck.current { background: var(--ios-card) !important; }
+tr.deck td, tr.deck.current td, tr.deck:hover td {
+  display: block !important;
+  border: none !important;
+  padding: 0 !important;
+  white-space: nowrap;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+tr.deck td.decktd {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+tr.deck a.deck {
+  color: var(--ios-text) !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  text-decoration: none !important;
+  display: inline;
+}
+tr.deck a.collapse {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  background: transparent;
+  color: var(--ios-muted) !important;
+  text-decoration: none !important;
+  font-size: 14px;
+  line-height: 1;
+  vertical-align: middle;
+}
+tr.deck td:nth-of-type(2) { /* new */
+  grid-column: 2;
+  grid-row: 3;
+  text-align: right;
+}
+tr.deck td:nth-of-type(3) { /* learning */
+  grid-column: 2;
+  grid-row: 2;
+  text-align: right;
+}
+tr.deck td:nth-of-type(4) { /* due/review */
+  grid-column: 2;
+  grid-row: 1;
+  text-align: right;
+}
+tr.deck td[align="end"] span {
+  display: block !important;
+  text-align: right;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  line-height: 1.15 !important;
+  background: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  border-radius: 0 !important;
+}
+.new-count { color: var(--ios-blue) !important; }
+.review-count { color: var(--ios-green) !important; }
+.learn-count { color: var(--ios-red) !important; }
+.zero-count { color: var(--ios-faint) !important; opacity: 1; }
+tr.deck td.opts {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+}
+tr.deck .gears {
+  visibility: visible !important;
+  opacity: .35;
+  width: 16px !important;
+  height: 16px !important;
+  padding: 0 !important;
+  filter: none !important;
+}
+html.night-mode tr.deck .gears { filter: invert(1) !important; opacity: .45; }
+#studiedToday {
+  display: block !important;
+  max-width: 720px;
+  margin: 14px auto 0 !important;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--ios-card) !important;
+  box-shadow: var(--ios-shadow);
+  color: var(--ios-muted) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  box-sizing: border-box;
+}
+@media (max-width: 600px) {
+  html body { padding: 10px 14px 16px !important; }
+  tr.deck { padding: 9px 13px !important; }
+}
+"""
+
+# ---------- Deck overview ----------
+OVERVIEW_CSS = """
+html { background: var(--ios-bg) !important; }
+html body {
+  margin: 0 !important;
+  padding: 14px 16px 20px !important;
+  min-height: 100vh;
+  box-sizing: border-box;
+  color: var(--ios-text) !important;
+  background-color: var(--ios-bg) !important;
+  background-image: var(--ml-bg-image) !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  font-family: var(--ios-font) !important;
+}
+body > center {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+body > center > h3 {
+  color: var(--ios-text) !important;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 4px 0 2px;
+  text-align: left;
+  font-family: var(--ios-font);
+}
+body > center > p { display: none; }
+body > center > table {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body > center > table > tbody { display: block !important; width: 100% !important; }
+body > center > table > tbody > tr {
+  display: flex !important;
+  flex-direction: column;
+  gap: 12px;
+  width: 100% !important;
+}
+body > center > table > tbody > tr > td {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+  box-sizing: border-box;
+}
+body > center > table > tbody > tr > td > table {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 16px !important;
+  border-radius: 12px !important;
+  background: var(--ios-card) !important;
+  border: none !important;
+  box-shadow: var(--ios-shadow);
+  box-sizing: border-box;
+}
+body > center > table > tbody > tr > td > table tbody { display: block !important; width: 100% !important; }
+body > center > table > tbody > tr > td > table tr {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 0.5px solid var(--ios-sep);
+}
+body > center > table > tbody > tr > td > table tr:last-child { border-bottom: none; }
+body > center > table > tbody > tr > td > table td {
+  display: block !important;
+  padding: 0 !important;
+  color: var(--ios-text) !important;
+  font-size: 17px;
+  font-family: var(--ios-font);
+}
+body > center > table > tbody > tr > td > table td:first-child {
+  color: var(--ios-text) !important;
+  font-weight: 400;
+}
+body > center > table > tbody > tr > td > table td:last-child { font-weight: 600; }
+#study {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 14px 20px !important;
+  border-radius: 12px !important;
+  border: none !important;
+  background: var(--ios-blue) !important;
+  color: #fff !important;
+  font-family: var(--ios-font) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  -webkit-appearance: none !important;
+  box-sizing: border-box !important;
+}
+#study:active { opacity: .75; }
+"""
+
+# ---------- Top toolbar ----------
+TOOLBAR_CSS = """
+html, body {
+  background: var(--ios-bar) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--ios-font) !important;
+}
+html body {
+  background-image: none !important;
+  border-bottom: 0.5px solid var(--ios-sep) !important;
+}
+.header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  background: var(--ios-bar) !important;
+  box-sizing: border-box;
+}
+.left-tray, .right-tray { display: none !important; }
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: 100%;
+  gap: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent !important;
+  border: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.toolbar .hitem {
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  padding: 10px 8px !important;
+  border-radius: 0 !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  line-height: 1.2;
+  background: transparent !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.toolbar .hitem:hover, .toolbar .hitem:active { opacity: .4; background: transparent !important; }
+#sync-spinner { width: 14px; height: 14px; vertical-align: -2px; }
+@media (max-width: 380px) {
+  .toolbar .hitem { font-size: 16px !important; padding: 10px 5px !important; }
+}
+"""
+
+# ---------- Deck list bottom bar ----------
+DECKBOTTOM_CSS = """
+html, body {
+  background: var(--ios-bar) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--ios-font) !important;
+}
+html body { background-image: none !important; }
+#outer {
+  display: block;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  border-top: 0.5px solid var(--ios-sep) !important;
+  background: var(--ios-bar) !important;
+}
+#header, #header tbody, #header tr { display: flex !important; width: 100% !important; }
+#header { display: block !important; }
+#header td {
+  display: flex !important;
+  gap: 0;
+  width: 100% !important;
+  padding: 0 !important;
+  background: var(--ios-bar) !important;
+}
+#header button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 11px 4px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  white-space: nowrap;
+  -webkit-appearance: none !important;
+  box-shadow: none !important;
+}
+#header button:active { opacity: .4; }
+"""
+
+
+PREVIEW_CSS = """
+html, body {
+  overflow-x: hidden !important;
+  max-width: 100% !important;
+}
+::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+"""
+
+
+def css_for_context(context):
+    name = type(context).__name__
+    conf = get_conf()
+    if not conf.get("enabled", True):
+        return ""
+    if conf.get("mobile_only", True) and not is_mobile_device():
+        return ""
+
+    wu = wallpaper_url(conf)
+    if wu:
+        try:
+            dim = max(0, min(80, int(conf.get("dim", 35)))) / 100.0
+        except Exception:
+            dim = 0.35
+        bg_image = f'linear-gradient(rgba(0,0,0,{dim}), rgba(0,0,0,{dim})), url("{wu}")'
+    else:
+        bg_image = "none"
+
+    base = IOS_VARS.replace("{bg_image}", bg_image) + NO_DRAG_CSS
+    extra = {
+        "Reviewer": REVIEWER_CSS,
+        "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
+        "DeckBrowser": DECKBROWSER_CSS,
+        "DeckBrowserBottomBar": DECKBOTTOM_CSS,
+        "Overview": OVERVIEW_CSS,
+        "TopToolbar": TOOLBAR_CSS,
+        "CardLayout": PREVIEW_CSS,
+        "Previewer": PREVIEW_CSS,
+        "MultiCardPreviewer": PREVIEW_CSS,
+        "AddCards": PREVIEW_CSS,
+    }.get(name, "")
+    if not extra:
+        return ""
+
+    # Untuk reviewer: wallpaper hanya menimpa background kalau user memasang wallpaper.
+    if name == "Reviewer" and wu:
+        extra += f"""
+html body {{
+  background-color: #000 !important;
+  background-image: {bg_image} !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}}
+"""
+    return base + extra
+
+
+def on_webview_will_set_content(web_content, context):
+    try:
+        css = css_for_context(context)
+        if not css:
+            return
+        web_content.head += f"\n<style id='mobile-look-style'>\n{css}\n</style>\n"
+        try:
+            web_content.js.append(f"/_addons/{PKG}/web/mobile.js")
+        except Exception:
+            pass
+    except Exception as e:
+        print("MobileLook error:", e)
+
+
+def refresh_ui():
+    try:
+        mw.reset()
+    except Exception:
+        pass
+
+
+def log_error(where):
+    try:
+        with open(os.path.join(ADDON_DIR, "error.log"), "a", encoding="utf-8") as f:
+            f.write(f"\n=== {where} ===\n")
+            f.write(traceback.format_exc())
+    except Exception:
+        pass
+
+
+def show_error(parent, where, err):
+    log_error(where)
+    try:
+        QMessageBox.warning(parent, "Mobile Look", f"Gagal {where}: {err}")
+    except Exception:
+        pass
+
+
+def _load_wallpaper_image(path):
+    from urllib.parse import unquote
+    candidates = [path]
+    if path.startswith("file://"):
+        candidates.append(unquote(path[7:]))
+    img = QImage()
+    for p in candidates:
+        if not p:
+            continue
+        try:
+            img = QImage(p)
+            if not img.isNull():
+                return img
+        except Exception:
+            pass
+        try:
+            with open(p, "rb") as f:
+                data = f.read()
+            img = QImage()
+            if img.loadFromData(data) and not img.isNull():
+                return img
+        except Exception:
+            pass
+    return img
+
+
+def pick_from_photos_ios(on_result):
+    """Buka pemilih foto native iOS (Photos library). on_result(bytes|None, err|None)."""
+    try:
+        import ctypes
+        from rubicon.objc import ObjCClass, ObjCInstance, objc_method
+        from rubicon.objc.runtime import load_library
+
+        cls = _PICKER_REF.get("delegate_cls")
+        if cls is None:
+            NSObject = ObjCClass("NSObject")
+
+            class PickerDelegate(NSObject):
+                @objc_method
+                def imagePickerController_didFinishPickingMediaWithInfo_(self, picker, info):
+                    try:
+                        UIKit = load_library("UIKit")
+                        UIKit.UIImageJPEGRepresentation.restype = ctypes.c_void_p
+                        UIKit.UIImageJPEGRepresentation.argtypes = [ctypes.c_void_p, ctypes.c_float]
+                        key = "UIImagePickerControllerOriginalImage"
+                        try:
+                            kp = ctypes.c_void_p.in_dll(UIKit, "UIImagePickerControllerOriginalImage").value
+                            if kp:
+                                key = ObjCInstance(kp)
+                        except Exception:
+                            pass
+                        img = info.objectForKey_(key)
+                        if img is None:
+                            on_result(None, "Gambar tidak ditemukan")
+                            return
+                        ptr = UIKit.UIImageJPEGRepresentation(img.ptr, 0.92)
+                        if not ptr:
+                            on_result(None, "Gagal mengubah gambar")
+                            return
+                        data = ObjCInstance(ptr)
+                        n = int(data.length)
+                        buf = ctypes.create_string_buffer(n)
+                        data.getBytes_length_(buf, n)
+                        on_result(buf.raw, None)
+                    except Exception as e:
+                        log_error("ios picker callback")
+                        on_result(None, str(e))
+                    finally:
+                        try:
+                            picker.dismissViewControllerAnimated_completion_(True, None)
+                        except Exception:
+                            pass
+
+                @objc_method
+                def imagePickerControllerDidCancel_(self, picker):
+                    on_result(None, None)
+                    try:
+                        picker.dismissViewControllerAnimated_completion_(True, None)
+                    except Exception:
+                        pass
+
+            cls = PickerDelegate
+            _PICKER_REF["delegate_cls"] = cls
+
+        UIApplication = ObjCClass("UIApplication")
+        UIImagePickerController = ObjCClass("UIImagePickerController")
+        app = UIApplication.sharedApplication
+        root = None
+        try:
+            windows = app.windows
+            for i in range(int(windows.count)):
+                w = windows.objectAtIndex_(i)
+                if w.isKeyWindow:
+                    root = w.rootViewController
+                    break
+        except Exception:
+            pass
+        if root is None:
+            try:
+                root = app.keyWindow.rootViewController
+            except Exception:
+                root = None
+        if root is None:
+            return False
+        while True:
+            try:
+                p = root.presentedViewController
+            except Exception:
+                p = None
+            if p is None:
+                break
+            root = p
+        delegate = cls.alloc().init()
+        picker = UIImagePickerController.alloc().init()
+        picker.delegate = delegate
+        _PICKER_REF["delegate"] = delegate
+        _PICKER_REF["picker"] = picker
+        root.presentViewController_animated_completion_(picker, True, None)
+        return True
+    except Exception:
+        log_error("ios photo picker")
+        return False
+
+
+class SettingsDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Mobile Look - Wallpaper")
+        self.setMinimumWidth(340)
+        self.conf = get_conf()
+
+        layout = QVBoxLayout(self)
+        self.enabled_cb = QCheckBox("Aktifkan tampilan mobile + wallpaper")
+        self.enabled_cb.setChecked(bool(self.conf.get("enabled", True)))
+        layout.addWidget(self.enabled_cb)
+        self.mobile_only_cb = QCheckBox("Hanya aktif di HP/Kioku (desktop tetap tampilan Anki biasa)")
+        self.mobile_only_cb.setChecked(bool(self.conf.get("mobile_only", True)))
+        layout.addWidget(self.mobile_only_cb)
+        if not is_mobile_device():
+            note = QLabel("Perangkat ini terdeteksi desktop/laptop, jadi tampilan mobile tidak akan aktif di sini.")
+            note.setWordWrap(True)
+            layout.addWidget(note)
+
+        layout.addWidget(QLabel("Wallpaper:"))
+        self.wall_label = QLabel(self.conf.get("wallpaper") or "(belum ada - pakai background iOS bawaan)")
+        self.wall_label.setWordWrap(True)
+        layout.addWidget(self.wall_label)
+
+        row = QHBoxLayout()
+        pick_btn = QPushButton("Pilih Gambar (Files)...")
+        pick_btn.clicked.connect(self.pick_wallpaper)
+        row.addWidget(pick_btn)
+        if is_mobile_device():
+            photos_btn = QPushButton("Galeri Foto")
+            photos_btn.clicked.connect(self.pick_photos)
+            row.addWidget(photos_btn)
+        layout.addLayout(row)
+        row2 = QHBoxLayout()
+        clear_btn = QPushButton("Hapus Wallpaper")
+        clear_btn.clicked.connect(self.clear_wallpaper)
+        row2.addWidget(clear_btn)
+        layout.addLayout(row2)
+
+        dim_row = QHBoxLayout()
+        dim_row.addWidget(QLabel("Gelap overlay:"))
+        self.dim_slider = QSlider(Qt.Orientation.Horizontal)
+        self.dim_slider.setRange(0, 80)
+        self.dim_slider.setValue(int(self.conf.get("dim", 35)))
+        self.dim_slider.setTickInterval(10)
+        self.dim_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
+        dim_row.addWidget(self.dim_slider, 1)
+        self.dim_val = QLabel(f"{self.dim_slider.value()}%")
+        self.dim_slider.valueChanged.connect(lambda v: self.dim_val.setText(f"{v}%"))
+        dim_row.addWidget(self.dim_val)
+        layout.addLayout(dim_row)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Close
+        )
+        buttons.accepted.connect(self.save_and_close)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _apply_image(self, img):
+        try:
+            if img is None or img.isNull():
+                QMessageBox.warning(
+                    self,
+                    "Mobile Look",
+                    "Gambar tidak bisa dibaca. Coba pilih foto lain atau file JPG/PNG.",
+                )
+                return False
+            max_side = 2200
+            if img.width() > max_side or img.height() > max_side:
+                img = img.scaled(
+                    max_side,
+                    max_side,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            for f in os.listdir(WEB_DIR):
+                if f.startswith("wallpaper."):
+                    try:
+                        os.remove(os.path.join(WEB_DIR, f))
+                    except Exception:
+                        pass
+            dst_name = "wallpaper.jpg"
+            dst = os.path.join(WEB_DIR, dst_name)
+            ok = img.save(dst, "JPEG", 92)
+            if not ok:
+                dst_name = "wallpaper.png"
+                dst = os.path.join(WEB_DIR, dst_name)
+                ok = img.save(dst, "PNG")
+            if not ok:
+                QMessageBox.warning(self, "Mobile Look", "Gagal menyimpan wallpaper.")
+                return False
+            self.conf["wallpaper"] = dst_name
+            self.wall_label.setText(dst_name)
+            return True
+        except Exception as e:
+            show_error(self, "menyimpan wallpaper", e)
+            return False
+
+    def pick_wallpaper(self):
+        try:
+            path, _ = QFileDialog.getOpenFileName(
+                self,
+                "Pilih wallpaper",
+                os.path.expanduser("~"),
+                "Gambar (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.heic *.heif)",
+            )
+            if not path:
+                return
+            img = _load_wallpaper_image(path)
+            self._apply_image(img)
+        except Exception as e:
+            show_error(self, "memilih wallpaper", e)
+
+    def pick_photos(self):
+        def done(data, err):
+            try:
+                if err:
+                    QMessageBox.warning(self, "Mobile Look", f"Gagal ambil foto: {err}")
+                    return
+                if data is None:
+                    return
+                img = QImage()
+                ok = img.loadFromData(data)
+                if not ok or img.isNull():
+                    QMessageBox.warning(self, "Mobile Look", "Foto tidak bisa dibaca.")
+                    return
+                self._apply_image(img)
+            except Exception as e:
+                show_error(self, "memproses foto", e)
+
+        try:
+            started = pick_from_photos_ios(done)
+            if not started:
+                self.pick_wallpaper()
+        except Exception as e:
+            show_error(self, "membuka galeri foto", e)
+
+    def clear_wallpaper(self):
+        try:
+            for f in os.listdir(WEB_DIR):
+                if f.startswith("wallpaper."):
+                    try:
+                        os.remove(os.path.join(WEB_DIR, f))
+                    except Exception:
+                        pass
+            self.conf["wallpaper"] = ""
+            self.wall_label.setText("(belum ada - pakai background iOS bawaan)")
+        except Exception as e:
+            show_error(self, "menghapus wallpaper", e)
+
+    def save_and_close(self):
+        try:
+            self.conf["enabled"] = bool(self.enabled_cb.isChecked())
+            self.conf["mobile_only"] = bool(self.mobile_only_cb.isChecked())
+            self.conf["dim"] = int(self.dim_slider.value())
+            save_conf(self.conf)
+            self.accept()
+        except Exception as e:
+            show_error(self, "menyimpan pengaturan", e)
+
+
+def open_settings():
+    try:
+        dlg = SettingsDialog(mw)
+        dlg.exec()
+        refresh_ui()
+    except Exception as e:
+        show_error(mw, "membuka pengaturan", e)
+
+
+def _fix_card_layout_splitter(clayout):
+    try:
+        area = getattr(clayout, "mainArea", None)
+        if area is not None:
+            try:
+                area.setHandleWidth(0)
+            except Exception:
+                pass
+            try:
+                area.setStyleSheet(
+                    "QSplitter::handle { background: transparent; border: none; width: 0px; height: 0px; }"
+                )
+            except Exception:
+                pass
+            try:
+                h = area.handle(0)
+                if h is not None:
+                    h.hide()
+            except Exception:
+                pass
+    except Exception:
+        log_error("card layout hook")
+
+
+def on_card_layout_will_show(clayout):
+    _fix_card_layout_splitter(clayout)
+    try:
+        QTimer.singleShot(150, lambda: _fix_card_layout_splitter(clayout))
+        QTimer.singleShot(600, lambda: _fix_card_layout_splitter(clayout))
+    except Exception:
+        pass
+
+
+def _run_on_main(fn):
+    try:
+        mw.taskman.run_on_main(fn)
+    except Exception:
+        try:
+            QTimer.singleShot(0, fn)
+        except Exception:
+            pass
+
+
+def _fetch_bytes(url, timeout=6):
+    req = urllib.request.Request(url, headers={"User-Agent": "MobileLookUpdater"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def _check_update_worker(manual=False):
+    if not _update_lock.acquire(blocking=False):
+        return
+    try:
+        info = None
+        base_used = None
+        for base in UPDATE_BASES:
+            try:
+                raw = _fetch_bytes(base.rstrip("/") + "/version.json")
+                info = json.loads(raw.decode("utf-8"))
+                base_used = base.rstrip("/")
+                break
+            except Exception:
+                continue
+        if not info:
+            if manual:
+                _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update (PC/Tailscale tidak terjangkau)."))
+            return
+        remote_ver = int(info.get("version", 0))
+        if remote_ver <= ADDON_VERSION:
+            if manual:
+                _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Sudah versi terbaru (v{ADDON_VERSION})."))
+            return
+        files = info.get("files") or ["__init__.py", "web/mobile.js"]
+        for rel in files:
+            rel = str(rel).replace("\\", "/").lstrip("/")
+            if ".." in rel.split("/"):
+                continue
+            data = _fetch_bytes(base_used + "/" + rel)
+            dst = os.path.join(ADDON_DIR, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            tmp = dst + ".new"
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, dst)
+        if manual:
+            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update v{remote_ver} terpasang. Restart Kioku untuk menerapkan."))
+        else:
+            try:
+                from aqt.utils import tooltip
+                _run_on_main(lambda: tooltip(f"Mobile Look v{remote_ver} terpasang, restart Kioku"))
+            except Exception:
+                pass
+    except Exception:
+        log_error("auto update")
+        if manual:
+            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update."))
+    finally:
+        try:
+            _update_lock.release()
+        except Exception:
+            pass
+
+
+def check_for_updates(manual=False):
+    t = threading.Thread(target=_check_update_worker, args=(manual,), daemon=True)
+    t.start()
+
+
+def add_menu():
+    try:
+        action = QAction("Mobile Look / Ganti Wallpaper...", mw)
+        action.triggered.connect(open_settings)
+        mw.form.menuTools.addAction(action)
+        mw._mobilelook_action = action
+        upd = QAction("Mobile Look: Cek Update", mw)
+        upd.triggered.connect(lambda: check_for_updates(manual=True))
+        mw.form.menuTools.addAction(upd)
+        mw._mobilelook_update_action = upd
+    except Exception as e:
+        print("MobileLook menu error:", e)
+
+
+def on_main_window_ready():
+    add_menu()
+    try:
+        QTimer.singleShot(2500, lambda: check_for_updates(manual=False))
+    except Exception:
+        pass
+
+
+gui_hooks.webview_will_set_content.append(on_webview_will_set_content)
+gui_hooks.main_window_did_init.append(on_main_window_ready)
+gui_hooks.card_layout_will_show.append(on_card_layout_will_show)
