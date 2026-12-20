@@ -54,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 37
+ADDON_VERSION = 38
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1377,13 +1377,30 @@ def style_menubar():
         if mb is None:
             return
         mb.setStyleSheet(
-            "QMenuBar { background: #1c1c1e; color: #c7c7cc; font-size: 12px; "
-            "padding: 1px 6px; border: none; } "
-            "QMenuBar::item { padding: 2px 7px; border-radius: 6px; background: transparent; } "
-            "QMenuBar::item:selected { background: rgba(255,255,255,0.12); color: #ffffff; }"
+            "QMenuBar { background: #1c1c1e; color: #e5e5ea; font-size: 15px; "
+            "font-weight: 500; padding: 2px 8px; border: none; } "
+            "QMenuBar::item { padding: 5px 9px; margin: 0 1px; border-radius: 8px; "
+            "background: transparent; } "
+            "QMenuBar::item:selected { background: rgba(255,255,255,0.14); color: #ffffff; }"
         )
         try:
-            mb.setFixedHeight(30)
+            mb.setFixedHeight(36)
+        except Exception:
+            pass
+        try:
+            lbl = getattr(mw, "_mobilelook_menubar_label", None)
+            if lbl is None:
+                lbl = QLabel("iOS STYLE BY MAUL")
+                lbl.setStyleSheet(
+                    "QLabel { color: #8e8e93; font-size: 10px; font-weight: 700; "
+                    "padding: 0 8px; background: transparent; }"
+                )
+                try:
+                    lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+                except Exception:
+                    pass
+                mb.setCornerWidget(lbl, Qt.Corner.TopRightCorner)
+                mw._mobilelook_menubar_label = lbl
         except Exception:
             pass
     except Exception:
