@@ -7,12 +7,18 @@ import json
 import threading
 import time
 import urllib.request
+import urllib.parse
+import http.server
+import socketserver
+import zipfile
+import mimetypes
 
 from aqt import mw, gui_hooks
 from aqt.qt import (
     QAction,
     QApplication,
     QCheckBox,
+    QDesktopServices,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -24,6 +30,7 @@ from aqt.qt import (
     QSlider,
     QSplitter,
     QTimer,
+    QUrl,
     QVBoxLayout,
     Qt,
 )
@@ -47,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 29
+ADDON_VERSION = 30
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -79,12 +86,11 @@ def is_mobile_device():
 REQUIRED_CORS = [
     "http://localhost",
     "http://127.0.0.1",
-    "http://127.0.0.1:5180",
-    "http://localhost:5180",
-    "http://127.0.0.1:5173",
-    "http://localhost:5173",
-    "http://127.0.0.1:5199",
-    "http://localhost:5199",
+] + [
+    f"http://{host}:{port}"
+    for port in (5173, 5180, 5181, 5182, 5183, 5184, 5185, 5199)
+    for host in ("127.0.0.1", "localhost")
+] + [
     "http://192.168.1.5:5180",
     "https://philiatracker.my.id",
     "https://www.philiatracker.my.id",
@@ -1761,9 +1767,13 @@ def add_menu():
         mw.form.menuTools.addAction(ver)
         mw._mobilelook_ver_action = ver
         acst = QAction("Mobile Look: AnkiConnect Status", mw)
-        acst.triggered.connect(lambda: QMessageBox.information(mw, "AnkiConnect Status", ankiconnect_status_text()))
+        acst.triggered.connect(show_ankiconnect_status)
         mw.form.menuTools.addAction(acst)
         mw._mobilelook_acst_action = acst
+        ph = QAction("Mobile Look: Buka Philia Tracker", mw)
+        ph.triggered.connect(open_philia_tracker)
+        mw.form.menuTools.addAction(ph)
+        mw._mobilelook_philia_action = ph
     except Exception as e:
         print("MobileLook menu error:", e)
 
@@ -1788,8 +1798,135 @@ def _hide_all_splitters():
         pass
 
 
+# ---------- Philia Tracker lokal (dibungkus di add-on) ----------
+PHILIA_ZIP = os.path.join(ADDON_DIR, "philia_web.zip")
+_philia_server = None
+_philia_port = 5180
+
+
+def start_philia_server():
+    global _philia_server, _philia_port
+    try:
+        if _philia_server is not None:
+            return _philia_port
+        if not os.path.isfile(PHILIA_ZIP):
+            return None
+        zf_probe = zipfile.ZipFile(PHILIA_ZIP, "r")
+        names = set(zf_probe.namelist())
+        zf_probe.close()
+
+        class PhiliaHandler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *args):
+                pass
+
+            def _resolve(self):
+                path = urllib.parse.urlparse(self.path).path
+                rel = urllib.parse.unquote(path.lstrip("/"))
+                if not rel:
+                    rel = "index.html"
+                if rel not in names:
+                    if "." in rel.split("/")[-1]:
+                        return None
+                    rel = "index.html"
+                return rel
+
+            def _send(self, body=True):
+                rel = self._resolve()
+                if rel is None:
+                    data = b"Not found"
+                    self.send_response(404)
+                    self.send_header("Content-Type", "text/plain")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    if body:
+                        self.wfile.write(data)
+                    return
+                try:
+                    with zipfile.ZipFile(PHILIA_ZIP, "r") as zf:
+                        data = zf.read(rel)
+                except Exception:
+                    data = b"Not found"
+                    self.send_response(404)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    if body:
+                        self.wfile.write(data)
+                    return
+                ctype = mimetypes.guess_type(rel)[0] or "application/octet-stream"
+                if rel.endswith(".js"):
+                    ctype = "application/javascript; charset=utf-8"
+                elif rel.endswith(".css"):
+                    ctype = "text/css; charset=utf-8"
+                elif rel.endswith(".html"):
+                    ctype = "text/html; charset=utf-8"
+                elif rel.endswith(".json"):
+                    ctype = "application/json; charset=utf-8"
+                elif rel.endswith(".svg"):
+                    ctype = "image/svg+xml"
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                if rel == "index.html":
+                    self.send_header("Cache-Control", "no-store")
+                else:
+                    self.send_header("Cache-Control", "public, max-age=3600")
+                self.end_headers()
+                if body:
+                    self.wfile.write(data)
+
+            def do_GET(self):
+                try:
+                    self._send(True)
+                except Exception:
+                    pass
+
+            def do_HEAD(self):
+                try:
+                    self._send(False)
+                except Exception:
+                    pass
+
+        class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+            daemon_threads = True
+            allow_reuse_address = True
+
+        last_err = None
+        for port in range(5180, 5186):
+            try:
+                srv = ThreadingServer(("127.0.0.1", port), PhiliaHandler)
+                _philia_port = port
+                _philia_server = srv
+                t = threading.Thread(target=srv.serve_forever, daemon=True)
+                t.start()
+                return port
+            except Exception as e:
+                last_err = e
+                continue
+        if last_err:
+            log_error("philia local server")
+        return None
+    except Exception:
+        log_error("philia local server")
+        return None
+
+
+def open_philia_tracker():
+    try:
+        port = start_philia_server() or _philia_port
+        QDesktopServices.openUrl(QUrl(f"http://127.0.0.1:{port}/"))
+    except Exception:
+        log_error("open philia")
+
+
 def on_main_window_ready():
     add_menu()
+    try:
+        if is_mobile_device():
+            start_philia_server()
+    except Exception:
+        pass
     try:
         # simpan config yang sudah dibersihkan/dipaksa agar menimpa config lama di meta
         save_conf(get_conf())
