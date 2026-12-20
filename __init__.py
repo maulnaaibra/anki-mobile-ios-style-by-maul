@@ -54,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 36
+ADDON_VERSION = 37
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1342,11 +1342,63 @@ def set_ankiconnect_enabled(enabled, save=True):
         log_error("ankiconnect toggle")
 
 
+def _bg_supported():
+    try:
+        import kioku_platform
+        return hasattr(kioku_platform, "keep_running_in_background")
+    except Exception:
+        return False
+
+
+def _bg_enabled():
+    try:
+        return bool(mw.pm.meta.get("kioku_keep_running_in_background"))
+    except Exception:
+        return False
+
+
+def set_background_enabled(on):
+    try:
+        mw.pm.meta["kioku_keep_running_in_background"] = bool(on)
+        pm = mw.pm
+        pm.db.execute("update profiles set data = ? where name = ?", pm._pickle(pm.meta), "_global")
+        pm.db.commit()
+        import kioku_platform
+        kioku_platform.keep_running_in_background(bool(on))
+    except Exception:
+        log_error("background toggle")
+
+
+def style_menubar():
+    try:
+        if not is_mobile_device():
+            return
+        mb = getattr(mw, "menuBar", lambda: None)()
+        if mb is None:
+            return
+        mb.setStyleSheet(
+            "QMenuBar { background: #1c1c1e; color: #c7c7cc; font-size: 12px; "
+            "padding: 1px 6px; border: none; } "
+            "QMenuBar::item { padding: 2px 7px; border-radius: 6px; background: transparent; } "
+            "QMenuBar::item:selected { background: rgba(255,255,255,0.12); color: #ffffff; }"
+        )
+        try:
+            mb.setFixedHeight(30)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
 def on_js_message(handled, message, context):
     try:
         if isinstance(message, str) and message.startswith("ml_ac:"):
             val = message.split(":", 1)[1].strip() == "1"
             set_ankiconnect_enabled(val, save=True)
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_bg:"):
+            val = message.split(":", 1)[1].strip() == "1"
+            set_background_enabled(val)
             return (True, None)
         if isinstance(message, str) and message == "ml_back":
             try:
@@ -1438,8 +1490,12 @@ def on_webview_will_set_content(web_content, context):
             try:
                 conf = get_conf()
                 enabled = bool(conf.get("ankiconnect", False))
+                bg_supported = _bg_supported()
+                bg_enabled = _bg_enabled()
                 web_content.head += (
                     f"\n<script>window.__ML_AC_ENABLED = {'true' if enabled else 'false'};"
+                    f"window.__ML_BG_SUPPORTED = {'true' if bg_supported else 'false'};"
+                    f"window.__ML_BG_ENABLED = {'true' if bg_enabled else 'false'};"
                     f"window.__ML_IS_TOPBAR = true;</script>\n"
                 )
             except Exception:
@@ -2126,6 +2182,7 @@ def open_philia_tracker():
 
 def on_main_window_ready():
     add_menu()
+    style_menubar()
     try:
         if is_mobile_device():
             start_philia_server()

@@ -455,6 +455,11 @@
       bar.id = "ml-ac-bar";
       bar.className = "ml-ac-bar";
       bar.innerHTML =
+        (window.__ML_BG_SUPPORTED === true
+          ? '<span class="ml-ac-item"><span class="ml-ac-text">Background</span>' +
+            '<label class="ml-switch"><input type="checkbox" id="ml-bg-checkbox">' +
+            '<span class="ml-slider"></span></label></span>'
+          : "") +
         '<span class="ml-ac-item"><span class="ml-ac-text">AnkiConnect</span>' +
         '<label class="ml-switch"><input type="checkbox" id="ml-ac-checkbox">' +
         '<span class="ml-slider"></span></label></span>';
@@ -466,6 +471,15 @@
           if (window.pycmd) pycmd("ml_ac:" + (cb.checked ? "1" : "0"));
         } catch (err) {}
       });
+      var bg = bar.querySelector("#ml-bg-checkbox");
+      if (bg) {
+        bg.checked = !!window.__ML_BG_ENABLED;
+        bg.addEventListener("change", function () {
+          try {
+            if (window.pycmd) pycmd("ml_bg:" + (bg.checked ? "1" : "0"));
+          } catch (err) {}
+        });
+      }
     } catch (err) {}
   }
 
