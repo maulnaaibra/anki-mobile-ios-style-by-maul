@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 23
+ADDON_VERSION = 24
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -161,6 +161,14 @@ body { overscroll-behavior-y: contain !important; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes mlDeckIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mlCardIn {
+  from { opacity: 0; transform: scale(.985); }
+  to { opacity: 1; transform: scale(1); }
+}
 img, a, table, tr, td, div, span {
   -webkit-user-drag: none !important;
   user-drag: none !important;
@@ -260,6 +268,7 @@ html body {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   overflow-x: hidden;
+  animation: mlCardIn .22s ease-out both !important;
 }
 @media (max-width: 600px) {
   html body { padding: 8px 10px 12px !important; }
@@ -359,6 +368,7 @@ html body { background-image: none !important; }
   align-items: center !important;
   justify-content: center !important;
   gap: 1px;
+  animation: mlFadeIn .16s ease-out both !important;
 }
 #middle button[data-ease="2"], #middle button[data-ease="4"] { display: none !important; }
 #middle td.ml-hide-ease { display: none !important; }
@@ -385,6 +395,7 @@ html body { background-image: none !important; }
   color: #fff !important;
   font-size: 17px !important;
   font-weight: 600 !important;
+  animation: mlFadeIn .16s ease-out both !important;
 }
 #ansbut .stattxt { display: none !important; }
 .ml-counts {
@@ -488,8 +499,8 @@ tr.deck {
   box-shadow: var(--ios-shadow);
   cursor: pointer;
   -webkit-user-drag: none !important;
-  transition: none !important;
-  animation: none !important;
+  transition: background-color .14s ease !important;
+  animation: mlDeckIn .22s ease-out both !important;
 }
 tr.deck.ml-subdeck {
   background: #ececf2 !important;
@@ -516,7 +527,7 @@ html.night-mode tr.deck.ml-subdeck.ml-touch, html.night-mode tr.deck.ml-subdeck:
 html[data-bs-theme="dark"] tr.deck.ml-subdeck.ml-touch, html[data-bs-theme="dark"] tr.deck.ml-subdeck:active {
   background: #1e3a5f !important;
 }
-tr.deck, tr.deck td, tr.deck a, tr.deck span {
+tr.deck td, tr.deck a, tr.deck span {
   transform: none !important;
   translate: none !important;
   scale: none !important;
@@ -656,6 +667,7 @@ body > center {
   gap: 12px;
   max-width: 720px;
   margin: 0 auto;
+  animation: mlDeckIn .24s ease-out both !important;
 }
 body > center > h3 {
   color: var(--ios-text) !important;

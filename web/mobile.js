@@ -109,22 +109,37 @@
     } catch (err) {}
   }
 
-  // Swipe dari tepi kiri ke kanan = kembali (khusus layar review/overview)
+  // Swipe dari tepi kiri ke kanan (atau tepi kanan ke kiri) = kembali ke daftar deck
   function installSwipeBack() {
     try {
       if (!document.getElementById("qa") && !document.getElementById("study")) return;
-      var tracking = false, sx = 0, sy = 0, st = 0;
+      if (window.__mlSwipeBackInstalled) return;
+      window.__mlSwipeBackInstalled = true;
+      var tracking = false, sx = 0, sy = 0, lx = 0, ly = 0, st = 0, edge = "";
+      function goBack() {
+        try { if (window.pycmd) pycmd("decks"); } catch (err) {}
+      }
+      function check() {
+        var dx = lx - sx, dy = ly - sy;
+        if (Date.now() - st > 1500) return false;
+        if (Math.abs(dy) > 80) return false;
+        if (edge === "left" && dx > 60) { goBack(); return true; }
+        if (edge === "right" && dx < -60) { goBack(); return true; }
+        return false;
+      }
       document.addEventListener(
         "touchstart",
         function (e) {
           if (!e.touches || e.touches.length !== 1) return;
           var t = e.touches[0];
-          if (t.clientX <= 45) {
-            tracking = true;
-            sx = t.clientX;
-            sy = t.clientY;
-            st = Date.now();
-          }
+          var w = window.innerWidth || 400;
+          if (t.clientX <= 180) edge = "left";
+          else if (t.clientX >= w - 180) edge = "right";
+          else { tracking = false; return; }
+          tracking = true;
+          sx = lx = t.clientX;
+          sy = ly = t.clientY;
+          st = Date.now();
         },
         { passive: true, capture: true }
       );
@@ -133,17 +148,29 @@
         function (e) {
           if (!tracking || !e.touches || e.touches.length !== 1) return;
           var t = e.touches[0];
-          var dx = t.clientX - sx;
-          var dy = t.clientY - sy;
-          if (dx > 70 && Math.abs(dy) < 55 && Date.now() - st < 700) {
-            tracking = false;
-            try { if (window.pycmd) pycmd("decks"); } catch (err) {}
-          }
+          lx = t.clientX;
+          ly = t.clientY;
+          if (check()) tracking = false;
         },
         { passive: true, capture: true }
       );
       document.addEventListener(
         "touchend",
+        function (e) {
+          if (!tracking) return;
+          try {
+            if (e.changedTouches && e.changedTouches.length) {
+              lx = e.changedTouches[0].clientX;
+              ly = e.changedTouches[0].clientY;
+            }
+          } catch (err) {}
+          if (!check()) { /* tidak cukup jauh */ }
+          tracking = false;
+        },
+        { passive: true, capture: true }
+      );
+      document.addEventListener(
+        "touchcancel",
         function () { tracking = false; },
         { passive: true, capture: true }
       );
