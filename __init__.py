@@ -54,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 34
+ADDON_VERSION = 35
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -679,8 +679,7 @@ tr.deck .gears {
 }
 html.night-mode tr.deck .gears { filter: invert(1) !important; opacity: .45; }
 #studiedToday {
-  display: block !important;
-  max-width: 720px;
+  display: block !important;  max-width: 720px;
   margin: 14px auto 0 !important;
   padding: 11px 14px;
   border-radius: 12px;
@@ -696,6 +695,69 @@ html.night-mode tr.deck .gears { filter: invert(1) !important; opacity: .45; }
 @media (max-width: 600px) {
   html body { padding: 10px 14px 16px !important; }
   tr.deck { padding: 9px 13px !important; }
+}
+/* Action sheet pengaturan deck (iOS style) */
+#ml-sheet-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  background: rgba(0, 0, 0, .48) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 8px calc(10px + env(safe-area-inset-bottom, 0px)) 8px !important;
+  box-sizing: border-box !important;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: mlFadeIn .15s ease-out both !important;
+}
+#ml-sheet {
+  width: 100% !important;
+  max-width: 520px !important;
+  border-radius: 18px !important;
+  background: var(--ios-card) !important;
+  border: 1px solid var(--ios-sep) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .5) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  animation: mlDeckIn .18s ease-out both !important;
+}
+#ml-sheet .ml-sheet-title {
+  padding: 14px 16px 8px !important;
+  text-align: center !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--ios-muted) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#ml-sheet .ml-sheet-btn {
+  display: block !important;
+  width: 100% !important;
+  padding: 15px 16px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-top: 0.5px solid var(--ios-sep) !important;
+  background: transparent !important;
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+#ml-sheet .ml-sheet-btn:active { background: rgba(120, 120, 128, .18) !important; }
+#ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
+#ml-sheet .ml-sheet-cancel {
+  margin-top: 8px !important;
+  border-radius: 14px !important;
+  border: none !important;
+  border-top: 1px solid var(--ios-sep) !important;
+  background: var(--ios-card) !important;
+  font-weight: 700 !important;
 }
 """
 
@@ -1237,6 +1299,40 @@ def on_js_message(handled, message, context):
                 mw.moveToState("deckBrowser")
             except Exception:
                 pass
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_dopt:"):
+            parts = message.split(":")
+            if len(parts) >= 3:
+                action = parts[1]
+                try:
+                    did = int(parts[2])
+                except Exception:
+                    return (True, None)
+                db = getattr(mw, "deckBrowser", None)
+                fn = None
+                if action == "options":
+                    try:
+                        mw.col.decks.select(did)
+                    except Exception:
+                        pass
+                    fn = getattr(db, "_options", None)
+                elif action == "rename":
+                    fn = getattr(db, "_rename", None)
+                elif action == "export":
+                    fn = getattr(db, "_export", None)
+                elif action == "delete":
+                    fn = getattr(db, "_delete", None)
+                if fn is not None:
+                    try:
+                        fn(did)
+                    except Exception:
+                        log_error("deck option action " + action)
+                else:
+                    try:
+                        if action == "options":
+                            mw.onDeckConf()
+                    except Exception:
+                        log_error("deck option fallback " + action)
             return (True, None)
     except Exception:
         log_error("js message")

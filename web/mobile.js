@@ -1,8 +1,14 @@
 (function () {
   "use strict";
 
+  var suppressClickUntil = 0;
+
   function block(e) {
     try { e.preventDefault(); } catch (err) {}
+  }
+
+  function stop(e) {
+    try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
   }
 
   document.addEventListener("dragstart", block, true);
@@ -37,24 +43,105 @@
     true
   );
 
-  // Tombol gerigi (pengaturan deck): pastikan selalu kebuka + area sentuh besar
+  // ================= Action sheet pengaturan deck =================
+  function closeDeckSheet() {
+    try {
+      var ov = document.getElementById("ml-sheet-overlay");
+      if (ov) ov.remove();
+    } catch (err) {}
+  }
+
+  function openDeckSheet(row) {
+    try {
+      if (!row) return;
+      closeDeckSheet();
+      var id = row.id;
+      var name = "";
+      try {
+        var a = row.querySelector("a.deck");
+        if (a) name = (a.textContent || "").trim();
+      } catch (err) {}
+      var ov = document.createElement("div");
+      ov.id = "ml-sheet-overlay";
+      var sheet = document.createElement("div");
+      sheet.id = "ml-sheet";
+      var title = document.createElement("div");
+      title.className = "ml-sheet-title";
+      title.textContent = name || "Deck";
+      sheet.appendChild(title);
+
+      function addBtn(label, cls, fn) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "ml-sheet-btn" + (cls ? " " + cls : "");
+        b.textContent = label;
+        b.addEventListener("click", function (e) {
+          stop(e);
+          closeDeckSheet();
+          try { fn(); } catch (err) {}
+        });
+        sheet.appendChild(b);
+      }
+
+      addBtn("Buka Deck", "", function () {
+        suppressClickUntil = Date.now() + 300;
+        if (window.pycmd) pycmd("open:" + id);
+      });
+      addBtn("Opsi Deck", "", function () {
+        if (window.pycmd) pycmd("ml_dopt:options:" + id);
+      });
+      addBtn("Rename Deck", "", function () {
+        if (window.pycmd) pycmd("ml_dopt:rename:" + id);
+      });
+      addBtn("Export Deck", "", function () {
+        if (window.pycmd) pycmd("ml_dopt:export:" + id);
+      });
+      addBtn("Hapus Deck", "ml-danger", function () {
+        if (window.pycmd) pycmd("ml_dopt:delete:" + id);
+      });
+
+      var cancelWrap = document.createElement("div");
+      cancelWrap.style.padding = "0 8px 8px 8px";
+      var cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "ml-sheet-btn ml-sheet-cancel";
+      cancel.textContent = "Batal";
+      cancel.addEventListener("click", function (e) {
+        stop(e);
+        closeDeckSheet();
+      });
+      cancelWrap.appendChild(cancel);
+      sheet.appendChild(cancelWrap);
+
+      ov.appendChild(sheet);
+      ov.addEventListener("click", function (e) {
+        if (e.target === ov) closeDeckSheet();
+      });
+      document.body.appendChild(ov);
+    } catch (err) {}
+  }
+
+  // Tap tombol gerigi = buka action sheet
   document.addEventListener(
     "click",
     function (e) {
       try {
+        if (Date.now() < suppressClickUntil) {
+          stop(e);
+          return;
+        }
         var opts = e.target && e.target.closest ? e.target.closest("td.opts") : null;
         if (!opts) return;
         var row = opts.closest("tr.deck");
         if (!row) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (window.pycmd) pycmd("opts:" + row.id);
+        stop(e);
+        openDeckSheet(row);
       } catch (err) {}
     },
     true
   );
 
-  // Tekan lama (long-press) baris deck = buka menu pengaturan deck (seperti AnkiDroid)
+  // Tekan lama baris deck = action sheet (bukan klik deck)
   var lpTimer = null, lpRow = null, lpX = 0, lpY = 0, lpFired = false;
   function cancelLp() {
     if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
@@ -66,7 +153,7 @@
         if (!e.touches || e.touches.length !== 1) return;
         var row = e.target && e.target.closest ? e.target.closest("tr.deck") : null;
         if (!row) return;
-        if (e.target.closest("a.deck, a.collapse, td.opts")) return;
+        if (e.target.closest("a.collapse")) return;
         lpRow = row;
         lpX = e.touches[0].clientX;
         lpY = e.touches[0].clientY;
@@ -76,10 +163,10 @@
           lpTimer = null;
           if (!lpRow) return;
           lpFired = true;
-          var id = lpRow.id;
+          suppressClickUntil = Date.now() + 700;
           lpRow.classList.add("ml-touch");
-          if (window.pycmd) pycmd("opts:" + id);
-        }, 500);
+          openDeckSheet(lpRow);
+        }, 450);
       } catch (err) {}
     },
     { passive: true, capture: true }
@@ -102,7 +189,8 @@
       cancelLp();
       if (lpFired) {
         lpFired = false;
-        try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+        stop(e);
+        suppressClickUntil = Date.now() + 700;
         if (lpRow) lpRow.classList.remove("ml-touch");
         lpRow = null;
       }
@@ -192,7 +280,7 @@
     } catch (err) {}
   }
 
-  // Swipe dari tepi kiri ke kanan (atau tepi kanan ke kiri) = kembali ke daftar deck
+  // Swipe tepi kiri/kanan = kembali ke daftar deck
   function installSwipeBack() {
     try {
       if (!document.getElementById("qa") && !document.getElementById("study")) return;
@@ -247,7 +335,7 @@
               ly = e.changedTouches[0].clientY;
             }
           } catch (err) {}
-          if (!check()) { /* tidak cukup jauh */ }
+          check();
           tracking = false;
         },
         { passive: true, capture: true }
@@ -260,7 +348,7 @@
     } catch (err) {}
   }
 
-  // Toggle AnkiConnect di bar paling atas (khusus TopToolbar, jangan di preview/card)
+  // Toggle AnkiConnect di bar paling atas
   function setupACToggle() {
     try {
       if (window.__ML_IS_TOPBAR !== true) return;
@@ -302,7 +390,6 @@
     } catch (err) {}
   }
 
-  // Kunci bar atas/bawah supaya nggak bisa digeser/di-scroll sama sekali
   function lockBars() {
     try {
       if (window.__mlBarsLocked) return;
