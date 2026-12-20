@@ -27,6 +27,7 @@ from aqt.qt import (
     QImage,
     QLabel,
     QMessageBox,
+    QPoint,
     QPushButton,
     QSlider,
     QSplitter,
@@ -56,7 +57,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 40
+ADDON_VERSION = 41
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -999,6 +1000,43 @@ html body {
   align-items: center;
   gap: 4px;
 }
+.ml-menu-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 10px 1px 8px;
+  background: transparent !important;
+}
+.ml-menu-left {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.ml-menu-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 5px 7px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  line-height: 1.1;
+}
+.ml-menu-btn:active { background: rgba(120, 120, 128, .22) !important; }
+.ml-menu-brand {
+  font-family: var(--ios-font) !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  color: var(--ios-muted) !important;
+  white-space: nowrap;
+  padding-left: 6px;
+}
 .ml-switch {
   position: relative;
   display: inline-block;
@@ -1405,67 +1443,52 @@ def style_menubar():
         mb = getattr(mw, "menuBar", lambda: None)()
         if mb is None:
             return
-        dark = system_is_dark()
-        if dark:
-            bg, bg2, fg, sel, sel_fg, lblc, border = (
-                "#232328", "#161618", "#e5e5ea", "rgba(255,255,255,0.16)", "#ffffff", "#a1a1aa", "rgba(255,255,255,0.08)"
-            )
-        else:
-            bg, bg2, fg, sel, sel_fg, lblc, border = (
-                "#ffffff", "#ececf2", "#1c1c1e", "rgba(0,0,0,0.08)", "#000000", "#6b7280", "rgba(0,0,0,0.10)"
-            )
-        mb.setStyleSheet(
-            f"QMenuBar {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, "
-            f"stop:0 {bg}, stop:0.55 {bg2}, stop:1 {bg}); color: {fg}; font-size: 15px; "
-            f"font-weight: 500; padding: 2px 8px; border: none; "
-            f"border-bottom: 1px solid {border}; }} "
-            f"QMenuBar::item {{ padding: 5px 9px; margin: 0 1px; border-radius: 8px; "
-            f"background: transparent; }} "
-            f"QMenuBar::item:selected {{ background: {sel}; color: {sel_fg}; }}"
-        )
+        mb.hide()
         try:
-            mb.setNativeMenuBar(False)
+            mb.setMaximumHeight(0)
         except Exception:
             pass
-        try:
-            mb.setFixedHeight(36)
-        except Exception:
-            pass
-        try:
-            wrap = getattr(mw, "_mobilelook_menubar_wrap", None)
-            if wrap is None:
-                wrap = QWidget(mb)
-                lay = QHBoxLayout(wrap)
-                lay.setContentsMargins(0, 0, 10, 0)
-                lay.setSpacing(0)
-                lbl = QLabel("✦ iOS STYLE BY MAUL")
-                lay.addWidget(lbl)
-                wrap.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-                try:
-                    wrap.setStyleSheet("QWidget { background: transparent; }")
-                except Exception:
-                    pass
-                mb.setCornerWidget(wrap, Qt.Corner.TopRightCorner)
-                mw._mobilelook_menubar_wrap = wrap
-                mw._mobilelook_menubar_label = lbl
-            lbl = getattr(mw, "_mobilelook_menubar_label", None)
-            if lbl is not None:
-                lbl.setStyleSheet(
-                    f"QLabel {{ color: {lblc}; font-size: 10px; font-weight: 700; "
-                    f"padding: 0; background: transparent; }}"
-                )
-            wrap.show()
-        except Exception:
-            pass
-        try:
-            hints = QGuiApplication.styleHints()
-            if not getattr(mw, "_mobilelook_scheme_conn", False):
-                hints.colorSchemeChanged.connect(lambda *a: style_menubar())
-                mw._mobilelook_scheme_conn = True
-        except Exception:
-            pass
+        QTimer.singleShot(300, lambda: _hide_native_menubar(mb))
+        QTimer.singleShot(1000, lambda: _hide_native_menubar(mb))
     except Exception:
         pass
+
+
+def _hide_native_menubar(mb):
+    try:
+        mb.hide()
+        mb.setMaximumHeight(0)
+    except Exception:
+        pass
+
+
+def _popup_menu_by_name(name):
+    try:
+        mb = getattr(mw, "menuBar", lambda: None)()
+        if mb is None:
+            return
+        target = None
+        for act in mb.actions():
+            txt = (act.text() or "").replace("&", "").strip().lower()
+            if txt == name.lower():
+                target = act
+                break
+        if target is None:
+            return
+        menu = target.menu()
+        if menu is None:
+            return
+        try:
+            tb = getattr(getattr(mw, "toolbar", None), "web", None)
+            if tb is not None:
+                pos = tb.mapToGlobal(QPoint(8, tb.height() + 2))
+            else:
+                pos = mw.mapToGlobal(QPoint(8, 90))
+        except Exception:
+            pos = mw.mapToGlobal(QPoint(8, 90))
+        menu.popup(pos)
+    except Exception:
+        log_error("popup menu")
 
 
 def on_js_message(handled, message, context):
@@ -1484,6 +1507,10 @@ def on_js_message(handled, message, context):
             conf["wallpaper_enabled"] = bool(val)
             save_conf(conf)
             refresh_ui()
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_menu:"):
+            name = message.split(":", 1)[1].strip()
+            QTimer.singleShot(0, lambda n=name: _popup_menu_by_name(n))
             return (True, None)
         if isinstance(message, str) and message == "ml_back":
             try:
@@ -1585,6 +1612,20 @@ def on_webview_will_set_content(web_content, context):
                     f"window.__ML_WP_ENABLED = {'true' if wp_enabled else 'false'};"
                     f"window.__ML_IS_TOPBAR = true;</script>\n"
                 )
+                menu_html = (
+                    '<div class="ml-menu-bar" id="ml-menu-bar">'
+                    '<div class="ml-menu-left">'
+                    '<button type="button" class="ml-menu-btn" data-ml-menu="File">File</button>'
+                    '<button type="button" class="ml-menu-btn" data-ml-menu="Edit">Edit</button>'
+                    '<button type="button" class="ml-menu-btn" data-ml-menu="View">View</button>'
+                    '<button type="button" class="ml-menu-btn" data-ml-menu="Tools">Tools</button>'
+                    '<button type="button" class="ml-menu-btn" data-ml-menu="Help">Help</button>'
+                    '</div>'
+                    '<span class="ml-menu-brand">✦ iOS STYLE BY MAUL</span>'
+                    '</div>'
+                )
+                if "ml-menu-bar" not in (getattr(web_content, "body", "") or ""):
+                    web_content.body = menu_html + (getattr(web_content, "body", "") or "")
             except Exception:
                 pass
         css = css_for_context(context)

@@ -445,10 +445,34 @@
     } catch (err) {}
   }
 
+  // Tombol menu atas (File/Edit/View/Tools/Help) di TopToolbar custom
+  function setupMenuBar() {
+    try {
+      if (window.__ML_IS_TOPBAR !== true) return;
+      var bar = document.getElementById("ml-menu-bar");
+      if (!bar || bar.__mlBound) return;
+      bar.__mlBound = true;
+      var btns = bar.querySelectorAll(".ml-menu-btn");
+      for (var i = 0; i < btns.length; i++) {
+        (function (b) {
+          b.addEventListener("click", function (e) {
+            try {
+              e.preventDefault();
+              e.stopPropagation();
+              var name = b.getAttribute("data-ml-menu") || "";
+              if (window.pycmd && name) pycmd("ml_menu:" + name);
+            } catch (err) {}
+          });
+        })(btns[i]);
+      }
+    } catch (err) {}
+  }
+
   // Toggle AnkiConnect di bar paling atas
   function setupACToggle() {
     try {
       if (window.__ML_IS_TOPBAR !== true) return;
+      setupMenuBar();
       var header = document.querySelector(".header");
       if (!header || !header.querySelector(".toolbar") || document.getElementById("ml-ac-bar")) return;
       var bar = document.createElement("div");
