@@ -54,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 31
+ADDON_VERSION = 32
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -117,7 +117,7 @@ def get_conf():
         if k not in ALLOWED_CONF_KEYS:
             conf.pop(k, None)
     # paksa setting AnkiConnect yang benar (walau config lama di HP masih 0.0.0.0)
-    conf["webBindAddress"] = "127.0.0.1"
+    conf["webBindAddress"] = "0.0.0.0"
     conf["webBindPort"] = 8765
     conf["apiPollInterval"] = 100
     origins = conf.get("webCorsOriginList")
