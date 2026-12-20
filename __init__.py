@@ -54,7 +54,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 33
+ADDON_VERSION = 34
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -662,15 +662,20 @@ tr.deck td.opts {
   display: flex !important;
   align-items: center;
   justify-content: center;
-  width: 22px;
+  width: 44px;
+  height: 44px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .06) !important;
 }
 tr.deck .gears {
   visibility: visible !important;
-  opacity: .35;
-  width: 16px !important;
-  height: 16px !important;
+  opacity: .65;
+  width: 20px !important;
+  height: 20px !important;
   padding: 0 !important;
   filter: none !important;
+  pointer-events: none;
 }
 html.night-mode tr.deck .gears { filter: invert(1) !important; opacity: .45; }
 #studiedToday {

@@ -37,6 +37,89 @@
     true
   );
 
+  // Tombol gerigi (pengaturan deck): pastikan selalu kebuka + area sentuh besar
+  document.addEventListener(
+    "click",
+    function (e) {
+      try {
+        var opts = e.target && e.target.closest ? e.target.closest("td.opts") : null;
+        if (!opts) return;
+        var row = opts.closest("tr.deck");
+        if (!row) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.pycmd) pycmd("opts:" + row.id);
+      } catch (err) {}
+    },
+    true
+  );
+
+  // Tekan lama (long-press) baris deck = buka menu pengaturan deck (seperti AnkiDroid)
+  var lpTimer = null, lpRow = null, lpX = 0, lpY = 0, lpFired = false;
+  function cancelLp() {
+    if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+  }
+  document.addEventListener(
+    "touchstart",
+    function (e) {
+      try {
+        if (!e.touches || e.touches.length !== 1) return;
+        var row = e.target && e.target.closest ? e.target.closest("tr.deck") : null;
+        if (!row) return;
+        if (e.target.closest("a.deck, a.collapse, td.opts")) return;
+        lpRow = row;
+        lpX = e.touches[0].clientX;
+        lpY = e.touches[0].clientY;
+        lpFired = false;
+        cancelLp();
+        lpTimer = setTimeout(function () {
+          lpTimer = null;
+          if (!lpRow) return;
+          lpFired = true;
+          var id = lpRow.id;
+          lpRow.classList.add("ml-touch");
+          if (window.pycmd) pycmd("opts:" + id);
+        }, 500);
+      } catch (err) {}
+    },
+    { passive: true, capture: true }
+  );
+  document.addEventListener(
+    "touchmove",
+    function (e) {
+      try {
+        if (!lpTimer || !e.touches || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - lpX;
+        var dy = e.touches[0].clientY - lpY;
+        if (Math.abs(dx) > 12 || Math.abs(dy) > 12) cancelLp();
+      } catch (err) {}
+    },
+    { passive: true, capture: true }
+  );
+  document.addEventListener(
+    "touchend",
+    function (e) {
+      cancelLp();
+      if (lpFired) {
+        lpFired = false;
+        try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+        if (lpRow) lpRow.classList.remove("ml-touch");
+        lpRow = null;
+      }
+    },
+    { passive: false, capture: true }
+  );
+  document.addEventListener(
+    "touchcancel",
+    function () {
+      cancelLp();
+      lpFired = false;
+      if (lpRow) lpRow.classList.remove("ml-touch");
+      lpRow = null;
+    },
+    { passive: true, capture: true }
+  );
+
   // Highlight sederhana saat baris deck disentuh
   function markTouch(e) {
     var row = e.target && e.target.closest ? e.target.closest("tr.deck") : null;
