@@ -192,6 +192,28 @@
     } catch (err) {}
   }
 
+  // Kunci bar atas/bawah supaya nggak bisa digeser/di-scroll sama sekali
+  function lockBars() {
+    try {
+      if (window.__mlBarsLocked) return;
+      var isBar =
+        window.__ML_IS_TOPBAR === true ||
+        (!!document.querySelector(".header .toolbar") && !document.getElementById("qa") && !document.querySelector("tr.deck") && !document.getElementById("study")) ||
+        (!!document.getElementById("outer") && !document.getElementById("qa") && !document.querySelector("tr.deck") && !document.getElementById("study"));
+      if (!isBar) return;
+      window.__mlBarsLocked = true;
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.touchAction = "none";
+      document.body.style.touchAction = "none";
+      document.addEventListener(
+        "touchmove",
+        function (e) { e.preventDefault(); },
+        { passive: false, capture: true }
+      );
+    } catch (err) {}
+  }
+
   function runAll() {
     markDepths();
     disableDeckDrag();
@@ -199,6 +221,7 @@
     filterAnswerButtons();
     setupACToggle();
     installSwipeBack();
+    lockBars();
   }
 
   if (document.readyState === "loading") {

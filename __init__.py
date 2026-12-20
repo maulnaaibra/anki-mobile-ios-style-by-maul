@@ -47,7 +47,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "dim": 35, "b
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 15
+ADDON_VERSION = 16
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -273,6 +273,10 @@ html, body {
   margin: 0 !important;
   padding: 0 !important;
   font-family: var(--ios-font) !important;
+  overflow: hidden !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  -webkit-overflow-scrolling: auto !important;
 }
 html body { background-image: none !important; }
 #outer {
@@ -742,6 +746,10 @@ html, body {
   margin: 0 !important;
   padding: 0 !important;
   font-family: var(--ios-font) !important;
+  overflow: hidden !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  -webkit-overflow-scrolling: auto !important;
 }
 html body {
   background-image: none !important;
@@ -850,6 +858,10 @@ html, body {
   margin: 0 !important;
   padding: 0 !important;
   font-family: var(--ios-font) !important;
+  overflow: hidden !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  -webkit-overflow-scrolling: auto !important;
 }
 html body { background-image: none !important; }
 #outer {
