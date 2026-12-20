@@ -57,7 +57,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 41
+ADDON_VERSION = 42
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1021,21 +1021,28 @@ html body {
   background: transparent;
   color: var(--ios-blue) !important;
   font-family: var(--ios-font) !important;
-  font-size: 13px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
-  padding: 5px 7px !important;
+  padding: 4px 5px !important;
   margin: 0 !important;
-  border-radius: 8px !important;
+  border-radius: 7px !important;
   line-height: 1.1;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
 }
 .ml-menu-btn:active { background: rgba(120, 120, 128, .22) !important; }
 .ml-menu-brand {
   font-family: var(--ios-font) !important;
-  font-size: 9.5px !important;
+  font-size: 8.5px !important;
   font-weight: 800 !important;
   color: var(--ios-muted) !important;
-  white-space: nowrap;
-  padding-left: 6px;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 4px;
+  flex: 1 1 auto;
+  text-align: right;
+  min-width: 0;
 }
 .ml-switch {
   position: relative;
@@ -1174,7 +1181,10 @@ def css_for_context(context):
         "AddCards": PREVIEW_CSS,
     }.get(name, "")
     if not extra:
-        return ""
+        # tetap suntik CSS dasar (hide scrollbar, anti seleksi) untuk webview lain di HP
+        if conf.get("mobile_only", True) and not is_mobile_device():
+            return ""
+        return IOS_VARS + NO_DRAG_CSS
 
     layers = ""
     if wu and name in ("Reviewer", "DeckBrowser", "Overview"):
@@ -2179,15 +2189,16 @@ def _hide_all_splitters():
     try:
         if not is_mobile_device():
             return
-        if QApplication.activeModalWidget() is None:
-            return
         for w in QApplication.allWidgets():
             if isinstance(w, QSplitter):
                 try:
                     w.setHandleWidth(0)
+                    w.setStyleSheet("QSplitter::handle { background: transparent !important; border: none !important; width: 0px !important; height: 0px !important; image: none !important; }")
                     for i in range(w.count()):
                         h = w.handle(i)
                         if h is not None:
+                            h.setFixedWidth(0)
+                            h.setFixedHeight(0)
                             h.hide()
                 except Exception:
                     pass
@@ -2334,7 +2345,7 @@ def on_main_window_ready():
         if is_mobile_device():
             _hide_all_splitters()
             t = QTimer(mw)
-            t.setInterval(1000)
+            t.setInterval(700)
             t.timeout.connect(_hide_all_splitters)
             t.start()
             mw._mobilelook_splitter_timer = t
