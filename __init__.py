@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 73
-DISPLAY_VERSION = "1.0.10"
+ADDON_VERSION = 74
+DISPLAY_VERSION = "1.0.11"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -3034,12 +3034,14 @@ def _qt_palette(dark):
         return {
             "bg": "#000000", "bar": "#1c1c1e", "card": "#1c1c1e", "card2": "#2c2c2e",
             "text": "#ffffff", "muted": "rgba(235,235,245,0.62)", "sep": "rgba(84,84,88,0.55)",
-            "fill": "rgba(118,118,128,0.24)", "blue": "#0a84ff",
+            "fill": "rgba(118,118,128,0.24)", "blue": "#0a84ff", "red": "#ff453a",
+            "green": "#30d158", "orange": "#ff9f0a",
         }
     return {
         "bg": "#f2f2f7", "bar": "#ffffff", "card": "#ffffff", "card2": "#ececf2",
         "text": "#000000", "muted": "rgba(60,60,67,0.60)", "sep": "rgba(60,60,67,0.22)",
-        "fill": "rgba(118,118,128,0.12)", "blue": "#007aff",
+        "fill": "rgba(118,118,128,0.12)", "blue": "#007aff", "red": "#ff3b30",
+        "green": "#34c759", "orange": "#ff9500",
     }
 
 
@@ -4161,6 +4163,12 @@ def _restyle_all_mobile_windows():
                 elif kind == "leaderboard":
                     w._ml_lb_sig = None
                     _style_leaderboard_window(w)
+                elif kind == "preferences":
+                    w._ml_pref_qss = None
+                    _style_preferences_window(w)
+                elif kind == "addons":
+                    w._ml_addons_qss = None
+                    _style_addons_window(w)
             except Exception:
                 pass
     except Exception:
@@ -4591,6 +4599,48 @@ def _set_theme_mode(mode):
         log_error("theme mode")
 
 
+_ACTIVE_FADES = set()
+
+
+def _popup_fade_in(w, duration=110):
+    try:
+        if w is None or not is_mobile_device():
+            return
+        try:
+            if getattr(mw.pm, "reduce_motion", lambda: False)():
+                return
+        except Exception:
+            pass
+        if getattr(w, "_ml_fade_running", False):
+            return
+        w._ml_fade_running = True
+        from aqt.qt import QPropertyAnimation, QEasingCurve
+        try:
+            w.setWindowOpacity(0.35)
+        except Exception:
+            pass
+        anim = QPropertyAnimation(w, b"windowOpacity", w)
+        anim.setDuration(int(duration))
+        anim.setStartValue(0.35)
+        anim.setEndValue(1.0)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        def _done():
+            try:
+                w._ml_fade_running = False
+                w._ml_fade_anim = None
+                w.setWindowOpacity(1.0)
+            except Exception:
+                pass
+        anim.finished.connect(_done)
+        w._ml_fade_anim = anim
+        anim.start()
+    except Exception:
+        try:
+            w._ml_fade_running = False
+        except Exception:
+            pass
+
+
 def _popup_theme_menu():
     try:
         conf = get_conf()
@@ -4610,7 +4660,9 @@ def _popup_theme_menu():
                 pos = mw.mapToGlobal(QPoint(200, 90))
         except Exception:
             pos = mw.mapToGlobal(QPoint(200, 90))
+        _style_popup_menu(menu)
         menu.popup(pos)
+        QTimer.singleShot(0, lambda m=menu: _popup_fade_in(m, 100))
     except Exception:
         log_error("theme menu")
 
@@ -4672,7 +4724,9 @@ def _popup_menu_by_name(name):
                 pos = mw.mapToGlobal(QPoint(8, 90))
         except Exception:
             pos = mw.mapToGlobal(QPoint(8, 90))
+        _style_popup_menu(menu)
         menu.popup(pos)
+        QTimer.singleShot(0, lambda m=menu: _popup_fade_in(m, 100))
     except Exception:
         log_error("popup menu")
 
@@ -5127,70 +5181,142 @@ def pick_from_photos_ios(on_result):
         return False
 
 
+def _settings_dialog_qss(c):
+    return _titlebar_qss(c) + f"""
+QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
+QWidget#mlSetCard {{
+  background: {c['card']} !important; border: 1px solid {c['sep']} !important; border-radius: 16px !important;
+}}
+QLabel {{ color: {c['text']}; font-size: 14px; background: transparent; }}
+QLabel#mlSetSection {{ color: {c['muted']}; font-size: 11px; font-weight: 800; letter-spacing: .6px; }}
+QLabel#mlSetValue {{ color: {c['text']}; font-size: 15px; font-weight: 600; }}
+QLabel#mlSetHint {{ color: {c['muted']}; font-size: 12px; }}
+QCheckBox {{ color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 3px 0; }}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
+  padding: 8px 10px; min-height: 38px; font-size: 14px; font-weight: 600;
+}}
+QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#mlSetSave {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#mlSetDanger {{ color: {c['red']}; }}
+QSlider::groove:horizontal {{ height: 4px; background: {c['sep']}; border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: {c['blue']}; border-radius: 2px; }}
+QSlider::handle:horizontal {{
+  background: #ffffff; border: 1px solid rgba(0, 0, 0, .18); width: 20px; margin: -9px 0; border-radius: 10px;
+}}
+QScrollArea {{ border: none; background: transparent; }}
+"""
+
+
 class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle(f"Mobile Look v{DISPLAY_VERSION} - Wallpaper")
-        self.setMinimumWidth(340)
+        self.setMinimumWidth(320)
         self.conf = get_conf()
+        c = _qt_palette(effective_dark())
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 12, 14, 14)
+        layout.setSpacing(12)
+
+        def make_card():
+            card = QWidget(self)
+            card.setObjectName("mlSetCard")
+            v = QVBoxLayout(card)
+            v.setContentsMargins(14, 12, 14, 12)
+            v.setSpacing(10)
+            return card, v
+
+        # Card 1: aktif/nonaktif
+        card1, v1 = make_card()
         self.enabled_cb = QCheckBox("Aktifkan tampilan mobile + wallpaper")
         self.enabled_cb.setChecked(bool(self.conf.get("enabled", True)))
-        layout.addWidget(self.enabled_cb)
-        self.mobile_only_cb = QCheckBox("Hanya aktif di HP/Kioku (desktop tetap tampilan Anki biasa)")
+        v1.addWidget(self.enabled_cb)
+        self.mobile_only_cb = QCheckBox("Hanya aktif di HP/Kioku")
+        self.mobile_only_cb.setToolTip("Desktop/laptop tetap memakai tampilan Anki biasa")
         self.mobile_only_cb.setChecked(bool(self.conf.get("mobile_only", True)))
-        layout.addWidget(self.mobile_only_cb)
+        v1.addWidget(self.mobile_only_cb)
         if not is_mobile_device():
             note = QLabel("Perangkat ini terdeteksi desktop/laptop, jadi tampilan mobile tidak akan aktif di sini.")
             note.setWordWrap(True)
-            layout.addWidget(note)
+            note.setObjectName("mlSetHint")
+            v1.addWidget(note)
+        layout.addWidget(card1)
 
-        layout.addWidget(QLabel("Wallpaper:"))
+        # Card 2: wallpaper
+        card2, v2 = make_card()
+        sec = QLabel("WALLPAPER")
+        sec.setObjectName("mlSetSection")
+        v2.addWidget(sec)
         self.wall_label = QLabel(self.conf.get("wallpaper") or "(belum ada - pakai background iOS bawaan)")
         self.wall_label.setWordWrap(True)
-        layout.addWidget(self.wall_label)
-
+        self.wall_label.setObjectName("mlSetValue")
+        v2.addWidget(self.wall_label)
         row = QHBoxLayout()
-        pick_btn = QPushButton("Pilih Gambar (Files)...")
+        row.setSpacing(8)
+        pick_btn = QPushButton("Pilih Gambar")
         pick_btn.clicked.connect(self.pick_wallpaper)
-        row.addWidget(pick_btn)
+        row.addWidget(pick_btn, 1)
         if is_mobile_device():
             photos_btn = QPushButton("Galeri Foto")
             photos_btn.clicked.connect(self.pick_photos)
-            row.addWidget(photos_btn)
-        layout.addLayout(row)
-        row2 = QHBoxLayout()
+            row.addWidget(photos_btn, 1)
+        v2.addLayout(row)
         clear_btn = QPushButton("Hapus Wallpaper")
+        clear_btn.setObjectName("mlSetDanger")
         clear_btn.clicked.connect(self.clear_wallpaper)
-        row2.addWidget(clear_btn)
-        layout.addLayout(row2)
+        v2.addWidget(clear_btn)
+        layout.addWidget(card2)
 
+        # Card 3: slider
+        card3, v3 = make_card()
         for label_text, attr, lo, hi, default, suffix in [
-            ("Blur wallpaper:", "blur_slider", 0, 30, int(self.conf.get("blur", 0)), "px"),
-            ("Opacity foto:", "opacity_slider", 20, 100, int(self.conf.get("opacity", 100)), "%"),
-            ("Gelap overlay:", "dim_slider", 0, 90, int(self.conf.get("dim", 35)), "%"),
+            ("Blur wallpaper", "blur_slider", 0, 30, int(self.conf.get("blur", 0)), "px"),
+            ("Opacity foto", "opacity_slider", 20, 100, int(self.conf.get("opacity", 100)), "%"),
+            ("Gelap overlay", "dim_slider", 0, 90, int(self.conf.get("dim", 35)), "%"),
         ]:
-            dim_row = QHBoxLayout()
-            dim_row.addWidget(QLabel(label_text))
+            head = QHBoxLayout()
+            head.setSpacing(8)
+            lbl = QLabel(label_text)
+            head.addWidget(lbl)
+            head.addStretch(1)
+            val_lbl = QLabel(f"{max(lo, min(hi, default))}{suffix}")
+            val_lbl.setObjectName("mlSetValue")
+            val_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            val_lbl.setMinimumWidth(46)
+            head.addWidget(val_lbl)
+            v3.addLayout(head)
             slider = QSlider(Qt.Orientation.Horizontal)
             slider.setRange(lo, hi)
             slider.setValue(max(lo, min(hi, default)))
             slider.setTickInterval(5)
-            slider.setTickPosition(QSlider.TickPosition.TicksBelow)
-            dim_row.addWidget(slider, 1)
-            val_lbl = QLabel(f"{slider.value()}{suffix}")
+            slider.setTickPosition(QSlider.TickPosition.NoTicks)
             slider.valueChanged.connect(lambda v, l=val_lbl, s=suffix: l.setText(f"{v}{s}"))
-            dim_row.addWidget(val_lbl)
-            layout.addLayout(dim_row)
+            v3.addWidget(slider)
             setattr(self, attr, slider)
+        layout.addWidget(card3)
+        layout.addStretch(1)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Close
         )
         buttons.accepted.connect(self.save_and_close)
         buttons.rejected.connect(self.reject)
+        try:
+            save_b = buttons.button(QDialogButtonBox.StandardButton.Save)
+            if save_b is not None:
+                save_b.setObjectName("mlSetSave")
+                save_b.setText("Simpan")
+            close_b = buttons.button(QDialogButtonBox.StandardButton.Close)
+            if close_b is not None:
+                close_b.setText("Tutup")
+        except Exception:
+            pass
         layout.addWidget(buttons)
+
+        self.setStyleSheet(_settings_dialog_qss(c))
+        QTimer.singleShot(0, lambda: _popup_fade_in(self, 110))
 
     def _apply_image(self, img):
         try:
@@ -6624,6 +6750,180 @@ def open_philia_tracker():
         log_error("open philia")
 
 
+def _menu_qss(c):
+    return f"""
+QMenu {{
+  background-color: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']};
+  border-radius: 14px; padding: 6px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 15px; outline: 0;
+}}
+QMenu::item {{
+  padding: 9px 28px 9px 12px; margin: 1px 2px; border-radius: 9px; background: transparent; color: {c['text']};
+}}
+QMenu::item:selected {{ background: {c['blue']}; color: #ffffff; }}
+QMenu::item:disabled {{ color: {c['muted']}; }}
+QMenu::separator {{ height: 1px; background: {c['sep']}; margin: 5px 8px; }}
+QMenu::indicator {{ width: 0px; height: 0px; }}
+QMenu::icon {{ padding-left: 8px; }}
+"""
+
+
+def _style_popup_menu(menu):
+    try:
+        if menu is None:
+            return
+        c = _qt_palette(effective_dark())
+        qss = _menu_qss(c)
+        if menu.styleSheet() != qss:
+            menu.setStyleSheet(qss)
+        try:
+            menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
+def _preferences_qss(c):
+    return _titlebar_qss(c) + f"""
+QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
+QWidget {{ color: {c['text']}; }}
+QTabWidget::pane {{ border: none; background: transparent; }}
+QTabWidget::tab-bar {{ left: 0; }}
+QTabBar {{ background: transparent; }}
+QTabBar::tab {{
+  background: {c['fill']}; color: {c['text']}; padding: 8px 12px; margin: 3px 4px 6px 0;
+  border-radius: 10px; min-height: 30px; font-size: 13px; font-weight: 600; border: none;
+}}
+QTabBar::tab:selected {{ background: {c['blue']}; color: #ffffff; }}
+QGroupBox {{
+  background: {c['card']}; border: 1px solid {c['sep']}; border-radius: 16px;
+  margin-top: 16px; padding: 20px 12px 12px 12px; font-size: 13px; font-weight: 700; color: {c['muted']};
+}}
+QGroupBox::title {{
+  subcontrol-origin: margin; subcontrol-position: top left; left: 12px; top: 4px;
+  padding: 0 4px; color: {c['muted']}; background: transparent;
+}}
+QLabel {{ color: {c['text']}; font-size: 14px; background: transparent; }}
+QCheckBox {{ color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 3px 0; }}
+QComboBox {{
+  background: {c['card2']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  padding: 6px 12px; min-height: 26px; font-size: 14px;
+}}
+QComboBox::drop-down {{ border: none; width: 26px; background: transparent; }}
+QComboBox QAbstractItemView {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
+  selection-background-color: {c['blue']}; selection-color: #ffffff; outline: 0; padding: 4px;
+}}
+QSpinBox, QDoubleSpinBox, QLineEdit {{
+  background: {c['card2']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  padding: 6px 10px; min-height: 24px; font-size: 14px;
+}}
+QSpinBox::up-button, QSpinBox::down-button {{ width: 22px; background: transparent; border: none; }}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
+  padding: 9px 14px; min-height: 38px; font-size: 14px; font-weight: 600;
+}}
+QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton:disabled {{ color: {c['muted']}; }}
+QScrollArea {{ border: none; background: transparent; }}
+QScrollBar:vertical {{ width: 4px; background: transparent; }}
+QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 2px; min-height: 24px; }}
+QScrollBar:horizontal {{ height: 4px; background: transparent; }}
+QScrollBar::handle:horizontal {{ background: {c['sep']}; border-radius: 2px; min-width: 24px; }}
+QDialogButtonBox QPushButton {{ min-width: 74px; }}
+"""
+
+
+def _style_preferences_window(w):
+    try:
+        if not is_mobile_device() or not get_conf().get("enabled", True):
+            return
+        if w is mw:
+            return
+        w._ml_window_kind = "preferences"
+        try:
+            w.setMinimumWidth(0)
+            w.setMinimumHeight(0)
+        except Exception:
+            pass
+        qss = _preferences_qss(_qt_palette(effective_dark()))
+        if getattr(w, "_ml_pref_qss", None) != qss:
+            w._ml_pref_qss = qss
+            w.setStyleSheet(qss)
+    except Exception:
+        pass
+
+
+def _addons_qss(c):
+    return _titlebar_qss(c) + f"""
+QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
+QLabel {{ color: {c['muted']}; font-size: 12px; background: transparent; }}
+QListWidget {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 14px;
+  padding: 4px; outline: 0; font-size: 14px;
+}}
+QListWidget::item {{ padding: 10px 8px; margin: 1px 0; border-bottom: 0.5px solid {c['sep']}; }}
+QListWidget::item:selected {{ background: rgba(10, 132, 255, .28); color: {c['text']}; }}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
+  padding: 8px 10px; min-height: 38px; font-size: 14px; font-weight: 600;
+}}
+QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton:disabled {{ color: {c['muted']}; }}
+QPushButton#getAddons {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#delete_2 {{ color: {c['muted']}; }}
+QScrollBar:vertical {{ width: 4px; background: transparent; }}
+QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 2px; min-height: 24px; }}
+QScrollBar:horizontal {{ height: 0px; background: transparent; }}
+"""
+
+
+def _style_addons_window(w):
+    try:
+        if not is_mobile_device() or not get_conf().get("enabled", True):
+            return
+        if w is mw:
+            return
+        w._ml_window_kind = "addons"
+        try:
+            w.setMinimumWidth(0)
+            w.setMinimumHeight(0)
+        except Exception:
+            pass
+        qss = _addons_qss(_qt_palette(effective_dark()))
+        changed = getattr(w, "_ml_addons_qss", None) != qss
+        if changed:
+            w._ml_addons_qss = qss
+            w.setStyleSheet(qss)
+        form = getattr(w, "form", None)
+        lst = getattr(form, "addonList", None) if form is not None else None
+        if lst is not None and not getattr(lst, "_ml_addons_init", False):
+            lst._ml_addons_init = True
+            try:
+                lst.setWordWrap(True)
+                lst.setTextElideMode(Qt.TextElideMode.ElideNone)
+                lst.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                lst.setVerticalScrollMode(lst.verticalScrollMode().__class__.ScrollPerPixel)
+                lst.setUniformItemSizes(False)
+                lst.setResizeMode(lst.ResizeMode.Adjust)
+                lst.setMinimumWidth(0)
+                try:
+                    lst.setSelectionMode(lst.SelectionMode.SingleSelection)
+                except Exception:
+                    pass
+                _install_drag_scroll(lst)
+                try:
+                    lst.doItemsLayout()
+                    lst.scheduleDelayedItemsLayout()
+                except Exception:
+                    pass
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def _ml_deck_render_content(deck_browser, content):
     try:
         if not is_mobile_device() or not get_conf().get("enabled", True):
@@ -6711,8 +7011,22 @@ def on_main_window_ready():
                                 _style_studydeck_window(obj)
                                 QTimer.singleShot(0, lambda w=obj: _style_studydeck_window(w))
                                 QTimer.singleShot(60, lambda w=obj: _style_studydeck_window(w))
+                                QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
                             elif cls == "NewDeckStats":
                                 _style_stats_dialog(obj)
+                                QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
+                            elif cls == "Preferences":
+                                _style_preferences_window(obj)
+                                QTimer.singleShot(0, lambda w=obj: _style_preferences_window(w))
+                                QTimer.singleShot(80, lambda w=obj: _style_preferences_window(w))
+                                QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
+                            elif cls == "AddonsDialog":
+                                _style_addons_window(obj)
+                                QTimer.singleShot(0, lambda w=obj: _style_addons_window(w))
+                                QTimer.singleShot(100, lambda w=obj: _style_addons_window(w))
+                                QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
+                            elif cls == "SettingsDialog":
+                                QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
                     except Exception:
                         pass
                     return False
