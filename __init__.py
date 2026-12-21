@@ -58,8 +58,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 63
-DISPLAY_VERSION = "1.0.1"
+ADDON_VERSION = 64
+DISPLAY_VERSION = "1.0.2"
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -2763,6 +2763,8 @@ html.ml-editor .scroll-area-relative {
   flex: 1 1 auto !important;
   min-height: 90px !important;
   overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
   -webkit-overflow-scrolling: touch !important;
 }
 html.ml-editor .fields {
@@ -3634,6 +3636,28 @@ def _style_browser(browser):
                     browser._ml_model_connected = True
                 except Exception:
                     pass
+            # Kinetic scroll untuk daftar kartu di HP (drag = scroll, bukan seleksi baris).
+            try:
+                if not getattr(browser, "_ml_table_scroller", False):
+                    browser._ml_table_scroller = True
+                    from aqt.qt import QScroller, QScrollerProperties
+                    tvp = view.viewport()
+                    QScroller.grabGesture(tvp, QScroller.ScrollerGestureType.LeftMouseButtonGesture)
+                    try:
+                        sc = QScroller.scroller(tvp)
+                        props = sc.scrollerProperties()
+                        props.setScrollMetric(QScrollerProperties.ScrollMetric.VerticalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
+                        props.setScrollMetric(QScrollerProperties.ScrollMetric.HorizontalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
+                        sc.setScrollerProperties(props)
+                    except Exception:
+                        pass
+                    try:
+                        view.setDragEnabled(False)
+                        view.setVerticalScrollMode(view.verticalScrollMode().__class__.ScrollPerPixel)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
             # single card selection -> give table a bit more room once
             try:
                 single = bool(getattr(browser, "singleCard", False))
@@ -5718,6 +5742,18 @@ def _style_studydeck_window(w):
             w.setMaximumWidth(16777215)
         except Exception:
             pass
+        # Jangan langsung fokus ke Filter supaya keyboard iOS tidak otomatis
+        # menutupi separuh daftar saat dialog dibuka.
+        if not getattr(w, "_ml_sd_nofocus", False):
+            w._ml_sd_nofocus = True
+            try:
+                flt0 = getattr(form, "filter", None) if form is not None else None
+                if flt0 is not None:
+                    flt0.clearFocus()
+                w.setFocus()
+                QApplication.inputMethod().hide()
+            except Exception:
+                pass
         # target width (sama seperti dialog Memory Forest)
         try:
             scr = QApplication.primaryScreen()
@@ -5741,38 +5777,54 @@ def _style_studydeck_window(w):
             except Exception:
                 lst = None
         if lst is not None:
-            try:
-                lst.setWordWrap(True)
-                lst.setTextElideMode(Qt.TextElideMode.ElideNone)
-                lst.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-                lst.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-                lst.setUniformItemSizes(False)
-                lst.setResizeMode(QListView.ResizeMode.Adjust)
-                lst.setMinimumWidth(0)
-                lst.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
-            except Exception:
-                pass
-            try:
-                if not getattr(lst, "_ml_scroller", False):
-                    lst._ml_scroller = True
-                    vp = lst.viewport()
-                    QScroller.grabGesture(vp, QScroller.ScrollerGestureType.LeftMouseButtonGesture)
+            if not getattr(lst, "_ml_sd_init", False):
+                lst._ml_sd_init = True
+                try:
+                    lst.setWordWrap(True)
+                    lst.setTextElideMode(Qt.TextElideMode.ElideNone)
+                    lst.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                    lst.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+                    lst.setUniformItemSizes(False)
+                    lst.setResizeMode(QListView.ResizeMode.Adjust)
+                    lst.setMinimumWidth(0)
+                    lst.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+                except Exception:
+                    pass
+                try:
+                    lst.doItemsLayout()
+                    lst.scheduleDelayedItemsLayout()
+                    lst.viewport().update()
+                except Exception:
+                    pass
+                def _keep_sel(l=lst):
                     try:
-                        sc = QScroller.scroller(vp)
-                        props = sc.scrollerProperties()
-                        props.setScrollMetric(QScrollerProperties.ScrollMetric.VerticalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
-                        props.setScrollMetric(QScrollerProperties.ScrollMetric.HorizontalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
-                        sc.setScrollerProperties(props)
+                        cur = l.currentItem()
+                        if cur is not None:
+                            l.scrollToItem(cur, QAbstractItemView.ScrollHint.PositionAtCenter)
                     except Exception:
                         pass
-            except Exception:
-                pass
-            try:
-                lst.doItemsLayout()
-                lst.scheduleDelayedItemsLayout()
-                lst.viewport().update()
-            except Exception:
-                pass
+                QTimer.singleShot(0, _keep_sel)
+                QTimer.singleShot(80, _keep_sel)
+            if not getattr(lst, "_ml_scroller", False):
+                try:
+                    vp = lst.viewport()
+                    if lst.isVisible() and vp is not None and vp.isVisible():
+                        lst._ml_scroller = True
+                        try:
+                            QScroller.ungrabGesture(vp)
+                        except Exception:
+                            pass
+                        QScroller.grabGesture(vp, QScroller.ScrollerGestureType.LeftMouseButtonGesture)
+                        try:
+                            sc = QScroller.scroller(vp)
+                            props = sc.scrollerProperties()
+                            props.setScrollMetric(QScrollerProperties.ScrollMetric.VerticalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
+                            props.setScrollMetric(QScrollerProperties.ScrollMetric.HorizontalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
+                            sc.setScrollerProperties(props)
+                        except Exception:
+                            pass
+                except Exception:
+                    pass
         # Filter line edit mengisi sisa lebar; tombol tidak melebar aneh
         try:
             if form is not None:
@@ -6078,6 +6130,28 @@ def open_philia_tracker():
 def on_main_window_ready():
     add_menu()
     style_menubar()
+    try:
+        if is_mobile_device() and not getattr(mw, "_ml_early_filter", None):
+            from aqt.qt import QObject, QEvent
+            class _MLEarlyFilter(QObject):
+                def eventFilter(self, obj, ev):
+                    try:
+                        if ev.type() == QEvent.Type.Show and isinstance(obj, QWidget) and obj.isWindow():
+                            cls = type(obj).__name__
+                            if cls == "StudyDeck":
+                                _style_studydeck_window(obj)
+                                QTimer.singleShot(0, lambda w=obj: _style_studydeck_window(w))
+                                QTimer.singleShot(60, lambda w=obj: _style_studydeck_window(w))
+                            elif cls == "NewDeckStats":
+                                _style_stats_dialog(obj)
+                    except Exception:
+                        pass
+                    return False
+            flt = _MLEarlyFilter(mw)
+            QApplication.instance().installEventFilter(flt)
+            mw._ml_early_filter = flt
+    except Exception:
+        pass
     try:
         if is_mobile_device():
             start_philia_server()
