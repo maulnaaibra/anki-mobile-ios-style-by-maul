@@ -114,6 +114,98 @@
     true
   );
 
+  // ================= Kompatibilitas Anki Leaderboard V2 =================
+  var ML_LB_SHADOW_CSS = [
+    ":host { display:block !important; width:100% !important; box-sizing:border-box !important; }",
+    ":host * { box-sizing:border-box !important; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif !important; color:var(--ios-text,#ffffff) !important; }",
+    ":host > div { display:flex !important; flex-wrap:wrap !important; align-items:center !important; justify-content:flex-start !important; gap:6px !important; margin:0 0 8px 0 !important; padding:0 !important; }",
+    ".ml-lb-scroll { display:block !important; width:100% !important; max-width:100% !important; overflow-x:auto !important; -webkit-overflow-scrolling:touch !important; margin:6px 0 8px 0 !important; border-radius:14px !important; }",
+    "table.lb_table { width:max-content !important; min-width:100% !important; max-width:none !important; margin:0 !important; transform:none !important; -webkit-transform:none !important; transform-origin:initial !important; display:table !important; border-collapse:separate !important; border-spacing:0 !important; border:1px solid var(--ios-sep,rgba(84,84,88,.55)) !important; border-radius:14px !important; background:var(--ios-card2,#2c2c2e) !important; box-shadow:none !important; overflow:hidden !important; color:var(--ios-text,#ffffff) !important; }",
+    "table.lb_table th, table.lb_table td { white-space:nowrap !important; padding:9px 8px !important; text-align:center !important; font-size:13px !important; line-height:1.25 !important; border-bottom:0.5px solid rgba(128,128,128,.22) !important; background:transparent !important; }",
+    "table.lb_table th { font-size:11px !important; font-weight:700 !important; color:var(--ios-muted,rgba(235,235,245,.6)) !important; }",
+    "table.lb_table td { font-size:13px !important; color:var(--ios-text,#ffffff) !important; }",
+    "table.lb_table tr { background:transparent !important; }",
+    "table.lb_table tr:first-child { background:var(--ios-card2,#2c2c2e) !important; }",
+    "table.lb_table tr:nth-child(even) { background:rgba(128,128,128,.10) !important; }",
+    "table.lb_table tr:hover { background:rgba(128,128,128,.18) !important; }",
+    "table.lb_table tr td:first-child, table.lb_table tr th:first-child { border-top-left-radius:0 !important; border-bottom-left-radius:0 !important; padding-left:13px !important; }",
+    "table.lb_table tr td:last-child, table.lb_table tr th:last-child { border-top-right-radius:0 !important; border-bottom-right-radius:0 !important; padding-right:13px !important; }",
+    "table.lb_table tr:last-child td { border-bottom:none !important; }",
+    "table.lb_table img { width:26px !important; height:26px !important; border-radius:50% !important; vertical-align:middle !important; object-fit:cover !important; }",
+    "table.lb_table b { font-weight:600 !important; }",
+    ".dropdown { display:inline-flex !important; position:relative !important; align-items:center !important; }",
+    ".dropdown-button { background:var(--ios-fill,rgba(118,118,128,.24)) !important; color:var(--ios-text,#ffffff) !important; border:none !important; border-radius:10px !important; height:32px !important; min-height:32px !important; padding:5px 22px 5px 10px !important; font-size:12.5px !important; font-weight:600 !important; line-height:20px !important; cursor:pointer !important; white-space:nowrap !important; }",
+    ".dropdown-button::after { right:7px !important; width:10px !important; height:10px !important; }",
+    ".dropdown-content { background:var(--ios-card,#1c1c1e) !important; border:1px solid var(--ios-sep,rgba(84,84,88,.55)) !important; border-radius:12px !important; padding:5px !important; min-width:120px !important; left:0 !important; box-shadow:0 12px 30px rgba(0,0,0,.4) !important; }",
+    ".dropdown.ml-open .dropdown-content { display:block !important; }",
+    ".dropdown-content a { display:block !important; color:var(--ios-text,#ffffff) !important; font-size:13px !important; font-weight:500 !important; padding:8px 10px !important; border-radius:8px !important; text-decoration:none !important; }",
+    ".dropdown-content a:hover { background:var(--ios-blue,#0a84ff) !important; color:#ffffff !important; }",
+    ".dropdown-title { color:var(--ios-muted,rgba(235,235,245,.6)) !important; font-size:11px !important; font-weight:700 !important; padding:3px 8px 5px !important; text-transform:uppercase !important; }",
+    ".lb_box_text { display:inline-flex !important; flex-wrap:wrap !important; align-items:center !important; gap:3px 5px !important; background:transparent !important; color:var(--ios-muted,rgba(235,235,245,.6)) !important; box-shadow:none !important; border-radius:0 !important; padding:0 !important; margin:0 !important; font-size:12px !important; }",
+    ".lb_box_text .lb_link, .lb_link { color:var(--ios-blue,#0a84ff) !important; font-size:12px !important; font-weight:600 !important; text-decoration:none !important; }",
+    ".lb_button { background:var(--ios-fill,rgba(118,118,128,.24)) !important; color:var(--ios-text,#ffffff) !important; border:none !important; border-radius:10px !important; padding:6px 10px !important; font-size:12.5px !important; font-weight:600 !important; }",
+    "label { color:var(--ios-muted,rgba(235,235,245,.6)) !important; font-size:12px !important; }",
+    "input[type=checkbox] { accent-color:var(--ios-blue,#0a84ff) !important; }",
+    "svg { max-width:100% !important; }"
+  ].join("\n");
+
+  function enhanceLeaderboard() {
+    try {
+      var host = document.getElementById("shige-lb-container");
+      if (!host) return;
+      var sr = host.shadowRoot;
+      if (!sr) return;
+      if (!sr.getElementById("ml-lb-shadow-style")) {
+        var st = document.createElement("style");
+        st.id = "ml-lb-shadow-style";
+        st.textContent = ML_LB_SHADOW_CSS;
+        sr.appendChild(st);
+      }
+      var tables = sr.querySelectorAll("table.lb_table");
+      for (var i = 0; i < tables.length; i++) {
+        var t = tables[i];
+        var p = t.parentElement || t.parentNode;
+        if (p && !(p.classList && p.classList.contains("ml-lb-scroll"))) {
+          var wrap = document.createElement("div");
+          wrap.className = "ml-lb-scroll";
+          p.insertBefore(wrap, t);
+          wrap.appendChild(t);
+        }
+      }
+      if (!sr.__mlLbBound) {
+        sr.__mlLbBound = true;
+        sr.addEventListener("click", function (e) {
+          try {
+            var el = e.target;
+            if (!el || !el.closest) return;
+            var btn = el.closest(".dropdown-button");
+            if (btn) {
+              var dd = btn.closest(".dropdown");
+              var wasOpen = dd && dd.classList.contains("ml-open");
+              var all = sr.querySelectorAll(".dropdown.ml-open");
+              for (var k = 0; k < all.length; k++) all[k].classList.remove("ml-open");
+              if (dd && !wasOpen) dd.classList.add("ml-open");
+              return;
+            }
+            if (el.closest(".dropdown-content a")) {
+              var open = sr.querySelectorAll(".dropdown.ml-open");
+              for (var j = 0; j < open.length; j++) open[j].classList.remove("ml-open");
+              return;
+            }
+            var open2 = sr.querySelectorAll(".dropdown.ml-open");
+            for (var m = 0; m < open2.length; m++) open2[m].classList.remove("ml-open");
+          } catch (err) {}
+        }, true);
+      }
+      if (!sr.__mlLbObs) {
+        sr.__mlLbObs = new MutationObserver(function () {
+          setTimeout(enhanceLeaderboard, 30);
+        });
+        try { sr.__mlLbObs.observe(sr, { childList: true }); } catch (err) {}
+      }
+    } catch (err) {}
+  }
+
   // ================= Action sheet pengaturan deck =================
   function closeDeckSheet() {
     try {
@@ -612,6 +704,19 @@
       var bar = document.getElementById("ml-menu-bar");
       if (!bar || bar.__mlBound) return;
       bar.__mlBound = true;
+      if (window.__ML_HAS_LB === true && !bar.querySelector(".ml-menu-lb")) {
+        var lbLeft = bar.querySelector(".ml-menu-left");
+        if (lbLeft) {
+          var lbBtn = document.createElement("button");
+          lbBtn.type = "button";
+          lbBtn.className = "ml-menu-btn ml-menu-lb";
+          lbBtn.setAttribute("data-ml-menu", "Leaderboard");
+          lbBtn.setAttribute("aria-label", "Leaderboard");
+          lbBtn.title = "Leaderboard";
+          lbBtn.textContent = "🏆";
+          lbLeft.appendChild(lbBtn);
+        }
+      }
       var btns = bar.querySelectorAll(".ml-menu-btn");
       for (var i = 0; i < btns.length; i++) {
         (function (b) {
@@ -825,6 +930,7 @@
   function runAll() {
     markDepths();
     groupDecks();
+    enhanceLeaderboard();
     disableDeckDrag();
     fixShowAnswerCounts();
     filterAnswerButtons();
@@ -833,6 +939,13 @@
     installSwipeBack();
     lockBars();
     syncSelectionUI();
+    try {
+      if (!window.__mlLbTimer && (document.querySelector("tr.deck") || document.getElementById("ml-deck-list") || document.querySelector("center"))) {
+        window.__mlLbTimer = setInterval(function () {
+          if (document.getElementById("shige-lb-container")) enhanceLeaderboard();
+        }, 900);
+      }
+    } catch (err) {}
   }
 
   if (document.readyState === "loading") {
@@ -849,12 +962,14 @@
     setTimeout(runAll, 1000);
   }
 
+
   try {
     var obs = new MutationObserver(function () {
       clearTimeout(window.__mlDepthTimer);
       window.__mlDepthTimer = setTimeout(function () {
         markDepths();
         groupDecks();
+        enhanceLeaderboard();
         disableDeckDrag();
         fixShowAnswerCounts();
         filterAnswerButtons();

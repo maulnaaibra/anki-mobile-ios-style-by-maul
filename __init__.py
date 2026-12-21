@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 46
+ADDON_VERSION = 47
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -803,6 +803,73 @@ html body .af-panel .af-tip {
 """
 
 
+# ---------- Anki Leaderboard compatibility ----------
+LB_COMPAT_CSS = """
+/* ===== Kompatibilitas Anki Leaderboard V2 (1338651223) ===== */
+html body > center > #shige-lb-container {
+  order: 3 !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 12px auto 0 auto !important;
+  padding: 12px !important;
+  box-sizing: border-box !important;
+  background: var(--ios-card) !important;
+  border: 1px solid var(--ios-sep) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--ios-shadow) !important;
+  text-align: left !important;
+  -webkit-text-align: left !important;
+  direction: ltr !important;
+  overflow: hidden !important;
+  font-family: var(--ios-font) !important;
+  color: var(--ios-text) !important;
+}
+html.ml-dark body > center > #shige-lb-container { background: #1c1c1e !important; }
+#shige-lb-container .shige_lb_box_text,
+#shige-lb-mini .shige_lb_box_text,
+.shige_lb_box_text {
+  display: block !important;
+  background: transparent !important;
+  color: var(--ios-text) !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 4px 2px !important;
+  margin: 0 !important;
+  text-align: left !important;
+  -webkit-text-align: left !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  white-space: normal !important;
+}
+#shige-lb-container .shige_lb_box_text a,
+#shige-lb-mini .shige_lb_box_text a,
+.shige_lb_box_text a {
+  color: var(--ios-blue) !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+#shige-lb-container img { max-width: 100% !important; vertical-align: middle !important; }
+html body > center > center { width: 100% !important; max-width: 720px !important; margin: 0 auto !important; display: block !important; }
+#shige-lb-mini {
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 12px auto 0 auto !important;
+  padding: 12px !important;
+  box-sizing: border-box !important;
+  background: var(--ios-card) !important;
+  border: 1px solid var(--ios-sep) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--ios-shadow) !important;
+  text-align: left !important;
+  -webkit-text-align: left !important;
+}
+html.ml-dark #shige-lb-mini { background: #1c1c1e !important; }
+
+"""
+
+
 # ---------- Deck list ----------
 DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
@@ -1344,6 +1411,13 @@ html body {
   text-align: center !important;
 }
 .ml-menu-btn:active { background: rgba(120, 120, 128, .22) !important; }
+.ml-menu-btn.ml-menu-lb {
+  flex: 0 0 auto !important;
+  padding: 4px 3px !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  min-width: 22px !important;
+}
 .ml-menu-brand {
   font-family: var(--ios-font) !important;
   font-size: 8px !important;
@@ -1660,7 +1734,7 @@ def css_for_context(context):
         return IOS_VARS + NO_DRAG_CSS
 
     if name in ("DeckBrowser", "Overview"):
-        extra += MF_COMPAT_CSS
+        extra += MF_COMPAT_CSS + LB_COMPAT_CSS
 
     layers = ""
     if wu and name in ("Reviewer", "DeckBrowser", "Overview"):
@@ -3086,6 +3160,9 @@ def _restyle_all_mobile_windows():
                     _style_stats_dialog(w)
                 elif kind == "browser":
                     _style_browser(w)
+                elif kind == "leaderboard":
+                    w._ml_lb_sig = None
+                    _style_leaderboard_window(w)
             except Exception:
                 pass
     except Exception:
@@ -3446,20 +3523,53 @@ def _popup_theme_menu():
         log_error("theme menu")
 
 
-def _popup_menu_by_name(name):
+def _menu_bars():
+    bars = []
     try:
         mb = getattr(mw, "menuBar", lambda: None)()
-        if mb is None:
-            return
-        target = None
-        for act in mb.actions():
-            txt = (act.text() or "").replace("&", "").strip().lower()
-            if txt == name.lower():
-                target = act
-                break
-        if target is None:
-            return
-        menu = target.menu()
+        if mb is not None:
+            bars.append(mb)
+    except Exception:
+        pass
+    try:
+        fmb = getattr(getattr(mw, "form", None), "menubar", None)
+        if fmb is not None and fmb not in bars:
+            bars.append(fmb)
+    except Exception:
+        pass
+    return bars
+
+
+def _find_named_menu(name):
+    try:
+        want = (name or "").replace("&", "").strip().lower()
+        for mb in _menu_bars():
+            for act in mb.actions():
+                txt = (act.text() or "").replace("&", "").strip().lower()
+                if txt == want or txt.startswith(want):
+                    menu = act.menu()
+                    if menu is not None:
+                        return menu
+    except Exception:
+        pass
+    return None
+
+
+def _has_leaderboard_menu():
+    try:
+        for mb in _menu_bars():
+            for act in mb.actions():
+                txt = (act.text() or "").replace("&", "").strip().lower()
+                if "leaderboard" in txt:
+                    return True
+    except Exception:
+        pass
+    return False
+
+
+def _popup_menu_by_name(name):
+    try:
+        menu = _find_named_menu(name)
         if menu is None:
             return
         try:
@@ -3592,11 +3702,13 @@ def on_webview_will_set_content(web_content, context):
                 bg_supported = _bg_supported()
                 bg_enabled = _bg_enabled()
                 wp_enabled = bool(conf.get("wallpaper_enabled", True))
+                has_lb = _has_leaderboard_menu()
                 web_content.head += (
                     f"\n<script>window.__ML_AC_ENABLED = {'true' if enabled else 'false'};"
                     f"window.__ML_BG_SUPPORTED = {'true' if bg_supported else 'false'};"
                     f"window.__ML_BG_ENABLED = {'true' if bg_enabled else 'false'};"
                     f"window.__ML_WP_ENABLED = {'true' if wp_enabled else 'false'};"
+                    f"window.__ML_HAS_LB = {'true' if has_lb else 'false'};"
                     f"window.__ML_IS_TOPBAR = true;</script>\n"
                 )
                 menu_html = (
@@ -4185,6 +4297,135 @@ def add_menu():
         print("MobileLook menu error:", e)
 
 
+def _leaderboard_qss(c):
+    return _titlebar_qss(c) + f"""
+QWidget#mlLbWindow {{ background: {c['bg']} !important; color: {c['text']} !important; }}
+QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; }}
+QLabel {{ color: {c['text']} !important; font-size: 14px; background: transparent; }}
+QTabWidget::pane {{ border: none !important; background: transparent !important; }}
+QTabWidget::tab-bar {{ left: 0; }}
+QTabBar {{ background: transparent !important; }}
+QTabBar::tab {{
+  background: {c['fill']}; color: {c['text']}; padding: 8px 12px; margin: 3px 5px 3px 0;
+  border-radius: 10px; min-height: 32px; font-size: 13px; font-weight: 600; border: none;
+}}
+QTabBar::tab:selected {{ background: {c['blue']}; color: #ffffff; }}
+QTabBar::tab:hover {{ color: {c['text']}; }}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px;
+  padding: 8px 12px; min-height: 34px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 13px; font-weight: 600;
+}}
+QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  padding: 6px 10px; min-height: 34px; font-size: 13px;
+}}
+QComboBox::drop-down {{ border: none; background: transparent; width: 24px; }}
+QComboBox::down-arrow {{ image: none; width: 0; height: 0; }}
+QComboBox QAbstractItemView {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  selection-background-color: {c['blue']}; selection-color: #ffffff; outline: 0;
+}}
+QTableWidget, QTableView {{
+  background: {c['card']}; alternate-background-color: {c['card2']}; color: {c['text']};
+  border: none; border-radius: 12px; gridline-color: {c['sep']}; outline: 0;
+  font-size: 12.5px; selection-background-color: rgba(10, 132, 255, .30); selection-color: {c['text']};
+}}
+QTableWidget::item, QTableView::item {{ padding: 6px 4px; border-bottom: 0.5px solid {c['sep']}; }}
+QHeaderView {{ background: transparent; }}
+QHeaderView::section {{
+  background: {c['bar']}; color: {c['muted']}; border: none;
+  border-bottom: 0.5px solid {c['sep']}; padding: 8px 4px; font-size: 11px; font-weight: 700;
+}}
+QCheckBox {{ color: {c['text']}; font-size: 13px; spacing: 6px; background: transparent; }}
+QScrollBar:vertical, QScrollBar:horizontal {{ width: 0; height: 0; background: transparent; }}
+QToolTip {{ background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; padding: 5px 8px; }}
+"""
+
+
+def _style_leaderboard_window(w):
+    try:
+        if not is_mobile_device():
+            return
+        if not get_conf().get("enabled", True):
+            return
+        if w is mw:
+            return
+        title = (w.windowTitle() or "").lower()
+        cls = type(w).__name__.lower()
+        if "leaderboard" not in title and "leaderboard" not in cls and "achievement" not in title:
+            return
+        dark = effective_dark()
+        c = _qt_palette(dark)
+        sig = (dark,)
+        if not w.objectName() or w.objectName() != "mlLbWindow":
+            try:
+                w.setObjectName("mlLbWindow")
+            except Exception:
+                pass
+        qss = _leaderboard_qss(c)
+        if getattr(w, "_ml_lb_sig", None) != sig or w.styleSheet() != qss:
+            w._ml_lb_sig = sig
+            try:
+                w.setMinimumSize(0, 0)
+                w.setMaximumSize(16777215, 16777215)
+            except Exception:
+                pass
+            w.setStyleSheet(qss)
+            w._ml_window_kind = "leaderboard"
+        try:
+            from aqt.qt import QTableWidget, QTabWidget
+            for tbl in w.findChildren(QTableWidget):
+                try:
+                    if not getattr(tbl, "_ml_lb_tbl", False):
+                        tbl._ml_lb_tbl = True
+                        tbl.setShowGrid(False)
+                        tbl.setAlternatingRowColors(False)
+                        tbl.verticalHeader().hide()
+                        tbl.verticalHeader().setDefaultSectionSize(38)
+                        tbl.horizontalHeader().setMinimumSectionSize(36)
+                        tbl.setHorizontalScrollMode(tbl.scrollMode().__class__.ScrollPerPixel)
+                        tbl.setVerticalScrollMode(tbl.scrollMode().__class__.ScrollPerPixel)
+                except Exception:
+                    pass
+            for tw in w.findChildren(QTabWidget):
+                try:
+                    if not getattr(tw, "_ml_lb_tab", False):
+                        tw._ml_lb_tab = True
+                        tw.setDocumentMode(True)
+                        tw.tabBar().setExpanding(False)
+                        tw.tabBar().setElideMode(Qt.TextElideMode.ElideNone)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    except Exception:
+        log_error("leaderboard window style")
+
+
+def _style_external_mobile_windows():
+    try:
+        if not is_mobile_device():
+            return
+        for w in QApplication.topLevelWidgets():
+            try:
+                if not w.isVisible() or w is mw:
+                    continue
+                if getattr(w, "_ml_window_kind", None) in ("stats", "browser"):
+                    continue
+                _style_leaderboard_window(w)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _mobile_ui_tick():
+    _hide_all_splitters()
+    _style_external_mobile_windows()
+
+
 def _hide_all_splitters():
     try:
         if not is_mobile_device():
@@ -4343,10 +4584,10 @@ def on_main_window_ready():
         pass
     try:
         if is_mobile_device():
-            _hide_all_splitters()
+            _mobile_ui_tick()
             t = QTimer(mw)
             t.setInterval(700)
-            t.timeout.connect(_hide_all_splitters)
+            t.timeout.connect(_mobile_ui_tick)
             t.start()
             mw._mobilelook_splitter_timer = t
     except Exception:
