@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 60
+ADDON_VERSION = 61
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1552,6 +1552,56 @@ body > center > table > tbody > tr > td > table td:last-child { font-weight: 600
   box-sizing: border-box !important;
 }
 #study:active { opacity: .75; }
+#ml-overview-nav {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--ios-sep) !important;
+  background: var(--ios-card) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .16) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+html.ml-dark #ml-overview-nav {
+  background: rgba(28, 28, 30, .86) !important;
+  border-color: rgba(255, 255, 255, .10) !important;
+}
+html:not(.ml-dark) #ml-overview-nav {
+  background: rgba(255, 255, 255, .88) !important;
+  border-color: rgba(0, 0, 0, .08) !important;
+}
+#ml-overview-nav button {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 12px 4px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ios-text) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  -webkit-tap-highlight-color: transparent;
+}
+#ml-overview-nav button:active { background: rgba(120, 120, 128, .24) !important; }
+@media (max-width: 360px) {
+  #ml-overview-nav button { font-size: 13px !important; padding: 11px 2px !important; }
+}
 """
 
 # ---------- Top toolbar ----------
@@ -4151,6 +4201,24 @@ def on_js_message(handled, message, context):
                 except Exception:
                     log_error("stats pick deck")
             QTimer.singleShot(0, _pick_stats_deck)
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_nav:"):
+            action = message.split(":", 1)[1].strip()
+            def _nav_act(a=action):
+                try:
+                    if a == "decks":
+                        mw.moveToState("deckBrowser")
+                    elif a == "add":
+                        mw.onAddCard()
+                    elif a == "browse":
+                        mw.onBrowse()
+                    elif a == "stats":
+                        mw.onStats()
+                    elif a == "sync":
+                        mw.on_sync_button_clicked()
+                except Exception:
+                    log_error("nav action " + str(a))
+            QTimer.singleShot(0, _nav_act)
             return (True, None)
         if isinstance(message, str) and message == "ml_back":
             try:
