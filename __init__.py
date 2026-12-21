@@ -58,8 +58,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 64
-DISPLAY_VERSION = "1.0.2"
+ADDON_VERSION = 65
+DISPLAY_VERSION = "1.0.3"
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -3376,10 +3376,106 @@ def _strip_menu_amp(mb):
         pass
 
 
+_DRAG_SCROLL_FILTER_CLS = None
+
+
+def _get_drag_scroll_filter_cls():
+    global _DRAG_SCROLL_FILTER_CLS
+    if _DRAG_SCROLL_FILTER_CLS is not None:
+        return _DRAG_SCROLL_FILTER_CLS
+    from aqt.qt import QObject, QEvent, Qt
+
+    class DragScrollFilter(QObject):
+        def __init__(self, view):
+            super().__init__(view)
+            self.view = view
+            self.vp = view.viewport()
+            self.pressed = False
+            self.dragging = False
+            self.sy = 0
+            self.start_val = 0
+            self.prev_row = -1
+            self.vp.installEventFilter(self)
+
+        def eventFilter(self, obj, ev):
+            try:
+                if obj is not self.vp:
+                    return False
+                et = ev.type()
+                if et == QEvent.Type.MouseButtonPress and ev.button() == Qt.MouseButton.LeftButton:
+                    self.pressed = True
+                    self.dragging = False
+                    p = ev.position().toPoint()
+                    self.sy = p.y()
+                    sb = self.view.verticalScrollBar()
+                    self.start_val = sb.value() if sb is not None else 0
+                    try:
+                        idx = self.view.currentIndex()
+                        self.prev_row = idx.row() if idx is not None and idx.isValid() else -1
+                    except Exception:
+                        self.prev_row = -1
+                    return False
+                if et == QEvent.Type.MouseMove and self.pressed:
+                    p = ev.position().toPoint()
+                    dy = self.sy - p.y()
+                    if not self.dragging and abs(dy) >= 6:
+                        self.dragging = True
+                        # Kembalikan baris terpilih semula saat mulai drag-scroll
+                        try:
+                            if self.prev_row >= 0:
+                                cn = type(self.view).__name__
+                                if cn == "QTableView":
+                                    self.view.selectRow(self.prev_row)
+                                elif cn == "QListWidget":
+                                    self.view.setCurrentRow(self.prev_row)
+                        except Exception:
+                            pass
+                    if self.dragging:
+                        sb = self.view.verticalScrollBar()
+                        if sb is not None:
+                            sb.setValue(int(self.start_val + dy))
+                        return True
+                    return False
+                if et == QEvent.Type.MouseButtonRelease and ev.button() == Qt.MouseButton.LeftButton:
+                    was = self.dragging
+                    self.pressed = False
+                    self.dragging = False
+                    if was:
+                        return True
+                    return False
+            except Exception:
+                pass
+            return False
+
+    _DRAG_SCROLL_FILTER_CLS = DragScrollFilter
+    return _DRAG_SCROLL_FILTER_CLS
+
+
+def _install_drag_scroll(view):
+    try:
+        if view is None or getattr(view, "_ml_drag_filter", None) is not None:
+            return
+        view._ml_drag_filter = _get_drag_scroll_filter_cls()(view)
+    except Exception:
+        pass
+
+
 def _browser_qss(c):
     return _titlebar_qss(c) + f"""
 QMainWindow, QWidget#centralwidget {{ background: {c['bg']} !important; }}
 QWidget#verticalLayoutWidget, QWidget#fieldsArea {{ background: {c['bg']} !important; }}
+QWidget#mlEditorBar {{ background: {c['bar']} !important; border-bottom: 0.5px solid {c['sep']} !important; }}
+QPushButton#mlEditorBack {{
+  background: transparent !important; color: {c['blue']} !important; border: none !important;
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 16px !important; font-weight: 600 !important; padding: 8px 8px !important;
+  min-height: 0 !important; text-align: left !important;
+}}
+QPushButton#mlEditorBack:pressed {{ opacity: .6; }}
+QLabel#mlEditorTitle {{
+  color: {c['text']} !important; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 17px !important; font-weight: 700 !important; background: transparent !important;
+}}
 QMenuBar {{
   background: {c['bar']}; color: {c['blue']}; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
   font-size: 15px; font-weight: 600; padding: 4px 8px; border: none; border-bottom: 0.5px solid {c['sep']};
@@ -3527,6 +3623,133 @@ def _sync_mobile_switch(browser):
         pass
 
 
+def _apply_browser_pages(browser):
+    try:
+        form = getattr(browser, "form", None)
+        if form is None:
+            return
+        sp = getattr(form, "splitter", None)
+        if sp is None or sp.count() < 2:
+            return
+        listw = sp.widget(0)
+        edw = sp.widget(1)
+        editing = bool(getattr(browser, "_ml_editing", False))
+        h = max(1, sp.height() or sp.sizeHint().height() or 600)
+        if editing:
+            try:
+                listw.setVisible(False)
+            except Exception:
+                pass
+            try:
+                edw.setVisible(True)
+            except Exception:
+                pass
+            try:
+                sp.setSizes([0, h])
+            except Exception:
+                pass
+        else:
+            try:
+                edw.setVisible(False)
+            except Exception:
+                pass
+            try:
+                listw.setVisible(True)
+            except Exception:
+                pass
+            try:
+                sp.setSizes([h, 0])
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _open_browser_editor(browser):
+    try:
+        form = getattr(browser, "form", None)
+        if form is None:
+            return
+        if not getattr(browser, "singleCard", False):
+            return
+        browser._ml_editing = True
+        _apply_browser_pages(browser)
+        try:
+            edw = form.splitter.widget(1)
+            if edw is not None:
+                edw.raise_()
+        except Exception:
+            pass
+    except Exception:
+        log_error("browser open editor")
+
+
+def _browser_editor_back(browser):
+    try:
+        browser._ml_editing = False
+        try:
+            editor = getattr(browser, "editor", None)
+            ew = getattr(editor, "web", None) if editor is not None else None
+            if ew is not None:
+                ew.eval("(function(){try{var a=document.activeElement;if(a&&a.blur)a.blur();}catch(e){}})();")
+                ew.clearFocus()
+        except Exception:
+            pass
+        try:
+            QApplication.inputMethod().hide()
+        except Exception:
+            pass
+        _apply_browser_pages(browser)
+        try:
+            v = getattr(getattr(browser, "form", None), "tableView", None)
+            if v is not None:
+                v.setFocus()
+        except Exception:
+            pass
+    except Exception:
+        log_error("browser editor back")
+
+
+def _ensure_browser_editor_bar(browser, c):
+    try:
+        if getattr(browser, "_ml_editor_bar", None) is not None:
+            return
+        form = getattr(browser, "form", None)
+        if form is None:
+            return
+        sp = getattr(form, "splitter", None)
+        if sp is None or sp.count() < 2:
+            return
+        edw = sp.widget(1)
+        if edw is None or edw.layout() is None:
+            return
+        from aqt.qt import QWidget, QHBoxLayout, QPushButton, QLabel
+        bar = QWidget(edw)
+        bar.setObjectName("mlEditorBar")
+        lay = QHBoxLayout(bar)
+        lay.setContentsMargins(6, 4, 6, 4)
+        lay.setSpacing(4)
+        btn = QPushButton("‹ Cards", bar)
+        btn.setObjectName("mlEditorBack")
+        btn.setAutoDefault(False)
+        btn.clicked.connect(lambda checked=False, b=browser: _browser_editor_back(b))
+        lbl = QLabel("Edit Note", bar)
+        lbl.setObjectName("mlEditorTitle")
+        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        spacer = QWidget(bar)
+        spacer.setFixedWidth(max(60, btn.sizeHint().width()))
+        lay.addWidget(btn)
+        lay.addStretch(1)
+        lay.addWidget(lbl)
+        lay.addStretch(1)
+        lay.addWidget(spacer)
+        edw.layout().insertWidget(0, bar)
+        browser._ml_editor_bar = bar
+        browser._ml_editor_back_btn = btn
+    except Exception:
+        pass
+
+
 def _style_browser(browser):
     try:
         if not is_mobile_device():
@@ -3636,26 +3859,14 @@ def _style_browser(browser):
                     browser._ml_model_connected = True
                 except Exception:
                     pass
-            # Kinetic scroll untuk daftar kartu di HP (drag = scroll, bukan seleksi baris).
+            # Drag = scroll daftar kartu (bukan seleksi banyak baris).
             try:
-                if not getattr(browser, "_ml_table_scroller", False):
-                    browser._ml_table_scroller = True
-                    from aqt.qt import QScroller, QScrollerProperties
-                    tvp = view.viewport()
-                    QScroller.grabGesture(tvp, QScroller.ScrollerGestureType.LeftMouseButtonGesture)
-                    try:
-                        sc = QScroller.scroller(tvp)
-                        props = sc.scrollerProperties()
-                        props.setScrollMetric(QScrollerProperties.ScrollMetric.VerticalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
-                        props.setScrollMetric(QScrollerProperties.ScrollMetric.HorizontalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
-                        sc.setScrollerProperties(props)
-                    except Exception:
-                        pass
-                    try:
-                        view.setDragEnabled(False)
-                        view.setVerticalScrollMode(view.verticalScrollMode().__class__.ScrollPerPixel)
-                    except Exception:
-                        pass
+                _install_drag_scroll(view)
+                try:
+                    view.setDragEnabled(False)
+                    view.setVerticalScrollMode(view.verticalScrollMode().__class__.ScrollPerPixel)
+                except Exception:
+                    pass
             except Exception:
                 pass
             # single card selection -> give table a bit more room once
@@ -3694,6 +3905,32 @@ def _style_browser(browser):
         except Exception:
             pass
         _apply_mobile_switch(browser, c)
+        # Halaman Browse: daftar kartu = halaman penuh; tap kartu membuka halaman editor penuh.
+        try:
+            _ensure_browser_editor_bar(browser, c)
+            sp = getattr(form, "splitter", None)
+            if sp is not None:
+                try:
+                    sp.setChildrenCollapsible(False)
+                except Exception:
+                    pass
+            if not hasattr(browser, "_ml_editing"):
+                browser._ml_editing = False
+            _apply_browser_pages(browser)
+        except Exception:
+            pass
+        try:
+            tv = getattr(form, "tableView", None)
+            if tv is not None and not getattr(browser, "_ml_click_hooked", False):
+                browser._ml_click_hooked = True
+                def _on_row_clicked(idx, b=browser):
+                    try:
+                        QTimer.singleShot(40, lambda: _open_browser_editor(b))
+                    except Exception:
+                        pass
+                tv.clicked.connect(_on_row_clicked)
+        except Exception:
+            pass
         # editor webview -> inject styles via standard url loader hook; also re-run styles when browser re-shown
         try:
             editor = getattr(browser, "editor", None)
@@ -5733,7 +5970,7 @@ def _style_studydeck_window(w):
         form = getattr(w, "form", None)
         if cls != "StudyDeck" and not (form is not None and hasattr(form, "list") and hasattr(form, "filter")):
             return
-        from aqt.qt import QListWidget, QListView, QLineEdit, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, QSize, QScroller, QScrollerProperties, QAbstractItemView
+        from aqt.qt import QListWidget, QListView, QLineEdit, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, QSize, QAbstractItemView
         dark = effective_dark()
         c = _qt_palette(dark)
         try:
@@ -5807,22 +6044,14 @@ def _style_studydeck_window(w):
                 QTimer.singleShot(80, _keep_sel)
             if not getattr(lst, "_ml_scroller", False):
                 try:
-                    vp = lst.viewport()
-                    if lst.isVisible() and vp is not None and vp.isVisible():
+                    if lst.isVisible() and lst.viewport() is not None and lst.viewport().isVisible():
                         lst._ml_scroller = True
                         try:
-                            QScroller.ungrabGesture(vp)
+                            from aqt.qt import QScroller
+                            QScroller.ungrabGesture(lst.viewport())
                         except Exception:
                             pass
-                        QScroller.grabGesture(vp, QScroller.ScrollerGestureType.LeftMouseButtonGesture)
-                        try:
-                            sc = QScroller.scroller(vp)
-                            props = sc.scrollerProperties()
-                            props.setScrollMetric(QScrollerProperties.ScrollMetric.VerticalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
-                            props.setScrollMetric(QScrollerProperties.ScrollMetric.HorizontalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
-                            sc.setScrollerProperties(props)
-                        except Exception:
-                            pass
+                        _install_drag_scroll(lst)
                 except Exception:
                     pass
         # Filter line edit mengisi sisa lebar; tombol tidak melebar aneh
