@@ -10,6 +10,7 @@ import urllib.request
 import urllib.parse
 import http.server
 import socketserver
+import re
 import zipfile
 import mimetypes
 
@@ -58,10 +59,9 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 65
-DISPLAY_VERSION = "1.0.3"
+ADDON_VERSION = 66
+DISPLAY_VERSION = "1.0.4"
 UPDATE_BASES = [
-    "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "http://100.92.3.88:8090",
     "http://ibrauhuy-1.tailabb513.ts.net:8090",
@@ -2309,7 +2309,12 @@ html.ml-stats .graphs-container {
   font-size: 14px !important;
 }
 html.ml-stats .graphs-container > * { width: 100% !important; min-width: 0 !important; }
+@keyframes mlStatIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 html.ml-stats .container {
+  animation: mlStatIn .18s cubic-bezier(.22, .8, .32, 1) both !important;
   width: 100% !important;
   box-sizing: border-box !important;
   background: var(--ml-card) !important;
@@ -2333,6 +2338,9 @@ html.ml-stats .container h1 {
   letter-spacing: -.3px !important;
 }
 html.ml-stats .help-badge { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html.ml-stats .container { animation: none !important; }
+}
 html.ml-stats .subtitle {
   color: var(--ml-muted) !important;
   font-size: 13.5px !important;
@@ -2624,9 +2632,9 @@ def _stats_early_js():
       try { document.addEventListener('readystatechange', apply, true); } catch (e) {}
       try { document.addEventListener('DOMContentLoaded', apply, true); } catch (e) {}
       try {
-        var mo = new MutationObserver(function(){ apply(); });
+        var mo = new MutationObserver(function(){ apply(); if (document.head && document.getElementById('ml-stats-style')) { try { mo.disconnect(); } catch (e) {} } });
         mo.observe(document, { childList: true, subtree: true });
-        setTimeout(function(){ try { mo.disconnect(); } catch (e) {} }, 4000);
+        setTimeout(function(){ try { mo.disconnect(); } catch (e) {} }, 2500);
       } catch (e) {}
     }
   } catch (e) {}
@@ -2695,6 +2703,16 @@ html.ml-editor body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif !important;
   -webkit-font-smoothing: antialiased;
   overflow: hidden !important;
+}
+@keyframes mlPageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+html.ml-editor.ml-page-in .note-editor {
+  animation: mlPageIn .16s cubic-bezier(.22, .8, .32, 1) both !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ml-editor.ml-page-in .note-editor { animation: none !important; }
 }
 html.ml-editor .note-editor {
   background: var(--ml-bg) !important;
@@ -3130,7 +3148,10 @@ def _style_stats_dialog(dlg):
             except Exception:
                 pass
         # apply styles
-        dlg.setStyleSheet(_stats_dialog_qss(c))
+        _sqss = _stats_dialog_qss(c)
+        if getattr(dlg, "_ml_sqss", None) != _sqss:
+            dlg._ml_sqss = _sqss
+            dlg.setStyleSheet(_sqss)
         try:
             if web is not None and hasattr(web, "page") and web.page() is not None:
                 from aqt.qt import QColor
@@ -3173,8 +3194,7 @@ def on_stats_dialog_will_show(dialog):
         if not getattr(dialog, "_ml_stats_hooked", False):
             dialog._ml_stats_hooked = True
             QTimer.singleShot(0, lambda d=dialog: _style_stats_dialog(d))
-            QTimer.singleShot(250, lambda d=dialog: _style_stats_dialog(d))
-            QTimer.singleShot(800, lambda d=dialog: _style_stats_dialog(d))
+            QTimer.singleShot(120, lambda d=dialog: _style_stats_dialog(d))
         else:
             QTimer.singleShot(0, lambda d=dialog: _style_stats_dialog(d))
     except Exception:
@@ -3636,31 +3656,35 @@ def _apply_browser_pages(browser):
         editing = bool(getattr(browser, "_ml_editing", False))
         h = max(1, sp.height() or sp.sizeHint().height() or 600)
         if editing:
-            try:
-                listw.setVisible(False)
-            except Exception:
-                pass
-            try:
-                edw.setVisible(True)
-            except Exception:
-                pass
-            try:
-                sp.setSizes([0, h])
-            except Exception:
-                pass
+            if listw.isVisible():
+                try:
+                    listw.setVisible(False)
+                except Exception:
+                    pass
+            if not edw.isVisible():
+                try:
+                    edw.setVisible(True)
+                except Exception:
+                    pass
+                try:
+                    sp.setSizes([0, h])
+                except Exception:
+                    pass
         else:
-            try:
-                edw.setVisible(False)
-            except Exception:
-                pass
-            try:
-                listw.setVisible(True)
-            except Exception:
-                pass
-            try:
-                sp.setSizes([h, 0])
-            except Exception:
-                pass
+            if edw.isVisible():
+                try:
+                    edw.setVisible(False)
+                except Exception:
+                    pass
+            if not listw.isVisible():
+                try:
+                    listw.setVisible(True)
+                except Exception:
+                    pass
+                try:
+                    sp.setSizes([h, 0])
+                except Exception:
+                    pass
     except Exception:
         pass
 
@@ -3678,6 +3702,14 @@ def _open_browser_editor(browser):
             edw = form.splitter.widget(1)
             if edw is not None:
                 edw.raise_()
+            editor = getattr(browser, "editor", None)
+            ew = getattr(editor, "web", None) if editor is not None else None
+            if ew is not None:
+                ew.eval(
+                    "(function(){try{var h=document.documentElement;"
+                    "h.classList.remove('ml-page-in');void h.offsetWidth;"
+                    "h.classList.add('ml-page-in');}catch(e){}})();"
+                )
         except Exception:
             pass
     except Exception:
@@ -3808,7 +3840,10 @@ def _style_browser(browser):
             except Exception:
                 pass
             mb.show()
-        browser.setStyleSheet(_browser_qss(c))
+        _bqss = _browser_qss(c)
+        if getattr(browser, "_ml_bqss", None) != _bqss:
+            browser._ml_bqss = _bqss
+            browser.setStyleSheet(_bqss)
         # table
         view = getattr(form, "tableView", None)
         table = getattr(browser, "table", None)
@@ -5226,25 +5261,23 @@ def _check_update_worker(manual=False):
     if not _update_lock.acquire(blocking=False):
         return
     try:
-        info = None
-        base_used = None
-        best_ver = -1
-        for base in UPDATE_BASES:
+        candidates = []
+        for idx, base in enumerate(UPDATE_BASES):
             try:
-                raw = _fetch_bytes(base.rstrip("/") + "/version.json?t=" + str(int(time.time())))
+                b = base.rstrip("/")
+                raw = _fetch_bytes(b + "/version.json?t=" + str(int(time.time())))
                 cand = json.loads(raw.decode("utf-8"))
                 cand_ver = int(cand.get("version", 0))
-                if cand_ver > best_ver:
-                    best_ver = cand_ver
-                    info = cand
-                    base_used = base.rstrip("/")
+                candidates.append((cand_ver, idx, b, cand))
             except Exception:
                 continue
-        if not info:
+        if not candidates:
             if manual:
                 _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update (PC/Tailscale tidak terjangkau)."))
             return
-        remote_ver = int(info.get("version", 0))
+        candidates.sort(key=lambda x: (-x[0], x[1]))
+        remote_ver = int(candidates[0][0])
+        info = candidates[0][3]
         _remote_disp = str(info.get("display_version") or "").strip()
         if not _remote_disp:
             _remote_disp = f"{remote_ver}"
@@ -5278,28 +5311,65 @@ def _check_update_worker(manual=False):
             if not ans["ok"]:
                 return
         files = info.get("files") or ["__init__.py", "web/mobile.js"]
-        for rel in files:
+        chosen = None
+        for cand_ver, _idx, base_used, _cand in candidates:
+            if cand_ver != remote_ver:
+                continue
+            staged = {}
+            ok = True
+            for rel in files:
+                rel = str(rel).replace("\\", "/").lstrip("/")
+                if ".." in rel.split("/"):
+                    continue
+                url = base_used + "/" + rel + "?t=" + str(int(time.time()))
+                data = None
+                for attempt in range(2):
+                    try:
+                        data = _fetch_bytes(url)
+                        break
+                    except Exception:
+                        time.sleep(0.25)
+                if data is None:
+                    ok = False
+                    break
+                staged[rel] = data
+            if not ok:
+                continue
+            # Validasi isi file agar tidak pernah mencampur versi lama (cache CDN).
+            try:
+                init_txt = staged.get("__init__.py", b"").decode("utf-8", "ignore")
+                m = re.search(r"(?m)^ADDON_VERSION\s*=\s*(\d+)", init_txt)
+                if not m or int(m.group(1)) != remote_ver:
+                    continue
+                js_txt = staged.get("web/mobile.js", b"").decode("utf-8", "ignore")
+                mj = re.search(r"ML_JS_VERSION\s*=\s*[\"'](\d+)[\"']", js_txt)
+                if not mj or int(mj.group(1)) != remote_ver:
+                    continue
+                md = re.search(r'(?m)^DISPLAY_VERSION\s*=\s*"([^"]+)"', init_txt)
+                if md and re.fullmatch(r"\d+\.\d+\.\d+", md.group(1)):
+                    remote_label = "v" + md.group(1)
+            except Exception:
+                continue
+            chosen = staged
+            break
+        if not chosen:
+            raise Exception("semua server update menyajikan file lama/tidak cocok")
+        for rel, data in chosen.items():
             rel = str(rel).replace("\\", "/").lstrip("/")
             if ".." in rel.split("/"):
                 continue
-            url = base_used + "/" + rel + "?t=" + str(int(time.time()))
-            data = None
-            last_err = None
-            for attempt in range(3):
-                try:
-                    data = _fetch_bytes(url)
-                    break
-                except Exception as e:
-                    last_err = e
-                    time.sleep(0.4)
-            if data is None:
-                raise last_err or Exception("download failed: " + rel)
             dst = os.path.join(ADDON_DIR, *rel.split("/"))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             tmp = dst + ".new"
             with open(tmp, "wb") as f:
                 f.write(data)
-            os.replace(tmp, dst)
+        for rel in chosen:
+            rel = str(rel).replace("\\", "/").lstrip("/")
+            dst = os.path.join(ADDON_DIR, *rel.split("/"))
+            try:
+                os.replace(dst + ".new", dst)
+            except Exception:
+                pass
         _write_installed_marker(remote_ver)
         _clean_pycache()
         if is_mobile_device():
@@ -5419,6 +5489,9 @@ def _style_leaderboard_window(w):
                 pass
             w.setStyleSheet(qss)
             w._ml_window_kind = "leaderboard"
+        elif getattr(w, "_ml_lb_done", False):
+            return
+        w._ml_lb_done = True
         try:
             from aqt.qt import QTableWidget, QTabWidget
             for tbl in w.findChildren(QTableWidget):
@@ -5469,6 +5542,19 @@ def _style_memory_forest_window(w):
         cls = type(w).__name__.lower()
         if "memory forest" not in title and "settingsdialog" not in cls:
             return
+        try:
+            _pw = int(mw.width()) if mw is not None else 0
+            _scr0 = QApplication.primaryScreen()
+            _aw0 = int(_scr0.availableGeometry().width()) if _scr0 is not None else 430
+            if 300 <= _pw < 600:
+                _tw0 = max(300, min(_pw, _aw0 if _aw0 > 0 else _pw))
+            else:
+                _tw0 = min(max(320, _aw0 if _aw0 > 0 else 430), 560)
+            _mfsig = (effective_dark(), _tw0)
+            if getattr(w, "_ml_mf_sig", None) == _mfsig:
+                return
+        except Exception:
+            _mfsig = None
         try:
             w.setMinimumWidth(0)
             w.setMinimumHeight(0)
@@ -5954,6 +6040,11 @@ def _style_memory_forest_window(w):
                 QTimer.singleShot(0, lambda ww=w: _style_memory_forest_window(ww))
         except Exception:
             pass
+        try:
+            if _mfsig is not None:
+                w._ml_mf_sig = _mfsig
+        except Exception:
+            pass
     except Exception:
         log_error("memory forest window style")
 
@@ -6207,29 +6298,44 @@ def on_state_did_change(new_state, old_state):
 
 
 def _mobile_ui_tick():
-    _hide_all_splitters()
     _style_external_mobile_windows()
     _update_topbar_for_state()
     _publish_safe_vars()
+
+
+def _hide_splitters_in(root):
+    try:
+        if not is_mobile_device() or root is None:
+            return
+        splitters = [root] if isinstance(root, QSplitter) else []
+        try:
+            splitters.extend(root.findChildren(QSplitter))
+        except Exception:
+            pass
+        for w in splitters:
+            if getattr(w, "_ml_splitter_clean", False):
+                continue
+            try:
+                w._ml_splitter_clean = True
+                w.setHandleWidth(0)
+                w.setStyleSheet("QSplitter::handle { background: transparent !important; border: none !important; width: 0px !important; height: 0px !important; image: none !important; }")
+                for i in range(w.count()):
+                    h = w.handle(i)
+                    if h is not None:
+                        h.setFixedWidth(0)
+                        h.setFixedHeight(0)
+                        h.hide()
+            except Exception:
+                pass
+    except Exception:
+        pass
 
 
 def _hide_all_splitters():
     try:
         if not is_mobile_device():
             return
-        for w in QApplication.allWidgets():
-            if isinstance(w, QSplitter):
-                try:
-                    w.setHandleWidth(0)
-                    w.setStyleSheet("QSplitter::handle { background: transparent !important; border: none !important; width: 0px !important; height: 0px !important; image: none !important; }")
-                    for i in range(w.count()):
-                        h = w.handle(i)
-                        if h is not None:
-                            h.setFixedWidth(0)
-                            h.setFixedHeight(0)
-                            h.hide()
-                except Exception:
-                    pass
+        _hide_splitters_in(getattr(mw, "centralWidget", lambda: None)())
     except Exception:
         pass
 
@@ -6366,6 +6472,7 @@ def on_main_window_ready():
                 def eventFilter(self, obj, ev):
                     try:
                         if ev.type() == QEvent.Type.Show and isinstance(obj, QWidget) and obj.isWindow():
+                            _hide_splitters_in(obj)
                             cls = type(obj).__name__
                             if cls == "StudyDeck":
                                 _style_studydeck_window(obj)
@@ -6395,8 +6502,9 @@ def on_main_window_ready():
         if is_mobile_device():
             _mobile_ui_tick()
             _update_topbar_for_state()
+            _hide_all_splitters()
             t = QTimer(mw)
-            t.setInterval(700)
+            t.setInterval(900)
             t.timeout.connect(_mobile_ui_tick)
             t.start()
             mw._mobilelook_splitter_timer = t
