@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 106
-DISPLAY_VERSION = "1.0.39"
+ADDON_VERSION = 107
+DISPLAY_VERSION = "1.0.40"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -2789,12 +2789,12 @@ tr.deck td.opts { display: none !important; }
   tr.deck { padding: 9px 13px !important; }
 }
 tr.deck.ml-selected {
-  background: rgba(10, 132, 255, .18) !important;
-  box-shadow: inset 3px 0 0 var(--ios-blue), var(--ios-shadow) !important;
+  background: #d7e8ff !important;
+  box-shadow: inset 3px 0 0 var(--ios-blue) !important;
 }
 html.ml-dark tr.deck.ml-selected {
-  background: rgba(10, 132, 255, .28) !important;
-  box-shadow: inset 3px 0 0 var(--ios-blue), var(--ios-shadow) !important;
+  background: #223a5a !important;
+  box-shadow: inset 3px 0 0 var(--ios-blue) !important;
 }
 """
 
@@ -2804,6 +2804,7 @@ def css_for_context(context):
     conf = get_conf()
     if not _style_active(conf):
         return ""
+    style = _ui_style(conf)
     wu = wallpaper_url(conf)
     base = IOS_VARS + NO_DRAG_CSS + IOS_PILLBAR_CSS
     extra = {
@@ -2821,6 +2822,8 @@ def css_for_context(context):
         "Editor": EDITOR_PAGE_CSS,
         "NewEditor": EDITOR_PAGE_CSS,
     }.get(name, "")
+    if style == "classic" and name == "DeckBrowser":
+        extra = CLASSIC_DECKBROWSER_CSS
     if not extra:
         return IOS_VARS + NO_DRAG_CSS
 
