@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "86";
+  var ML_JS_VERSION = "87";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   var ML_UI_STYLE = window.__ML_UI_STYLE === "classic" ? "classic" : "ios";
   var ML_PHILIA_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBoaWxpYSBUcmFja2VyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGhpbGlhU2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMC4zNSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJmODBmNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiM0ZmM5ZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2ZmMGY1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGZpbHRlciBpZD0icGhpbGlhR2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+CiAgICAgIDxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjMuMiIgcmVzdWx0PSJiIi8+CiAgICAgIDxmZU1lcmdlPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iYiIvPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPgogICAgICA8L2ZlTWVyZ2U+CiAgICA8L2ZpbHRlcj4KICAgIDxjbGlwUGF0aCBpZD0icGhpbGlhQ2xpcCI+CiAgICAgIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgoKICA8ZyBjbGlwLXBhdGg9InVybCgjcGhpbGlhQ2xpcCkiPgogICAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjcGhpbGlhU2t5KSIvPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGtpcmkgYXRhcyAtLT4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjg1Ij4KICAgICAgPHBhdGggZD0iTS0zMCAxNTAgQyA2MCAxMzAsIDEyMCA4MCwgMTY1IDIwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDEyMCBDIDcwIDEwMCwgMTQwIDU1LCAxOTUgLTEwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDkyIEMgODAgNzIsIDE2MCAyOCwgMjI4IC0zMCIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTS0zMCAyMDUgQyA5MCAxODUsIDE2NSAxMzAsIDIxNSA2MCIgc3Ryb2tlLXdpZHRoPSIyLjYiIG9wYWNpdHk9IjAuNyIvPgogICAgPC9nPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGthbmFuIGJhd2FoIC0tPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuODUiPgogICAgICA8cGF0aCBkPSJNNTQyIDMzMCBDIDQ3MCAzNjAsIDQxMCA0MjAsIDM2MCA1MTIiIHN0cm9rZS13aWR0aD0iMi42Ii8+CiAgICAgIDxwYXRoIGQ9Ik01NDIgMzcwIEMgNDYwIDQwMCwgMzkwIDQ2NSwgMzQwIDU0MiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTTU0MiA0MTIgQyA0NTAgNDQyLCAzNzIgNTA1LCAzMTggNTQyIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNNTQyIDQ1NSBDIDQ0MCA0ODIsIDM2MCA1MzAsIDMwMCA1NDIiIHN0cm9rZS13aWR0aD0iMi42IiBvcGFjaXR5PSIwLjciLz4KICAgIDwvZz4KCiAgICA8IS0tIGthcmFrdGVyIHV0YW1hIC0tPgogICAgPGcgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9IidZdSBNaW5jaG8nLCAnTVMgTWluY2hvJywgJ0hpcmFnaW5vIE1pbmNobyBQcm9OJywgR2VvcmdpYSwgc2VyaWYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbHRlcj0idXJsKCNwaGlsaWFHbG93KSI+CiAgICAgIDx0ZXh0IHg9IjI1OCIgeT0iMjcyIiBmb250LXNpemU9IjE5NiI+5oSbPC90ZXh0PgogICAgICA8dGV4dCB4PSIyNTgiIHk9IjQzMCIgZm9udC1zaXplPSIxODIiPuWVjzwvdGV4dD4KICAgIDwvZz4KCiAgICA8IS0tIHNwYXJrbGUgLS0+CiAgICA8ZyBmaWxsPSIjZmZmZmZmIiBmaWx0ZXI9InVybCgjcGhpbGlhR2xvdykiPgogICAgICA8cGF0aCBkPSJNMzkyIDE2OCBDMzk0IDE5MCAzOTkgMTk1IDQyMSAxOTcgQzM5OSAxOTkgMzk0IDIwNCAzOTIgMjI2IEMzOTAgMjA0IDM4NSAxOTkgMzYzIDE5NyBDMzg1IDE5NSAzOTAgMTkwIDM5MiAxNjggWiIvPgogICAgICA8cGF0aCBkPSJNMzM4IDIzOCBDMzM5LjUgMjUyIDM0Mi41IDI1NSAzNTYgMjU2LjUgQzM0Mi41IDI1OCAzMzkuNSAyNjEgMzM4IDI3NSBDMzM2LjUgMjYxIDMzMy41IDI1OCAzMjAgMjU2LjUgQzMzMy41IDI1NSAzMzYuNSAyNTIgMzM4IDIzOCBaIiBvcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xNDAgMjgyIEMxNDIgMzAyIDE0Ni41IDMwNi41IDE2NiAzMDguNSBDMTQ2LjUgMzEwLjUgMTQyIDMxNSAxNDAgMzM1IEMxMzggMzE1IDEzMy41IDMxMC41IDExNCAzMDguNSBDMTMzLjUgMzA2LjUgMTM4IDMwMiAxNDAgMjgyIFoiLz4KICAgICAgPHBhdGggZD0iTTE2NiAzMTggQzE2NyAzMjggMTY5IDMzMCAxNzkgMzMxIEMxNjkgMzMyIDE2NyAzMzQgMTY2IDM0NCBDMTY1IDMzNCAxNjMgMzMyIDE1MyAzMzEgQzE2MyAzMzAgMTY1IDMyOCAxNjYgMzE4IFoiIG9wYWNpdHk9IjAuOSIvPgogICAgICA8cGF0aCBkPSJNMTIyIDM4NCBDMTIzLjUgMzk4IDEyNi41IDQwMSAxNDAgNDAyLjUgQzEyNi41IDQwNCAxMjMuNSA0MDcgMTIyIDQyMSBDMTIwLjUgNDA3IDExNy41IDQwNCAxMDQgNDAyLjUgQzExNy41IDQwMSAxMjAuNSAzOTggMTIyIDM4NCBaIiBvcGFjaXR5PSIwLjg1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDAgNDEyIEMxMDEgNDI0IDEwMyA0MjYgMTE1IDQyNyBDMTAzIDQyOCAxMDEgNDMwIDEwMCA0NDIgQzk5IDQzMCA5NyA0MjggODUgNDI3IEM5NyA0MjYgOTkgNDI0IDEwMCA0MTIgWiIgb3BhY2l0eT0iMC44Ii8+CiAgICAgIDxwYXRoIGQ9Ik03NiAzODYgQzc3IDM5NiA3OSAzOTggODkgMzk5IEM3OSA0MDAgNzcgNDAyIDc2IDQxMiBDNzUgNDAyIDczIDQwMCA2MyAzOTkgQzczIDM5OCA3NSAzOTYgNzYgMzg2IFoiIG9wYWNpdHk9IjAuNzUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=";
@@ -38,6 +38,7 @@
       var bar = document.getElementById("ml-select-bar");
       var fbar = document.getElementById("ml-floating-bar");
       if (!mlSelectMode || count === 0) {
+        if (count === 0) mlSelectMode = false;
         if (bar) bar.remove();
         if (fbar) fbar.style.display = "";
         return;
@@ -496,10 +497,7 @@
         var willCollapse = tr.getAttribute("data-ml-collapsed") !== "1";
         tr.setAttribute("data-ml-collapsed", willCollapse ? "1" : "0");
         var colIcon = tr.querySelector("a.collapse");
-        if (colIcon) {
-          if (ML_UI_STYLE === "classic") colIcon.textContent = willCollapse ? "+" : "−";
-          else colIcon.textContent = willCollapse ? "▸" : "▾";
-        }
+        if (colIcon) setCollapseArrow(colIcon, willCollapse);
         var reduce = false;
         try { reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) {}
         function colStateOf(r) {
@@ -554,6 +552,16 @@
             }
           }
         }
+        if (!willCollapse) {
+          requestAnimationFrame(function () {
+            try {
+              desc.forEach(function (r) {
+                var m = r.querySelector(".ml-deck-meta");
+                if (m) fitDeckMeta(m);
+              });
+            } catch (err) {}
+          });
+        }
         if (reduce) {
           // langsung terapkan
         } else if (willCollapse) {
@@ -582,7 +590,28 @@
     true
   );
 
-  // Tekan lama baris deck = action sheet (bukan klik deck)
+  // Mode klasik: tap di mana saja pada kartu deck = buka deck
+  document.addEventListener(
+    "click",
+    function (e) {
+      try {
+        if (ML_UI_STYLE !== "classic") return;
+        if (Date.now() < suppressClickUntil) return;
+        if (mlSelectMode) return;
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest("td.opts") || t.closest("a.collapse") || t.closest("#ml-sheet-overlay")) return;
+        var row = t.closest("tr.deck");
+        if (!row) return;
+        if (t.closest("a.deck")) return;
+        stop(e);
+        try { if (window.pycmd) pycmd("open:" + row.id); } catch (err) {}
+      } catch (err) {}
+    },
+    true
+  );
+
+  // Tekan lama baris deck = masuk mode pilih banyak (multi-select)
   var lpTimer = null, lpRow = null, lpX = 0, lpY = 0, lpFired = false;
   function cancelLp() {
     if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
@@ -607,7 +636,7 @@
           lpFired = true;
           suppressClickUntil = Date.now() + 700;
           lpRow.classList.add("ml-touch");
-          openDeckSheet(lpRow);
+          enterSelectMode(lpRow);
         }, 450);
       } catch (err) {}
     },
@@ -720,13 +749,39 @@
         var a = tr.querySelector("a.collapse");
         if (!a) continue;
         var cs = tr.getAttribute("data-ml-collapsed");
-        if (cs === "1") a.textContent = "+";
-        else if (cs === "0") a.textContent = "−";
+        if (cs === "1") setCollapseArrow(a, true);
+        else if (cs === "0") setCollapseArrow(a, false);
         else {
           var t = (a.textContent || "").trim();
-          if (t === "+") a.textContent = "+";
-          else if (t === "−" || t === "-") a.textContent = "−";
+          if (t === "+") setCollapseArrow(a, true);
+          else if (t === "−" || t === "-") setCollapseArrow(a, false);
         }
+      }
+    } catch (err) {}
+  }
+
+  function setCollapseArrow(a, collapsed) {
+    try {
+      if (!a) return;
+      if (ML_UI_STYLE === "classic") {
+        a.textContent = collapsed ? "+" : "−";
+        return;
+      }
+      var path = collapsed ? "M9 4l8 8-8 8" : "M4 8l8 8 8-8";
+      a.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+    } catch (err) {}
+  }
+
+  function fitDeckMeta(meta) {
+    try {
+      if (!meta || !meta.clientWidth) return;
+      meta.style.fontSize = "";
+      var fs = 12;
+      var guard = 0;
+      while (meta.scrollWidth > meta.clientWidth + 1 && fs > 9.5 && guard < 10) {
+        fs -= 0.5;
+        meta.style.fontSize = fs + "px";
+        guard++;
       }
     } catch (err) {}
   }
@@ -763,15 +818,16 @@
         meta.innerHTML = html;
         meta.__mlHtml = html;
       }
+      fitDeckMeta(meta);
       var col = td.querySelector("a.collapse");
       if (col) {
         var cstate = tr.getAttribute("data-ml-collapsed");
-        if (cstate === "1") col.textContent = "▸";
-        else if (cstate === "0") col.textContent = "▾";
+        if (cstate === "1") setCollapseArrow(col, true);
+        else if (cstate === "0") setCollapseArrow(col, false);
         else {
           var t = (col.textContent || "").trim();
-          if (t === "+") col.textContent = "▸";
-          else if (t === "−" || t === "-" || t === "–") col.textContent = "▾";
+          if (t === "+") setCollapseArrow(col, true);
+          else if (t === "−" || t === "-" || t === "–") setCollapseArrow(col, false);
         }
       }
     } catch (err) {}
@@ -1227,10 +1283,6 @@
   function setupACToggle() {
     try {
       if (window.__ML_IS_TOPBAR !== true) return;
-      if (ML_UI_STYLE === "classic") {
-        setupClassicACToggle();
-        return;
-      }
       setupMenuBar();
       setupIOSToolbarNav();
       var header = document.querySelector(".header");
@@ -1336,6 +1388,7 @@
       openSimpleSheet("", [
         { label: "Get Decks", fn: function () { try { if (window.pycmd) pycmd("shared"); } catch (err) {} } },
         { label: "Create Deck", fn: function () { try { if (window.pycmd) pycmd("create"); } catch (err) {} } },
+        { label: "Filtered Deck", fn: function () { try { if (window.pycmd) pycmd("ml_filtered_new"); } catch (err) {} } },
         { label: "Import File", fn: function () { try { if (window.pycmd) pycmd("import"); } catch (err) {} } }
       ]);
     } catch (err) {}
@@ -1422,6 +1475,15 @@
     setTimeout(runAll, 1000);
   }
 
+
+  try {
+    window.addEventListener("resize", function () {
+      try {
+        var metas = document.querySelectorAll(".ml-deck-meta");
+        for (var i = 0; i < metas.length; i++) fitDeckMeta(metas[i]);
+      } catch (err) {}
+    });
+  } catch (err) {}
 
   try {
     var obs = new MutationObserver(function () {

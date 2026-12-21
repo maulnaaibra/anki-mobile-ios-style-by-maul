@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 86
-DISPLAY_VERSION = "1.0.22"
+ADDON_VERSION = 87
+DISPLAY_VERSION = "1.0.23"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -685,7 +685,10 @@ html, body {{ background: transparent !important; background-image: none !import
 html {{ background-color: #000 !important; }}
 html::before {{ {bottom_pos} background-size: cover !important; background-position: center center !important; }}
 #outer {{ background: transparent !important; border-top: none !important; }}
-#ansbut {{ box-shadow: 0 6px 18px rgba(0, 0, 0, .28) !important; }}
+#ansbut {{ box-shadow: 0 6px 18px rgba(10, 132, 255, .42), 0 1px 3px rgba(0, 0, 0, .28) !important; }}
+#middle button {{ box-shadow: 0 5px 16px rgba(0, 0, 0, .26) !important; }}
+#middle button[data-ease="1"] {{ box-shadow: 0 6px 18px rgba(201, 52, 43, .42), 0 1px 2px rgba(0, 0, 0, .25) !important; }}
+#middle button[data-ease="3"] {{ box-shadow: 0 6px 18px rgba(26, 158, 0, .38), 0 1px 2px rgba(0, 0, 0, .25) !important; }}
 .ml-counts {{
   display: table !important;
   margin: 0 auto 5px auto !important;
@@ -693,6 +696,7 @@ html::before {{ {bottom_pos} background-size: cover !important; background-posit
   border-radius: 999px !important;
   background: rgba(20, 20, 22, .58) !important;
   border: 0.5px solid rgba(255, 255, 255, .22) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .28) !important;
   color: #ffffff !important;
   text-shadow: none !important;
 }}
@@ -785,6 +789,14 @@ html body {
   box-sizing: border-box;
   font-family: var(--ios-font);
   background-color: var(--ios-bg);
+}
+/* Template Senren memakai `.card { display: unset }`; karena <body> juga
+   ber-class card, body jadi inline dan background-nya hanya tergambar
+   sebagai garis vertikal tipis di tengah. Paksa body tetap block. */
+html body.card {
+  display: block !important;
+  background: transparent !important;
+  background-image: none !important;
 }
 #qa {
   max-width: 780px;
@@ -884,7 +896,7 @@ html body { background-image: none !important; }
   font-size: 17px !important;
   line-height: 1.15 !important;
   white-space: normal !important;
-  box-shadow: none !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18) !important;
   -webkit-appearance: none !important;
   box-sizing: border-box !important;
 }
@@ -899,8 +911,8 @@ html body { background-image: none !important; }
 }
 #middle button[data-ease="2"], #middle button[data-ease="4"] { display: none !important; }
 #middle td.ml-hide-ease { display: none !important; }
-#middle button[data-ease="1"] { background: #c9342b !important; }
-#middle button[data-ease="3"] { background: #1a9e00 !important; }
+#middle button[data-ease="1"] { background: #c9342b !important; box-shadow: 0 5px 16px rgba(201, 52, 43, .30) !important; }
+#middle button[data-ease="3"] { background: #1a9e00 !important; box-shadow: 0 5px 16px rgba(26, 158, 0, .28) !important; }
 #middle button#defease { box-shadow: none !important; }
 #middle .nobold {
   position: static !important;
@@ -922,6 +934,7 @@ html body { background-image: none !important; }
   color: #fff !important;
   font-size: 17px !important;
   font-weight: 600 !important;
+  box-shadow: 0 5px 16px rgba(10, 132, 255, .30) !important;
 }
 #ansbut .stattxt { display: none !important; }
 .ml-counts {
@@ -1474,7 +1487,7 @@ tr.deck td.decktd {
   grid-column: 1;
   grid-row: 1;
   display: grid !important;
-  grid-template-columns: 24px minmax(0, 1fr) !important;
+  grid-template-columns: 32px minmax(0, 1fr) !important;
   column-gap: 2px !important;
   align-items: start !important;
   min-width: 0;
@@ -1532,33 +1545,37 @@ tr.deck a.collapse {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin: 2px 0 0 0 !important;
+  width: 34px;
+  height: 34px;
+  margin: -6px 0 0 -5px !important;
   padding: 0 !important;
   background: transparent !important;
   color: var(--ios-muted) !important;
   text-decoration: none !important;
   font-family: var(--ios-font) !important;
-  font-size: 15px !important;
-  font-weight: 700 !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
   line-height: 1 !important;
   vertical-align: -2px;
+  -webkit-tap-highlight-color: transparent;
 }
+tr.deck a.collapse svg { width: 26px !important; height: 26px !important; display: block !important; pointer-events: none; }
 tr.deck span.collapse, tr.deck.ml-subdeck a.collapse { display: none !important; }
 .ml-deck-meta {
   grid-column: 2;
   grid-row: 2;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
-  gap: 0 4px;
+  gap: 0 2px;
+  max-width: 100%;
+  overflow: hidden;
   margin: 4px 0 0 0 !important;
   padding: 0 !important;
   font-family: var(--ios-font) !important;
-  font-size: 13px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
-  line-height: 1.3 !important;
+  line-height: 1.25 !important;
   color: var(--ios-text) !important;
   white-space: nowrap;
 }
@@ -1566,10 +1583,11 @@ tr.deck.ml-subdeck .ml-deck-meta { grid-column: 1; margin-left: 0 !important; }
 
 .ml-deck-meta .ml-total { color: var(--ios-text) !important; font-weight: 700; }
 .ml-deck-meta .ml-sep { color: var(--ios-faint) !important; font-weight: 400; margin: 0 1px; }
+.ml-deck-meta .ml-dot { margin: 0 !important; }
 .ml-deck-meta .ml-new { color: var(--ios-blue) !important; }
 .ml-deck-meta .ml-learn { color: var(--ios-red) !important; }
 .ml-deck-meta .ml-review { color: var(--ios-green) !important; }
-.ml-deck-meta .ml-dot { color: var(--ios-faint) !important; font-weight: 700; margin: 0 1px; }
+.ml-deck-meta .ml-dot { color: var(--ios-faint) !important; font-weight: 700; margin: 0 !important; }
 html.ml-dark .ml-deck-meta .ml-new { color: #0a84ff !important; }
 html.ml-dark .ml-deck-meta .ml-learn { color: #ff453a !important; }
 html.ml-dark .ml-deck-meta .ml-review { color: #30d158 !important; }
@@ -2784,7 +2802,7 @@ def css_for_context(context):
             "DeckBrowserBottomBar": CLASSIC_DECKBOTTOM_CSS,
             "Overview": OVERVIEW_CSS,
             "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
-            "TopToolbar": CLASSIC_TOOLBAR_CSS,
+            "TopToolbar": TOOLBAR_CSS,
             "CardLayout": PREVIEW_CSS,
             "Previewer": PREVIEW_CSS,
             "MultiCardPreviewer": PREVIEW_CSS,
@@ -3668,6 +3686,401 @@ def editor_page_js():
     )
 
 
+DECK_OPTIONS_CSS = """
+html.ml-deckopt, html.ml-deckopt:root {
+  --ml-bg: #f2f2f7;
+  --ml-card: #ffffff;
+  --ml-card2: #ececf2;
+  --ml-bar: #f9f9f9;
+  --ml-text: #000000;
+  --ml-muted: rgba(60, 60, 67, .60);
+  --ml-sep: rgba(60, 60, 67, .20);
+  --ml-fill: rgba(118, 118, 128, .12);
+  --ml-blue: #007aff;
+  --ml-red: #ff3b30;
+  --ml-green: #34c759;
+  --ml-switch: #d1d1d6;
+  --canvas: var(--ml-bg) !important;
+  --canvas-elevated: var(--ml-card) !important;
+  --canvas-inset: var(--ml-card2) !important;
+  --fg: var(--ml-text) !important;
+  --fg-subtle: var(--ml-muted) !important;
+  --fg-faint: var(--ml-muted) !important;
+  --fg-link: var(--ml-blue) !important;
+  --border: var(--ml-sep) !important;
+  --border-subtle: var(--ml-sep) !important;
+  --border-focus: var(--ml-blue) !important;
+  --accent-card: var(--ml-blue) !important;
+  --button-bg: var(--ml-fill) !important;
+  --fill: var(--ml-fill) !important;
+  color-scheme: light;
+}
+html.ml-deckopt.ml-dark, html.ml-deckopt.ml-dark:root {
+  --ml-bg: #000000;
+  --ml-card: #1c1c1e;
+  --ml-card2: #2c2c2e;
+  --ml-bar: #1c1c1e;
+  --ml-text: #ffffff;
+  --ml-muted: rgba(235, 235, 245, .62);
+  --ml-sep: rgba(84, 84, 88, .55);
+  --ml-fill: rgba(118, 118, 128, .24);
+  --ml-blue: #0a84ff;
+  --ml-red: #ff453a;
+  --ml-green: #30d158;
+  --ml-switch: #3a3a3c;
+  --canvas-inset: #2c2c2e !important;
+  color-scheme: dark;
+}
+html.ml-deckopt, html.ml-deckopt body {
+  background: var(--ml-bg) !important;
+  color: var(--ml-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif !important;
+  margin: 0 !important;
+  -webkit-font-smoothing: antialiased;
+}
+html.ml-deckopt * { box-sizing: border-box; }
+html.ml-deckopt ::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+html.ml-deckopt .sticky-container {
+  background: var(--ml-bar) !important;
+  border-bottom: 0.5px solid var(--ml-sep) !important;
+  padding: 8px 10px !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .12) !important;
+}
+html.ml-deckopt .sticky-container .container {
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: 100% !important;
+}
+html.ml-deckopt .button-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+html.ml-deckopt .button-bar .select-container {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+html.ml-deckopt .select-container .inner {
+  background: var(--ml-card2) !important;
+  color: var(--ml-text) !important;
+  border: 1px solid var(--ml-sep) !important;
+  border-radius: 12px !important;
+  padding: 9px 30px 9px 12px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+html.ml-deckopt .select-container .label,
+html.ml-deckopt .select-container .suffix { color: var(--ml-text) !important; }
+html.ml-deckopt .select-container .chevron { color: var(--ml-muted) !important; }
+html.ml-deckopt .button-bar .save,
+html.ml-deckopt .button-bar .label-button,
+html.ml-deckopt .button-bar .icon-button.chevron {
+  flex: 0 0 auto !important;
+}
+html.ml-deckopt .button-bar .label-button,
+html.ml-deckopt .button-bar .save button,
+html.ml-deckopt button.btn-primary {
+  background: var(--ml-blue) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 9px 14px !important;
+  min-height: 40px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(10, 132, 255, .28) !important;
+}
+html.ml-deckopt .button-bar .icon-button.chevron {
+  background: var(--ml-blue) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  min-height: 40px !important;
+  min-width: 34px !important;
+  box-shadow: 0 4px 12px rgba(10, 132, 255, .28) !important;
+}
+html.ml-deckopt .deck-options-page {
+  background: transparent !important;
+  color: var(--ml-text) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+html.ml-deckopt .container-columns {
+  display: block !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+  padding: 12px 12px 32px 12px !important;
+}
+html.ml-deckopt .row-columns {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  width: 100% !important;
+}
+html.ml-deckopt .row-columns > .col,
+html.ml-deckopt .container-columns .col {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html.ml-deckopt .row-columns .container,
+html.ml-deckopt .container.svelte-zuiu8u {
+  background: var(--ml-card) !important;
+  color: var(--ml-text) !important;
+  border: 1px solid var(--ml-sep) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .08) !important;
+  padding: 14px !important;
+  margin: 0 0 12px 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html.ml-deckopt .container.svelte-zuiu8u h1,
+html.ml-deckopt .container h1 {
+  color: var(--ml-text) !important;
+  font-family: inherit !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  margin: 0 0 10px 0 !important;
+  padding-bottom: 9px !important;
+  border-bottom: 0.5px solid var(--ml-sep) !important;
+}
+html.ml-deckopt h2, html.ml-deckopt h3, html.ml-deckopt h4, html.ml-deckopt h5 {
+  color: var(--ml-text) !important;
+  font-family: inherit !important;
+}
+html.ml-deckopt .help-badge .badge,
+html.ml-deckopt button.badge {
+  background: transparent !important;
+  color: var(--ml-blue) !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+html.ml-deckopt .help-badge svg,
+html.ml-deckopt .badge svg { fill: currentColor !important; }
+html.ml-deckopt .item,
+html.ml-deckopt .dynamically-slottable {
+  color: var(--ml-text) !important;
+  padding: 6px 0 !important;
+}
+html.ml-deckopt .setting-title,
+html.ml-deckopt label,
+html.ml-deckopt .form-label,
+html.ml-deckopt .label {
+  color: var(--ml-text) !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+html.ml-deckopt .form-text,
+html.ml-deckopt .text-muted,
+html.ml-deckopt small,
+html.ml-deckopt .subtitle {
+  color: var(--ml-muted) !important;
+  font-family: inherit !important;
+}
+html.ml-deckopt a { color: var(--ml-blue) !important; text-decoration: none !important; }
+html.ml-deckopt input[type="text"],
+html.ml-deckopt input[type="number"],
+html.ml-deckopt input[type="search"],
+html.ml-deckopt input:not([type]),
+html.ml-deckopt textarea,
+html.ml-deckopt select {
+  background: var(--ml-card2) !important;
+  color: var(--ml-text) !important;
+  border: 1px solid var(--ml-sep) !important;
+  border-radius: 10px !important;
+  padding: 8px 10px !important;
+  min-height: 38px !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+html.ml-deckopt input:focus,
+html.ml-deckopt textarea:focus,
+html.ml-deckopt select:focus {
+  border-color: var(--ml-blue) !important;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, .18) !important;
+}
+html.ml-deckopt .spin-box {
+  background: var(--ml-card2) !important;
+  border: 1px solid var(--ml-sep) !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: stretch !important;
+  min-height: 38px !important;
+  height: 38px !important;
+}
+html.ml-deckopt .spin-box input {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  color: var(--ml-text) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  text-align: right !important;
+  padding: 4px 8px !important;
+}
+html.ml-deckopt .spin-box .spinner {
+  width: 30px !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: var(--ml-fill) !important;
+  color: var(--ml-text) !important;
+  border: none !important;
+  cursor: pointer !important;
+}
+html.ml-deckopt .form-check-input {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 46px !important;
+  height: 28px !important;
+  min-width: 46px !important;
+  border-radius: 999px !important;
+  background-color: var(--ml-switch) !important;
+  border: 1px solid transparent !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3ccircle cx='12' cy='12' r='10' fill='%23ffffff'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-size: 24px 24px !important;
+  background-position: left 2px center !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
+  transition: background-color .15s ease, background-position .15s ease !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+  cursor: pointer !important;
+}
+html.ml-deckopt .form-check-input:checked {
+  background-color: var(--ml-blue) !important;
+  border-color: var(--ml-blue) !important;
+  background-position: right 2px center !important;
+}
+html.ml-deckopt .form-check-label { color: var(--ml-text) !important; }
+html.ml-deckopt button.btn,
+html.ml-deckopt .btn {
+  border-radius: 10px !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 8px 12px !important;
+  min-height: 36px !important;
+}
+html.ml-deckopt button.btn-primary,
+html.ml-deckopt .btn-primary {
+  background: var(--ml-blue) !important;
+  color: #ffffff !important;
+}
+html.ml-deckopt button.btn-secondary,
+html.ml-deckopt .btn-secondary {
+  background: var(--ml-fill) !important;
+  color: var(--ml-text) !important;
+}
+html.ml-deckopt .revert,
+html.ml-deckopt .icon-button,
+html.ml-deckopt .chevron { color: var(--ml-muted) !important; }
+html.ml-deckopt .modal-content {
+  background: var(--ml-card) !important;
+  color: var(--ml-text) !important;
+  border: 1px solid var(--ml-sep) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45) !important;
+}
+html.ml-deckopt .modal-header,
+html.ml-deckopt .modal-footer { border-color: var(--ml-sep) !important; }
+html.ml-deckopt .modal-title { color: var(--ml-text) !important; }
+html.ml-deckopt hr { border-color: var(--ml-sep) !important; background: var(--ml-sep) !important; }
+html.ml-deckopt code { background: var(--ml-card2) !important; color: var(--ml-text) !important; border-radius: 6px !important; padding: 1px 5px !important; }
+"""
+
+DECK_OPTIONS_JS_TEMPLATE = r"""
+(function(){
+  try {
+    var MODE = __MODE__;
+    var DARK_DEFAULT = __DARK_DEFAULT__;
+    var CSS = __CSS__;
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var curMode = MODE;
+    function isDark(){
+      if (curMode === 'dark') return true;
+      if (curMode === 'light') return false;
+      return mq ? mq.matches : DARK_DEFAULT;
+    }
+    function applyTheme(){
+      try {
+        var h = document.documentElement;
+        if (!h) return;
+        h.classList.add('ml-deckopt');
+        var d = isDark();
+        h.classList.toggle('ml-dark', !!d);
+        h.classList.toggle('ml-light', !d);
+        if (!document.getElementById('ml-deckopt-style')) {
+          var st = document.createElement('style');
+          st.id = 'ml-deckopt-style';
+          st.textContent = CSS;
+          (document.head || h).appendChild(st);
+        }
+      } catch (e) {}
+    }
+    window.__mlApplyThemeMode = function(m){ curMode = m || 'system'; applyTheme(); };
+    applyTheme();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyTheme);
+    setTimeout(applyTheme, 250);
+    setTimeout(applyTheme, 900);
+    if (mq) {
+      try {
+        var onMq = function(){ if (curMode === 'system') applyTheme(); };
+        if (mq.addEventListener) mq.addEventListener('change', onMq);
+        else if (mq.addListener) mq.addListener(onMq);
+      } catch (e) {}
+    }
+  } catch (e) {}
+})();
+"""
+
+
+def deck_options_page_js():
+    mode = get_conf().get("theme_mode", "system")
+    if mode not in ("system", "light", "dark"):
+        mode = "system"
+    return (
+        DECK_OPTIONS_JS_TEMPLATE
+        .replace("__MODE__", json.dumps(mode))
+        .replace("__DARK_DEFAULT__", "true" if system_is_dark() else "false")
+        .replace("__CSS__", json.dumps(DECK_OPTIONS_CSS))
+    )
+
+
 def _webview_path_str(webview):
     try:
         u = webview.url()
@@ -3704,6 +4117,8 @@ def on_webview_did_inject_style_into_page(webview):
             webview.eval(stats_page_js())
         elif path.rstrip("/").endswith("/editor"):
             webview.eval(editor_page_js())
+        elif "/deck-options/" in path:
+            webview.eval(deck_options_page_js())
     except Exception:
         log_error("svelte page style")
 
@@ -3718,7 +4133,7 @@ def _push_theme_to_open_pages():
                 if not hasattr(w, "eval") or not hasattr(w, "url"):
                     continue
                 path = _webview_path_only(w)
-                if path.rstrip("/").endswith("/graphs") or path.rstrip("/").endswith("/editor") or "legacyPageData" in path:
+                if path.rstrip("/").endswith("/graphs") or path.rstrip("/").endswith("/editor") or "/deck-options/" in path or "legacyPageData" in path:
                     w.eval("window.__mlApplyThemeMode && window.__mlApplyThemeMode(%s);" % json.dumps(mode))
             except Exception:
                 pass
@@ -4369,6 +4784,22 @@ QDockWidget QToolButton {{ background: transparent; color: {c['blue']}; border: 
 """
 
 
+def _set_browser_menu_visible(browser, visible):
+    try:
+        browser._ml_menu_open = bool(visible)
+        mb = getattr(browser, "_ml_menu_bar", None)
+        if mb is None and hasattr(browser, "menuBar"):
+            mb = browser.menuBar()
+            browser._ml_menu_bar = mb
+        if mb is not None:
+            if visible:
+                mb.show()
+            else:
+                mb.hide()
+    except Exception:
+        pass
+
+
 def _apply_mobile_switch(browser, c):
     try:
         switch = getattr(browser, "_switch", None)
@@ -4406,6 +4837,16 @@ def _apply_mobile_switch(browser, c):
             lay.addWidget(b)
         btn_cards.setChecked(not switch.isChecked())
         btn_notes.setChecked(bool(switch.isChecked()))
+        btn_menu = QPushButton("☰", wrap)
+        btn_menu.setObjectName("mlSegBtn")
+        btn_menu.setCheckable(True)
+        btn_menu.setAutoExclusive(False)
+        btn_menu.setFixedHeight(36)
+        btn_menu.setFixedWidth(40)
+        btn_menu.setToolTip("Menu")
+        btn_menu.setAccessibleName("Menu")
+        btn_menu.setChecked(bool(getattr(browser, "_ml_menu_open", False)))
+        lay.addWidget(btn_menu)
 
         def set_mode(notes):
             try:
@@ -4423,12 +4864,14 @@ def _apply_mobile_switch(browser, c):
 
         btn_cards.clicked.connect(lambda: set_mode(False))
         btn_notes.clicked.connect(lambda: set_mode(True))
+        btn_menu.toggled.connect(lambda checked=False, b=browser: _set_browser_menu_visible(b, checked))
 
         def sync():
             try:
                 notes = bool(switch.isChecked())
                 btn_notes.setChecked(notes)
                 btn_cards.setChecked(not notes)
+                btn_menu.setChecked(bool(getattr(browser, "_ml_menu_open", False)))
             except Exception:
                 pass
         wrap._ml_sync = sync
@@ -4603,6 +5046,28 @@ def _browser_table_tap(browser, view, pos):
         log_error("browser tap")
 
 
+def _style_deck_options_dialog(w):
+    try:
+        if not is_mobile_device() or not _use_ios_ui() or w is None:
+            return
+        if w.windowTitle() != "Options":
+            w.setWindowTitle("Options")
+        try:
+            w.setMinimumSize(0, 0)
+        except Exception:
+            pass
+        c = _qt_palette(effective_dark())
+        web = getattr(w, "web", None)
+        if web is not None:
+            try:
+                from aqt.qt import QColor
+                web.page().setBackgroundColor(QColor(c["bg"]))
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def _style_browser(browser):
     try:
         if not is_mobile_device() or not _use_ios_ui():
@@ -4649,7 +5114,7 @@ def _style_browser(browser):
                 sp.setChildrenCollapsible(False)
         except Exception:
             pass
-        # menu bar
+        # menu bar: tersembunyi sampai tombol menu (☰) ditekan
         mb = browser.menuBar() if hasattr(browser, "menuBar") else None
         if mb is not None:
             _strip_menu_amp(mb)
@@ -4657,7 +5122,17 @@ def _style_browser(browser):
                 mb.setNativeMenuBar(False)
             except Exception:
                 pass
-            mb.show()
+            browser._ml_menu_bar = mb
+            if not getattr(browser, "_ml_menu_inited", False):
+                browser._ml_menu_inited = True
+                browser._ml_menu_open = False
+            try:
+                if getattr(browser, "_ml_menu_open", False):
+                    mb.show()
+                else:
+                    mb.hide()
+            except Exception:
+                pass
         _bqss = _browser_qss(c)
         if getattr(browser, "_ml_bqss", None) != _bqss:
             browser._ml_bqss = _bqss
@@ -5274,7 +5749,7 @@ def style_menubar():
         if not is_mobile_device():
             return
         bars = _menu_bars()
-        if _use_ios_ui():
+        if _style_active():
             for bar in bars:
                 _hide_native_menubar(bar)
             if bars and not getattr(mw, "_mobilelook_mb_timer", None):
@@ -5494,7 +5969,7 @@ def _open_add_sheet():
 def on_js_message(handled, message, context):
     try:
         if not _style_active():
-            return (handled, None)
+            return handled
         if isinstance(message, str) and message in ("ml_toggle_style", "ml_mode:toggle"):
             def _toggle_ui_style():
                 try:
@@ -5507,9 +5982,9 @@ def on_js_message(handled, message, context):
             QTimer.singleShot(0, _toggle_ui_style)
             return (True, None)
         if not _use_ios_ui() and not (
-            isinstance(message, str) and message.startswith("ml_ac:")
+            isinstance(message, str) and message.startswith("ml_")
         ):
-            return (handled, None)
+            return handled
         if isinstance(message, str) and message.startswith("ml_ac:"):
             val = message.split(":", 1)[1].strip() == "1"
             set_ankiconnect_enabled(val, save=True)
@@ -5668,6 +6143,29 @@ def on_js_message(handled, message, context):
                     except Exception:
                         log_error("deck option fallback " + action)
             return (True, None)
+        if isinstance(message, str) and message == "ml_filtered_new":
+            def _open_filtered_new():
+                try:
+                    from aqt.filtered_deck import FilteredDeckConfigDialog
+                    search = None
+                    try:
+                        cur = mw.col.decks.current()
+                        nm = (cur or {}).get("name")
+                        if nm:
+                            esc = str(nm).replace("\\", "\\\\").replace('"', '\\"')
+                            search = f'deck:"{esc}"'
+                    except Exception:
+                        search = None
+                    if search:
+                        dlg = FilteredDeckConfigDialog(mw, 0, search=search)
+                    else:
+                        dlg = FilteredDeckConfigDialog(mw, 0)
+                    mw._mobilelook_filtered_dlg = dlg
+                    dlg.exec()
+                except Exception:
+                    log_error("open filtered deck dialog")
+            QTimer.singleShot(0, _open_filtered_new)
+            return (True, None)
         if isinstance(message, str) and message.startswith("ml_filtered:"):
             raw_ids = message.split(":", 1)[1].strip()
             ids = []
@@ -5758,7 +6256,7 @@ def on_webview_will_set_content(web_content, context):
                     '</div>'
                     '</div>'
                 )
-                if style != "classic" and "ml-menu-bar" not in (getattr(web_content, "body", "") or ""):
+                if "ml-menu-bar" not in (getattr(web_content, "body", "") or ""):
                     web_content.body = menu_html + (getattr(web_content, "body", "") or "")
             except Exception:
                 pass
@@ -6032,45 +6530,6 @@ class SettingsDialog(QDialog):
             v1.addWidget(note)
         layout.addWidget(card1)
 
-        # Card 1b: gaya tampilan
-        card_style, vs = make_card()
-        sec_style = QLabel("GAYA TAMPILAN")
-        sec_style.setObjectName("mlSetSection")
-        vs.addWidget(sec_style)
-        seg_row = QHBoxLayout()
-        seg_row.setSpacing(8)
-        self.style_ios_btn = QPushButton("iOS Style")
-        self.style_ios_btn.setObjectName("mlSetSeg")
-        self.style_ios_btn.setCheckable(True)
-        self.style_classic_btn = QPushButton("Klasik Anki")
-        self.style_classic_btn.setObjectName("mlSetSeg")
-        self.style_classic_btn.setCheckable(True)
-        cur_style = _ui_style(self.conf)
-        self.style_ios_btn.setChecked(cur_style == "ios")
-        self.style_classic_btn.setChecked(cur_style == "classic")
-
-        def _pick_style(which):
-            try:
-                self.style_ios_btn.setChecked(which == "ios")
-                self.style_classic_btn.setChecked(which == "classic")
-            except Exception:
-                pass
-
-        self.style_ios_btn.clicked.connect(lambda: _pick_style("ios"))
-        self.style_classic_btn.clicked.connect(lambda: _pick_style("classic"))
-        seg_row.addWidget(self.style_ios_btn, 1)
-        seg_row.addWidget(self.style_classic_btn, 1)
-        vs.addLayout(seg_row)
-        style_hint = QLabel(
-            "iOS Style: kartu mobile, topbar custom, wallpaper & efek. "
-            "Klasik Anki: tampilan klasik ala awal (menu & bar bawaan Anki, "
-            "daftar deck berkartu, wallpaper tetap jalan). Bisa diganti kapan saja."
-        )
-        style_hint.setWordWrap(True)
-        style_hint.setObjectName("mlSetHint")
-        vs.addWidget(style_hint)
-        layout.addWidget(card_style)
-
         # Card 2: wallpaper
         card2, v2 = make_card()
         sec = QLabel("WALLPAPER")
@@ -6241,9 +6700,6 @@ class SettingsDialog(QDialog):
         try:
             self.conf["enabled"] = bool(self.enabled_cb.isChecked())
             self.conf["mobile_only"] = bool(self.mobile_only_cb.isChecked())
-            self.conf["ui_style"] = (
-                "classic" if self.style_classic_btn.isChecked() else "ios"
-            )
             self.conf["dim"] = int(self.dim_slider.value())
             self.conf["blur"] = int(self.blur_slider.value())
             self.conf["opacity"] = int(self.opacity_slider.value())
@@ -7481,7 +7937,6 @@ def _apply_ui_style():
                 pass
         else:
             _restore_native_toolbar()
-            _restore_native_menubar()
         try:
             mw.moveToState("deckBrowser")
         except Exception:
@@ -8078,7 +8533,7 @@ QDockWidget::title {{ background: {c['bar']}; padding: 6px; }}
 """
 
 
-_GENERIC_SKIP_CLASSES = ("Browser", "NewDeckStats", "StudyDeck", "SettingsDialog", "Preferences", "AddonsDialog", "Leaderboard")
+_GENERIC_SKIP_CLASSES = ("Browser", "NewDeckStats", "StudyDeck", "SettingsDialog", "Preferences", "AddonsDialog", "Leaderboard", "DeckOptionsDialog")
 
 
 def _style_generic_window(w):
@@ -8418,6 +8873,9 @@ def on_main_window_ready():
                                 QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
                             elif cls == "SettingsDialog":
                                 QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
+                            elif cls == "DeckOptionsDialog":
+                                _style_deck_options_dialog(obj)
+                                QTimer.singleShot(0, lambda w=obj: _style_deck_options_dialog(w))
                             else:
                                 _style_generic_window(obj)
                                 if isinstance(obj, QDialog):
