@@ -55,12 +55,12 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "webBindPort": 8765, "theme_mode": "system"}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 83
-DISPLAY_VERSION = "1.0.20"
+ADDON_VERSION = 84
+DISPLAY_VERSION = "1.0.21"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -141,6 +141,29 @@ def get_conf():
 
 def save_conf(conf):
     mw.addonManager.writeConfig(__name__, conf)
+
+
+def _ui_style(conf=None):
+    try:
+        if conf is None:
+            conf = get_conf()
+        v = str(conf.get("ui_style", "ios") or "ios").strip().lower()
+        if v in ("classic", "native", "default", "anki"):
+            return "classic"
+        return "ios"
+    except Exception:
+        return "ios"
+
+
+def _use_ios_ui(conf=None):
+    try:
+        if conf is None:
+            conf = get_conf()
+        if not conf.get("enabled", True):
+            return False
+        return _ui_style(conf) == "ios"
+    except Exception:
+        return False
 
 
 def _ensure_wallpaper_blur(name, blur):
@@ -2319,7 +2342,7 @@ html, body {
 def css_for_context(context):
     name = type(context).__name__
     conf = get_conf()
-    if not conf.get("enabled", True):
+    if not _use_ios_ui(conf):
         return ""
     if conf.get("mobile_only", True) and not is_mobile_device():
         return ""
@@ -3231,7 +3254,7 @@ def on_webview_did_inject_style_into_page(webview):
         if not is_mobile_device():
             return
         conf = get_conf()
-        if not conf.get("enabled", True):
+        if not _use_ios_ui(conf):
             return
         path = _webview_path_only(webview)
         if not path:
@@ -3245,6 +3268,8 @@ def on_webview_did_inject_style_into_page(webview):
 
 
 def _push_theme_to_open_pages():
+    if not _use_ios_ui():
+        return
     mode = get_conf().get("theme_mode", "system")
     try:
         for w in QApplication.allWidgets():
@@ -3310,12 +3335,9 @@ QPushButton#mlStatsSave:pressed {{ opacity: .7; }}
 
 def _style_stats_dialog(dlg):
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         dlg._ml_window_kind = "stats"
-        conf = get_conf()
-        if not conf.get("enabled", True):
-            return
         dark = effective_dark()
         c = _qt_palette(dark)
         try:
@@ -3439,7 +3461,7 @@ def _style_stats_dialog(dlg):
 
 def on_stats_dialog_will_show(dialog):
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         if not getattr(dialog, "_ml_stats_hooked", False):
             dialog._ml_stats_hooked = True
@@ -4142,12 +4164,9 @@ def _browser_table_tap(browser, view, pos):
 
 def _style_browser(browser):
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         browser._ml_window_kind = "browser"
-        conf = get_conf()
-        if not conf.get("enabled", True):
-            return
         dark = effective_dark()
         browser._ml_dark = dark
         try:
@@ -4360,7 +4379,7 @@ def _size_browser_splitter(splitter):
 
 def on_browser_will_show(browser):
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         if os.environ.get("MOBILELOOK_FORCE_MOBILE") == "1":
             try:
@@ -4377,7 +4396,7 @@ def on_browser_will_show(browser):
 
 def on_browser_did_change_row(browser):
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         _style_browser(browser)
     except Exception:
@@ -4386,7 +4405,7 @@ def on_browser_did_change_row(browser):
 
 def _restyle_all_mobile_windows():
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         try:
             if getattr(mw, "_ml_global_qss_dark", None) != effective_dark():
@@ -4758,7 +4777,7 @@ def _layout_vars_js():
 
 def _publish_safe_vars(force=False):
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         ins = _safe_insets()
         metrics = _layout_metrics()
@@ -4778,37 +4797,69 @@ def _publish_safe_vars(force=False):
         pass
 
 
+def _menu_bars():
+    bars = []
+    try:
+        mb = getattr(mw, "menuBar", lambda: None)()
+        if mb is not None:
+            bars.append(mb)
+    except Exception:
+        pass
+    try:
+        fmb = getattr(getattr(mw, "form", None), "menubar", None)
+        if fmb is not None and fmb not in bars:
+            bars.append(fmb)
+    except Exception:
+        pass
+    return bars
+
+
+def _restore_native_menubar():
+    try:
+        for bar in _menu_bars():
+            try:
+                bar.setMaximumHeight(16777215)
+                bar.setMinimumHeight(0)
+                bar.setVisible(True)
+                bar.show()
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def style_menubar():
     try:
         if not is_mobile_device():
             return
-        bars = []
-        mb = getattr(mw, "menuBar", lambda: None)()
-        if mb is not None:
-            bars.append(mb)
-        try:
-            fmb = getattr(getattr(mw, "form", None), "menubar", None)
-            if fmb is not None and fmb not in bars:
-                bars.append(fmb)
-        except Exception:
-            pass
-        for bar in bars:
-            _hide_native_menubar(bar)
-        if bars and not getattr(mw, "_mobilelook_mb_timer", None):
-            def _tick():
-                for bar in bars:
-                    try:
-                        if bar.isVisible() or bar.maximumHeight() != 0:
-                            _hide_native_menubar(bar)
-                    except Exception:
-                        pass
-            t = QTimer(mw)
-            t.setInterval(400)
-            t.timeout.connect(_tick)
-            t.start()
-            mw._mobilelook_mb_timer = t
-        QTimer.singleShot(300, lambda: [_hide_native_menubar(b) for b in bars])
-        QTimer.singleShot(1000, lambda: [_hide_native_menubar(b) for b in bars])
+        bars = _menu_bars()
+        if _use_ios_ui():
+            for bar in bars:
+                _hide_native_menubar(bar)
+            if bars and not getattr(mw, "_mobilelook_mb_timer", None):
+                def _tick():
+                    for bar in bars:
+                        try:
+                            if bar.isVisible() or bar.maximumHeight() != 0:
+                                _hide_native_menubar(bar)
+                        except Exception:
+                            pass
+                t = QTimer(mw)
+                t.setInterval(400)
+                t.timeout.connect(_tick)
+                t.start()
+                mw._mobilelook_mb_timer = t
+            QTimer.singleShot(300, lambda: [_hide_native_menubar(b) for b in bars])
+            QTimer.singleShot(1000, lambda: [_hide_native_menubar(b) for b in bars])
+        else:
+            try:
+                t = getattr(mw, "_mobilelook_mb_timer", None)
+                if t is not None:
+                    t.stop()
+                    mw._mobilelook_mb_timer = None
+            except Exception:
+                pass
+            _restore_native_menubar()
     except Exception:
         pass
 
@@ -5001,6 +5052,8 @@ def _open_add_sheet():
 
 def on_js_message(handled, message, context):
     try:
+        if not _use_ios_ui():
+            return (handled, None)
         if isinstance(message, str) and message.startswith("ml_ac:"):
             val = message.split(":", 1)[1].strip() == "1"
             set_ankiconnect_enabled(val, save=True)
@@ -5206,6 +5259,8 @@ def on_js_message(handled, message, context):
 
 def on_webview_will_set_content(web_content, context):
     try:
+        if not _use_ios_ui():
+            return
         name = type(context).__name__
         if name == "TopToolbar":
             try:
@@ -5468,6 +5523,11 @@ QPushButton {{
 QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
 QPushButton#mlSetSave {{ background: {c['blue']}; color: #ffffff; }}
 QPushButton#mlSetDanger {{ color: {c['red']}; }}
+QPushButton#mlSetSeg {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px;
+  padding: 9px 10px; min-height: 36px; font-size: 14px; font-weight: 600;
+}}
+QPushButton#mlSetSeg:checked {{ background: {c['blue']}; color: #ffffff; }}
 QSlider::groove:horizontal {{ height: 4px; background: {c['sep']}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {c['blue']}; border-radius: 2px; }}
 QSlider::handle:horizontal {{
@@ -5480,7 +5540,7 @@ QScrollArea {{ border: none; background: transparent; }}
 class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(f"Mobile Look v{DISPLAY_VERSION} - Wallpaper")
+        self.setWindowTitle(f"Mobile Look v{DISPLAY_VERSION} - Pengaturan")
         self.setMinimumWidth(320)
         self.conf = get_conf()
         c = _qt_palette(effective_dark())
@@ -5512,6 +5572,45 @@ class SettingsDialog(QDialog):
             note.setObjectName("mlSetHint")
             v1.addWidget(note)
         layout.addWidget(card1)
+
+        # Card 1b: gaya tampilan
+        card_style, vs = make_card()
+        sec_style = QLabel("GAYA TAMPILAN")
+        sec_style.setObjectName("mlSetSection")
+        vs.addWidget(sec_style)
+        seg_row = QHBoxLayout()
+        seg_row.setSpacing(8)
+        self.style_ios_btn = QPushButton("iOS Style")
+        self.style_ios_btn.setObjectName("mlSetSeg")
+        self.style_ios_btn.setCheckable(True)
+        self.style_classic_btn = QPushButton("Klasik Anki")
+        self.style_classic_btn.setObjectName("mlSetSeg")
+        self.style_classic_btn.setCheckable(True)
+        cur_style = _ui_style(self.conf)
+        self.style_ios_btn.setChecked(cur_style == "ios")
+        self.style_classic_btn.setChecked(cur_style == "classic")
+
+        def _pick_style(which):
+            try:
+                self.style_ios_btn.setChecked(which == "ios")
+                self.style_classic_btn.setChecked(which == "classic")
+            except Exception:
+                pass
+
+        self.style_ios_btn.clicked.connect(lambda: _pick_style("ios"))
+        self.style_classic_btn.clicked.connect(lambda: _pick_style("classic"))
+        seg_row.addWidget(self.style_ios_btn, 1)
+        seg_row.addWidget(self.style_classic_btn, 1)
+        vs.addLayout(seg_row)
+        style_hint = QLabel(
+            "iOS Style: kartu mobile, topbar custom, wallpaper & efek. "
+            "Klasik Anki: tampilan bawaan Anki (menu & daftar deck standar). "
+            "Bisa diganti kapan saja."
+        )
+        style_hint.setWordWrap(True)
+        style_hint.setObjectName("mlSetHint")
+        vs.addWidget(style_hint)
+        layout.addWidget(card_style)
 
         # Card 2: wallpaper
         card2, v2 = make_card()
@@ -5683,6 +5782,9 @@ class SettingsDialog(QDialog):
         try:
             self.conf["enabled"] = bool(self.enabled_cb.isChecked())
             self.conf["mobile_only"] = bool(self.mobile_only_cb.isChecked())
+            self.conf["ui_style"] = (
+                "classic" if self.style_classic_btn.isChecked() else "ios"
+            )
             self.conf["dim"] = int(self.dim_slider.value())
             self.conf["blur"] = int(self.blur_slider.value())
             self.conf["opacity"] = int(self.opacity_slider.value())
@@ -5694,9 +5796,24 @@ class SettingsDialog(QDialog):
 
 def open_settings():
     try:
+        c0 = get_conf()
+        before = (
+            bool(c0.get("enabled", True)),
+            _ui_style(c0),
+            bool(c0.get("mobile_only", True)),
+        )
         dlg = SettingsDialog(mw)
         dlg.exec()
-        refresh_ui()
+        c1 = get_conf()
+        after = (
+            bool(c1.get("enabled", True)),
+            _ui_style(c1),
+            bool(c1.get("mobile_only", True)),
+        )
+        if before != after:
+            _apply_ui_style()
+        else:
+            refresh_ui()
     except Exception as e:
         show_error(mw, "membuka pengaturan", e)
 
@@ -5726,6 +5843,8 @@ def _fix_card_layout_splitter(clayout):
 
 
 def on_card_layout_will_show(clayout):
+    if not _use_ios_ui():
+        return
     _fix_card_layout_splitter(clayout)
     try:
         QTimer.singleShot(150, lambda: _fix_card_layout_splitter(clayout))
@@ -6018,9 +6137,7 @@ QToolTip {{ background: {c['card']}; color: {c['text']}; border: 1px solid {c['s
 
 def _style_leaderboard_window(w):
     try:
-        if not is_mobile_device():
-            return
-        if not get_conf().get("enabled", True):
+        if not is_mobile_device() or not _use_ios_ui():
             return
         if w is mw:
             return
@@ -6089,9 +6206,7 @@ def _clamp_scroll_range(sb):
 
 def _style_memory_forest_window(w):
     try:
-        if not is_mobile_device():
-            return
-        if not get_conf().get("enabled", True):
+        if not is_mobile_device() or not _use_ios_ui():
             return
         if w is mw:
             return
@@ -6608,9 +6723,7 @@ def _style_memory_forest_window(w):
 
 def _style_studydeck_window(w):
     try:
-        if not is_mobile_device():
-            return
-        if not get_conf().get("enabled", True):
+        if not is_mobile_device() or not _use_ios_ui():
             return
         if w is mw:
             return
@@ -6769,7 +6882,7 @@ QScrollBar:horizontal {{ height: 0; }}
 
 def _style_external_mobile_windows():
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         for w in QApplication.topLevelWidgets():
             try:
@@ -6786,6 +6899,143 @@ def _style_external_mobile_windows():
         pass
 
 
+def _restore_native_toolbar():
+    try:
+        tb = getattr(mw, "toolbarWeb", None)
+        if tb is None:
+            return
+        try:
+            tb.hidden = False
+        except Exception:
+            pass
+        try:
+            tb.setMinimumHeight(0)
+            tb.setMaximumHeight(16777215)
+            tb.setVisible(True)
+            tb.show()
+        except Exception:
+            pass
+        try:
+            tb.adjustHeightToFit()
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
+def _clear_transition_overlay():
+    try:
+        anim = getattr(mw, "_ml_trans_anim", None)
+        if anim is not None:
+            try:
+                anim.stop()
+            except Exception:
+                pass
+        ov = getattr(mw, "_ml_trans_ov", None)
+        if ov is not None:
+            try:
+                ov.hide()
+            except Exception:
+                pass
+        mw._ml_trans_active = False
+        mw._ml_trans_out = False
+        mw._ml_trans_anim = None
+    except Exception:
+        pass
+
+
+def _clear_ios_qt_styles():
+    try:
+        app = QApplication.instance()
+        if app is not None and app.styleSheet():
+            app.setStyleSheet("")
+    except Exception:
+        pass
+    try:
+        for w in QApplication.topLevelWidgets():
+            try:
+                if w is mw:
+                    continue
+                is_ml = (
+                    getattr(w, "_ml_generic_qss", None) is not None
+                    or getattr(w, "_ml_window_kind", None) is not None
+                )
+                if is_ml:
+                    try:
+                        w.setStyleSheet("")
+                    except Exception:
+                        pass
+                    for attr in (
+                        "_ml_generic_qss",
+                        "_ml_bqss",
+                        "_ml_pref_qss",
+                        "_ml_addons_qss",
+                        "_ml_lb_sig",
+                        "_ml_mf_sig",
+                        "_ml_stats_qss",
+                        "_ml_window_kind",
+                    ):
+                        try:
+                            setattr(w, attr, None)
+                        except Exception:
+                            pass
+                    try:
+                        w.setWindowOpacity(1.0)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _apply_ui_style():
+    try:
+        _clear_transition_overlay()
+        try:
+            mw._ml_global_qss_dark = None
+            mw._mobilelook_safe_key = None
+        except Exception:
+            pass
+        ios = _use_ios_ui()
+        style_menubar()
+        if ios:
+            try:
+                _apply_global_qt_theme(force=True)
+            except Exception:
+                pass
+        else:
+            _clear_ios_qt_styles()
+        try:
+            if getattr(mw, "toolbar", None) is not None:
+                mw.toolbar.draw()
+        except Exception:
+            pass
+        if ios:
+            try:
+                _update_topbar_for_state()
+            except Exception:
+                pass
+            try:
+                _hide_all_splitters()
+            except Exception:
+                pass
+        else:
+            _restore_native_toolbar()
+            _restore_native_menubar()
+        try:
+            mw.moveToState("deckBrowser")
+        except Exception:
+            pass
+        if ios:
+            try:
+                _publish_safe_vars(True)
+            except Exception:
+                pass
+    except Exception:
+        log_error("apply ui style")
+
+
 def _update_topbar_for_state():
     try:
         if not is_mobile_device():
@@ -6794,10 +7044,11 @@ def _update_topbar_for_state():
         if tb is None:
             return
         conf = get_conf()
+        if not _use_ios_ui(conf):
+            _restore_native_toolbar()
+            return
         state = getattr(mw, "state", "")
-        show = True
-        if conf.get("enabled", True):
-            show = (state == "deckBrowser")
+        show = (state == "deckBrowser")
         if show:
             try:
                 if not tb.isVisible() or getattr(tb, "hidden", False):
@@ -6933,7 +7184,7 @@ def _start_page_transition():
         if not is_mobile_device():
             return
         conf = get_conf()
-        if not conf.get("enabled", True):
+        if not _use_ios_ui(conf):
             return
         ov = _ml_transition_overlay()
         if ov is None:
@@ -7025,6 +7276,8 @@ def _finish_page_transition():
 
 def _on_main_web_loaded(ok=True):
     try:
+        if not _use_ios_ui():
+            return
         if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
             QTimer.singleShot(15, _finish_page_transition)
     except Exception:
@@ -7033,7 +7286,7 @@ def _on_main_web_loaded(ok=True):
 
 def on_state_did_change(new_state, old_state):
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         if new_state in ("overview", "deckBrowser", "review") and old_state in ("overview", "deckBrowser", "review") and new_state != old_state:
             _start_page_transition()
@@ -7048,6 +7301,8 @@ def on_state_did_change(new_state, old_state):
 
 def _mobile_ui_tick():
     try:
+        if not _use_ios_ui():
+            return
         ov = getattr(mw, "_ml_trans_ov", None)
         if ov is not None and ov.isVisible():
             ov.setGeometry(mw.rect())
@@ -7066,7 +7321,7 @@ def _mobile_ui_tick():
 
 def _hide_splitters_in(root):
     try:
-        if not is_mobile_device() or root is None:
+        if not is_mobile_device() or not _use_ios_ui() or root is None:
             return
         splitters = [root] if isinstance(root, QSplitter) else []
         try:
@@ -7094,7 +7349,7 @@ def _hide_splitters_in(root):
 
 def _hide_all_splitters():
     try:
-        if not is_mobile_device():
+        if not is_mobile_device() or not _use_ios_ui():
             return
         _hide_splitters_in(getattr(mw, "centralWidget", lambda: None)())
     except Exception:
@@ -7366,7 +7621,7 @@ _GENERIC_SKIP_CLASSES = ("Browser", "NewDeckStats", "StudyDeck", "SettingsDialog
 
 def _style_generic_window(w):
     try:
-        if w is None or w is mw or not is_mobile_device():
+        if w is None or w is mw or not is_mobile_device() or not _use_ios_ui():
             return
         if type(w).__name__ == "QMenu":
             _style_popup_menu(w)
@@ -7387,7 +7642,7 @@ def _style_generic_window(w):
 
 def _apply_global_qt_theme(force=False):
     try:
-        if not is_mobile_device() or not get_conf().get("enabled", True):
+        if not is_mobile_device() or not _use_ios_ui():
             return
         dark = effective_dark()
         if not force and getattr(mw, "_ml_global_qss_dark", None) == dark:
@@ -7430,7 +7685,7 @@ QMenu::icon {{ padding-left: 8px; }}
 
 def _style_popup_menu(menu):
     try:
-        if menu is None:
+        if menu is None or not _use_ios_ui():
             return
         c = _qt_palette(effective_dark())
         qss = _menu_qss(c)
@@ -7497,7 +7752,7 @@ QDialogButtonBox QPushButton {{ min-width: 74px; }}
 
 def _style_preferences_window(w):
     try:
-        if not is_mobile_device() or not get_conf().get("enabled", True):
+        if not is_mobile_device() or not _use_ios_ui():
             return
         if w is mw:
             return
@@ -7541,7 +7796,7 @@ QScrollBar:horizontal {{ height: 0px; background: transparent; }}
 
 def _style_addons_window(w):
     try:
-        if not is_mobile_device() or not get_conf().get("enabled", True):
+        if not is_mobile_device() or not _use_ios_ui():
             return
         if w is mw:
             return
@@ -7586,7 +7841,7 @@ def _style_addons_window(w):
 
 def _ml_deck_render_content(deck_browser, content):
     try:
-        if not is_mobile_device() or not get_conf().get("enabled", True):
+        if not is_mobile_device() or not _use_ios_ui():
             return
         rd = getattr(deck_browser, "_render_data", None)
         if rd is None:
@@ -7674,7 +7929,11 @@ def on_main_window_ready():
             class _MLEarlyFilter(QObject):
                 def eventFilter(self, obj, ev):
                     try:
-                        if ev.type() == QEvent.Type.Show and isinstance(obj, QWidget) and obj.isWindow():
+                        if ev.type() != QEvent.Type.Show or not isinstance(obj, QWidget) or not obj.isWindow():
+                            return False
+                        if not _use_ios_ui():
+                            return False
+                        if True:
                             _hide_splitters_in(obj)
                             cls = type(obj).__name__
                             if cls == "StudyDeck":

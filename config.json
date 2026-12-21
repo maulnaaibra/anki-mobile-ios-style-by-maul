@@ -40,5 +40,6 @@
   ],
   "ignoreOriginList": [],
   "wallpaper_enabled": true,
-  "theme_mode": "system"
+  "theme_mode": "system",
+  "ui_style": "ios"
 }
