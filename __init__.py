@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 56
+ADDON_VERSION = 57
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -435,6 +435,131 @@ html::after {{
 }}
 """
 
+def _reviewer_wallpaper_css(conf, bottom=False):
+    try:
+        blur = max(0, min(30, int(conf.get("blur", 0))))
+    except Exception:
+        blur = 0
+    if blur > 0:
+        pad = 30
+        main_pos = (
+            f"top:-{pad}px !important; left:-{pad}px !important; right:auto !important; bottom:auto !important; "
+            f"width:calc(100vw + {pad * 2}px) !important; height:calc(var(--ml-full-h, 100vh) + {pad * 2}px) !important;"
+        )
+        bottom_pos = (
+            f"top:calc(-{pad}px - var(--ml-main-h, 100vh)) !important; left:-{pad}px !important; right:auto !important; bottom:auto !important; "
+            f"width:calc(100vw + {pad * 2}px) !important; height:calc(var(--ml-full-h, 100vh) + {pad * 2}px) !important;"
+        )
+    else:
+        main_pos = (
+            "top:0 !important; left:0 !important; right:auto !important; bottom:auto !important; "
+            "width:100vw !important; height:var(--ml-full-h, 100vh) !important;"
+        )
+        bottom_pos = (
+            "top:calc(0px - var(--ml-main-h, 100vh)) !important; left:0 !important; right:auto !important; bottom:auto !important; "
+            "width:100vw !important; height:var(--ml-full-h, 100vh) !important;"
+        )
+    if bottom:
+        return f"""
+html, body {{ background: transparent !important; background-image: none !important; }}
+html {{ background-color: #000 !important; }}
+html::before {{ {bottom_pos} background-size: cover !important; background-position: center center !important; }}
+#outer {{ background: transparent !important; border-top: none !important; }}
+#ansbut {{ box-shadow: 0 6px 18px rgba(0, 0, 0, .28) !important; }}
+.ml-counts {{
+  display: table !important;
+  margin: 0 auto 5px auto !important;
+  padding: 3px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(20, 20, 22, .58) !important;
+  border: 0.5px solid rgba(255, 255, 255, .22) !important;
+  color: #ffffff !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4) !important;
+  backdrop-filter: blur(12px) saturate(1.4) !important;
+}}
+.ml-counts .stattxt {{ color: rgba(255, 255, 255, .82) !important; text-shadow: none !important; }}
+.ml-counts .new-count {{ color: #5ab0ff !important; }}
+.ml-counts .learn-count {{ color: #ff6961 !important; }}
+.ml-counts .review-count {{ color: #4cd964 !important; }}
+html:not(.ml-dark) .ml-counts {{
+  background: rgba(255, 255, 255, .86) !important;
+  border-color: rgba(0, 0, 0, .08) !important;
+}}
+html:not(.ml-dark) .ml-counts .stattxt {{ color: rgba(60, 60, 67, .72) !important; }}
+html:not(.ml-dark) .ml-counts .new-count {{ color: #007aff !important; }}
+html:not(.ml-dark) .ml-counts .learn-count {{ color: #ff3b30 !important; }}
+html:not(.ml-dark) .ml-counts .review-count {{ color: #34c759 !important; }}
+td.stat button {{ text-shadow: 0 1px 4px rgba(0, 0, 0, .85) !important; }}
+"""
+    return f"""
+html {{ background-color: #000 !important; }}
+html body {{ background-color: transparent !important; background-image: none !important; }}
+html::before {{ {main_pos} background-size: cover !important; background-position: center center !important; }}
+"""
+
+
+def _overview_wallpaper_readability_css():
+    return """
+html body > center > h3 {
+  display: block !important;
+  width: 100% !important;
+  background: rgba(255, 255, 255, .84) !important;
+  color: #000000 !important;
+  padding: 10px 14px !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(0, 0, 0, .08) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .14) !important;
+  text-shadow: none !important;
+  margin: 0 !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-sizing: border-box !important;
+}
+html.ml-dark body > center > h3 {
+  background: rgba(28, 28, 30, .78) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+}
+html body > center > .description,
+html body > center > .descfont.description {
+  display: block !important;
+  width: 100% !important;
+  background: rgba(255, 255, 255, .86) !important;
+  color: #1c1c1e !important;
+  padding: 12px 14px !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(0, 0, 0, .08) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .14) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  margin: 0 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-wrap: anywhere;
+}
+html.ml-dark body > center > .description,
+html.ml-dark body > center > .descfont.description {
+  background: rgba(28, 28, 30, .78) !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+}
+html body > center > .description *,
+html body > center > .descfont.description * {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+html body > center > .description a,
+html body > center > .descfont.description a {
+  color: var(--ios-blue) !important;
+}
+"""
+
+
 # ---------- Reviewer (study card area) ----------
 REVIEWER_CSS = """
 html { background: var(--ios-bg) !important; }
@@ -480,8 +605,8 @@ html body { background-image: none !important; }
 #outer {
   border-top: 0.5px solid var(--ios-sep) !important;
   display: block !important;
-  height: calc(144px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
-  padding: 6px calc(12px + var(--kioku-safe-right, 0px)) calc(28px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) calc(12px + var(--kioku-safe-left, 0px)) !important;
+  height: calc(92px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
+  padding: 6px calc(12px + var(--kioku-safe-right, 0px)) calc(12px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) calc(12px + var(--kioku-safe-left, 0px)) !important;
   box-sizing: border-box !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -1909,18 +2034,16 @@ def css_for_context(context):
         extra += MF_COMPAT_CSS + LB_COMPAT_CSS
 
     layers = ""
-    if wu and name in ("Reviewer", "DeckBrowser", "Overview"):
+    if wu and name in ("Reviewer", "ReviewerBottomBar", "DeckBrowser", "Overview"):
         layers = wallpaper_layer_css(conf, wu)
 
-    # Untuk reviewer: kalau wallpaper dipasang, body dibuat transparan supaya foto di belakang terlihat.
+    # Untuk reviewer + bottom bar: wallpaper digambar penuh satu layar lalu disambung antar webview.
     if name == "Reviewer" and wu:
-        extra += """
-html { background-color: #000 !important; }
-html body {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-"""
+        extra += _reviewer_wallpaper_css(conf, bottom=False)
+    if name == "ReviewerBottomBar" and wu:
+        extra += _reviewer_wallpaper_css(conf, bottom=True)
+    if name == "Overview" and wu:
+        extra += _overview_wallpaper_readability_css()
     return base + layers + extra
 
 
@@ -3637,16 +3760,50 @@ def _safe_vars_js(st=None, sr=None, sb=None, sl=None):
     )
 
 
-def _publish_safe_vars():
+def _layout_metrics():
+    try:
+        wv = getattr(mw, "web", None)
+        bv = getattr(mw, "bottomWeb", None)
+        wh = max(0, int(wv.height())) if wv is not None else 0
+        bh = 0
+        if bv is not None and bv.isVisible() and not getattr(bv, "hidden", False):
+            try:
+                bh = max(0, int(bv.height()))
+            except Exception:
+                bh = 0
+        if bh <= 1:
+            bh = 0
+        return (wh, bh, max(1, wh + bh))
+    except Exception:
+        return (0, 0, 1)
+
+
+def _layout_vars_js():
+    try:
+        wh, bh, full = _layout_metrics()
+        return (
+            "(function(){try{var s=document.documentElement.style;"
+            f"s.setProperty('--ml-full-h','{int(full)}px');"
+            f"s.setProperty('--ml-main-h','{int(wh)}px');"
+            f"s.setProperty('--ml-bar-h','{int(bh)}px');"
+            "}catch(e){}})();"
+        )
+    except Exception:
+        return ""
+
+
+def _publish_safe_vars(force=False):
     try:
         if not is_mobile_device():
             return
         ins = _safe_insets()
-        if getattr(mw, "_mobilelook_safe_insets", None) == ins:
+        metrics = _layout_metrics()
+        key = (ins, metrics)
+        if not force and getattr(mw, "_mobilelook_safe_key", None) == key:
             return
-        mw._mobilelook_safe_insets = ins
-        js = _safe_vars_js(*ins)
-        for attr in ("web", "toolbarWeb"):
+        mw._mobilelook_safe_key = key
+        js = _safe_vars_js(*ins) + _layout_vars_js()
+        for attr in ("web", "bottomWeb", "toolbarWeb"):
             ww = getattr(mw, attr, None)
             if ww is not None:
                 try:
@@ -4002,7 +4159,7 @@ def on_webview_will_set_content(web_content, context):
             "<script>(function(){try{"
             "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
             "window.__ML_PY_VERSION=" + json.dumps(str(ADDON_VERSION)) + ";"
-            + _safe_vars_js() +
+            + _safe_vars_js() + _layout_vars_js() +
             "var PAGE_CLS=" + json.dumps(page_cls) + ";"
             "var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');"
             "window.__mlApplyTheme=function(){var m=window.__ML_THEME_MODE||'system';"
@@ -4031,6 +4188,12 @@ def on_webview_will_set_content(web_content, context):
                 web_content.js.append(f"/_addons/{PKG}/web/mobile.js?v={ADDON_VERSION}")
         except Exception:
             pass
+        if name in ("Reviewer", "ReviewerBottomBar"):
+            for _d in (60, 200, 500, 900):
+                try:
+                    QTimer.singleShot(_d, lambda: _publish_safe_vars(True))
+                except Exception:
+                    pass
     except Exception as e:
         print("MobileLook error:", e)
 
@@ -5204,6 +5367,131 @@ def _style_memory_forest_window(w):
         log_error("memory forest window style")
 
 
+def _style_studydeck_window(w):
+    try:
+        if not is_mobile_device():
+            return
+        if not get_conf().get("enabled", True):
+            return
+        if w is mw:
+            return
+        cls = type(w).__name__
+        form = getattr(w, "form", None)
+        if cls != "StudyDeck" and not (form is not None and hasattr(form, "list") and hasattr(form, "filter")):
+            return
+        from aqt.qt import QListWidget, QListView, QLineEdit, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, QSize
+        dark = effective_dark()
+        c = _qt_palette(dark)
+        try:
+            w.setMinimumWidth(0)
+            w.setMinimumHeight(0)
+            w.setMaximumWidth(16777215)
+        except Exception:
+            pass
+        # target width (sama seperti dialog Memory Forest)
+        try:
+            scr = QApplication.primaryScreen()
+            avail_w = int(scr.availableGeometry().width()) if scr is not None else 430
+            avail_h = int(scr.availableGeometry().height()) if scr is not None else 800
+            try:
+                parent_w = int(mw.width()) if mw is not None else 0
+            except Exception:
+                parent_w = 0
+            if 300 <= parent_w < 600:
+                target_w = max(300, min(parent_w, avail_w if avail_w > 0 else parent_w))
+            else:
+                target_w = min(max(320, avail_w if avail_w > 0 else 430), 560)
+        except Exception:
+            target_w = 390
+            avail_h = 800
+        lst = getattr(form, "list", None) if form is not None else None
+        if lst is None:
+            try:
+                lst = w.findChild(QListWidget)
+            except Exception:
+                lst = None
+        if lst is not None:
+            try:
+                lst.setWordWrap(True)
+                lst.setTextElideMode(Qt.TextElideMode.ElideNone)
+                lst.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                lst.setUniformItemSizes(False)
+                lst.setResizeMode(QListView.ResizeMode.Adjust)
+                lst.setMinimumWidth(0)
+                lst.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+            except Exception:
+                pass
+            try:
+                lst.doItemsLayout()
+                lst.scheduleDelayedItemsLayout()
+                lst.viewport().update()
+            except Exception:
+                pass
+        # Filter line edit mengisi sisa lebar; tombol tidak melebar aneh
+        try:
+            if form is not None:
+                flt = getattr(form, "filter", None)
+                if flt is not None:
+                    flt.setMinimumWidth(0)
+                    flt.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        except Exception:
+            pass
+        qss = _titlebar_qss(c) + f"""
+QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
+QLabel {{ color: {c['text']} !important; font-size: 14px; background: transparent; }}
+QLineEdit {{
+  background: {c['card']} !important; color: {c['text']} !important;
+  border: 1px solid {c['sep']} !important; border-radius: 10px;
+  padding: 7px 10px; min-height: 34px; font-size: 14px;
+  selection-background-color: {c['blue']}; selection-color: #ffffff;
+}}
+QListWidget {{
+  background: {c['card']} !important; color: {c['text']} !important;
+  border: none !important; border-radius: 12px; outline: 0;
+  font-size: 14px; padding: 2px 0;
+}}
+QListWidget::item {{
+  color: {c['text']} !important;
+  padding: 9px 10px;
+  border-bottom: 0.5px solid {c['sep']};
+}}
+QListWidget::item:selected {{
+  background: rgba(10, 132, 255, .34) !important;
+  color: {c['text']} !important;
+}}
+QPushButton {{
+  background: {c['fill']} !important; color: {c['text']} !important;
+  border: none; border-radius: 10px; padding: 7px 12px;
+  min-height: 36px; font-size: 14px; font-weight: 600;
+}}
+QPushButton:pressed {{ opacity: .7; }}
+QPushButton:default {{ background: {c['blue']} !important; color: #ffffff !important; }}
+QScrollBar:vertical {{ width: 6px; background: transparent; margin: 2px 0; }}
+QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 3px; min-height: 28px; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
+QScrollBar:horizontal {{ height: 0; }}
+"""
+        if getattr(w, "_ml_sd_sig", None) != dark or w.styleSheet() != qss:
+            w._ml_sd_sig = dark
+            w.setStyleSheet(qss)
+        try:
+            if target_w:
+                _h = int(w.height())
+                if _h < 420:
+                    _h = min(max(560, _h), max(420, avail_h - 80))
+                if abs(int(w.width()) - int(target_w)) > 2 or abs(int(w.height()) - int(_h)) > 2:
+                    w.resize(int(target_w), int(_h))
+                    try:
+                        if w.layout() is not None:
+                            w.layout().activate()
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+    except Exception:
+        log_error("studydeck window style")
+
+
 def _style_external_mobile_windows():
     try:
         if not is_mobile_device():
@@ -5214,6 +5502,7 @@ def _style_external_mobile_windows():
                     continue
                 if getattr(w, "_ml_window_kind", None) in ("stats", "browser"):
                     continue
+                _style_studydeck_window(w)
                 _style_memory_forest_window(w)
                 _style_leaderboard_window(w)
             except Exception:
@@ -5284,6 +5573,8 @@ def on_state_did_change(new_state, old_state):
         QTimer.singleShot(0, _update_topbar_for_state)
         QTimer.singleShot(120, _update_topbar_for_state)
         QTimer.singleShot(350, _update_topbar_for_state)
+        for _d in (120, 350, 700):
+            QTimer.singleShot(_d, lambda: _publish_safe_vars(True))
     except Exception:
         pass
 
