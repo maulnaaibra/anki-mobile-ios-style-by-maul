@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 80
-DISPLAY_VERSION = "1.0.17"
+ADDON_VERSION = 81
+DISPLAY_VERSION = "1.0.18"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -4925,8 +4925,13 @@ def on_js_message(handled, message, context):
                 QTimer.singleShot(0, _save_collapse)
             return (True, None)
         if isinstance(message, str) and message == "ml_page_ready":
-            if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
-                QTimer.singleShot(15, _finish_page_transition)
+            try:
+                cname = type(context).__name__ if context is not None else ""
+            except Exception:
+                cname = ""
+            if cname in ("DeckBrowser", "Overview", "Reviewer"):
+                if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
+                    QTimer.singleShot(15, _finish_page_transition)
             return (True, None)
         if isinstance(message, str) and message == "ml_pre_trans":
             QTimer.singleShot(0, _start_page_transition)
@@ -4954,7 +4959,11 @@ def on_js_message(handled, message, context):
         if isinstance(message, str) and message == "ml_back":
             QTimer.singleShot(0, _start_page_transition)
             try:
-                mw.moveToState("deckBrowser")
+                st = getattr(mw, "state", "")
+                if st == "review":
+                    mw.moveToState("overview")
+                else:
+                    mw.moveToState("deckBrowser")
             except Exception:
                 pass
             return (True, None)
@@ -6868,7 +6877,7 @@ def on_state_did_change(new_state, old_state):
     try:
         if not is_mobile_device():
             return
-        if new_state in ("overview", "deckBrowser") and old_state in ("overview", "deckBrowser") and new_state != old_state:
+        if new_state in ("overview", "deckBrowser", "review") and old_state in ("overview", "deckBrowser", "review") and new_state != old_state:
             _start_page_transition()
         QTimer.singleShot(0, _update_topbar_for_state)
         QTimer.singleShot(120, _update_topbar_for_state)
