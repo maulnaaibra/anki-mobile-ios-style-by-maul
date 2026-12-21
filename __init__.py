@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 95
-DISPLAY_VERSION = "1.0.30"
+ADDON_VERSION = 97
+DISPLAY_VERSION = "1.0.31"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -818,11 +818,25 @@ html body {
    ber-class card, body jadi inline dan background-nya hanya tergambar
    sebagai garis vertikal tipis di tengah. Paksa body tetap block. */
 html body.card {
-  display: block !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: calc(100vh - var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
   background: transparent !important;
   background-image: none !important;
 }
+#ml-review-topbar {
+  flex: 0 0 auto !important;
+  position: static !important;
+  margin: 0 auto 10px auto !important;
+}
 #qa {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  width: 100% !important;
   max-width: 780px;
   margin: 0 auto;
   padding: 0 !important;
@@ -832,7 +846,9 @@ html body.card {
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  overflow-x: hidden;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
 }
 @media (max-width: 600px) {
   html body { padding: 8px 10px 12px !important; }
@@ -1479,13 +1495,13 @@ IOS_PILLBAR_CSS = """
   box-sizing: border-box !important;
 }
 html:not(.ml-dark) .ml-ios-pillbar {
-  background: rgba(255, 255, 255, .94) !important;
-  border-color: rgba(0, 0, 0, .06) !important;
+  background: #ffffff !important;
+  border-color: rgba(0, 0, 0, .08) !important;
   box-shadow: 0 3px 14px rgba(0, 0, 0, .10) !important;
 }
 html.ml-dark .ml-ios-pillbar {
-  background: rgba(44, 44, 46, .94) !important;
-  border-color: rgba(255, 255, 255, .08) !important;
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, .10) !important;
 }
 .ml-ios-pillbar button {
   appearance: none !important;
@@ -1516,9 +1532,8 @@ html.ml-dark .ml-ios-pillbar button { color: #6cb6ff !important; }
   z-index: 9997 !important;
 }
 #ml-review-topbar {
-  position: sticky !important;
-  top: 4px !important;
-  z-index: 9998 !important;
+  flex: 0 0 auto !important;
+  position: static !important;
 }
 @keyframes mlPageIn {
   from { opacity: 0; }
@@ -1648,35 +1663,8 @@ tr.deck.ml-subdeck td.decktd {
 tr.deck td:nth-of-type(2), tr.deck td:nth-of-type(3), tr.deck td:nth-of-type(4) {
   display: none !important;
 }
-tr.deck { grid-template-columns: minmax(0, 1fr) auto !important; }
-tr.deck td.opts {
-  display: flex !important;
-  grid-column: 2;
-  grid-row: 1;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  width: 34px;
-  height: 34px;
-  margin: 0 0 0 2px !important;
-  padding: 0 !important;
-  border-radius: 50%;
-  background: rgba(120, 120, 128, .14) !important;
-  box-sizing: border-box !important;
-  -webkit-tap-highlight-color: transparent;
-}
-html.ml-dark tr.deck td.opts { background: rgba(255, 255, 255, .08) !important; }
-tr.deck td.opts:active { background: rgba(120, 120, 128, .28) !important; }
-tr.deck .gears {
-  visibility: visible !important;
-  opacity: .55;
-  width: 18px !important;
-  height: 18px !important;
-  padding: 0 !important;
-  filter: none !important;
-  pointer-events: none;
-}
-html.ml-dark tr.deck .gears { filter: invert(1) !important; opacity: .55; }
+tr.deck { grid-template-columns: 1fr !important; }
+tr.deck td.opts { display: none !important; }
 tr.deck a.deck {
   grid-column: 2;
   grid-row: 1;
@@ -2667,7 +2655,7 @@ html body > center > table > tbody { display: block !important; width: 100% !imp
 html body > center > table > tbody > tr:not(.deck) { display: none !important; }
 tr.deck {
   display: grid !important;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto auto;
   row-gap: 1px;
   column-gap: 8px;
@@ -2702,11 +2690,11 @@ tr.deck.ml-subdeck[data-depth="2"] { background: #e4e4ec !important; }
 html.ml-dark tr.deck.ml-subdeck[data-depth="2"] {
   background: #2a2a2d !important;
 }
-tr.deck.ml-touch, tr.deck:active { background: #cfe3ff !important; }
-tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #cfe3ff !important; }
+tr.deck.ml-touch, tr.deck:active { background: rgba(120, 120, 128, .16) !important; }
+tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: rgba(120, 120, 128, .16) !important; }
 html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active,
 html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active {
-  background: #1e3a5f !important;
+  background: rgba(255, 255, 255, .08) !important;
 }
 tr.deck td, tr.deck a, tr.deck span {
   transform: none !important;
@@ -2790,29 +2778,7 @@ tr.deck td[align="end"] span {
 .review-count { color: var(--ios-green) !important; }
 .learn-count { color: var(--ios-red) !important; }
 .zero-count { color: var(--ios-faint) !important; opacity: 1; }
-tr.deck td.opts {
-  grid-column: 3;
-  grid-row: 1 / span 3;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-left: 2px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .06) !important;
-}
-html:not(.ml-dark) tr.deck td.opts { background: rgba(120, 120, 128, .10) !important; }
-tr.deck .gears {
-  visibility: visible !important;
-  opacity: .65;
-  width: 20px !important;
-  height: 20px !important;
-  padding: 0 !important;
-  filter: none !important;
-  pointer-events: none;
-}
-html.ml-dark tr.deck .gears { filter: invert(1) !important; opacity: .45; }
+tr.deck td.opts { display: none !important; }
 #studiedToday {
   display: block !important;
   max-width: 720px;
