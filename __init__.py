@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 103
-DISPLAY_VERSION = "1.0.37"
+ADDON_VERSION = 104
+DISPLAY_VERSION = "1.0.38"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -2631,7 +2631,7 @@ CLASSIC_DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
-  padding: 12px 16px 20px !important;
+  padding: 12px 16px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 16px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
@@ -2787,7 +2787,7 @@ tr.deck td.opts { display: none !important; }
   box-sizing: border-box;
 }
 @media (max-width: 600px) {
-  html body { padding: 10px 14px 16px !important; }
+  html body { padding: 10px 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important; }
   tr.deck { padding: 9px 13px !important; }
 }
 tr.deck.ml-selected {
@@ -2815,7 +2815,7 @@ def css_for_context(context):
             "Reviewer": REVIEWER_CSS,
             "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
             "DeckBrowser": CLASSIC_DECKBROWSER_CSS,
-            "DeckBrowserBottomBar": CLASSIC_DECKBOTTOM_CSS,
+            "DeckBrowserBottomBar": BOTTOM_HIDDEN_CSS,
             "Overview": OVERVIEW_CSS,
             "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
             "TopToolbar": TOOLBAR_CSS,
