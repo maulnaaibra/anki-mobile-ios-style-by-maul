@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 81
-DISPLAY_VERSION = "1.0.18"
+ADDON_VERSION = 82
+DISPLAY_VERSION = "1.0.19"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -145,18 +145,23 @@ def save_conf(conf):
 
 def _ensure_wallpaper_blur(name, blur):
     try:
-        blur = int(blur)
+        blur = int(round(float(blur)))
     except Exception:
         blur = 0
     if blur <= 0:
         return ""
+    blur = max(1, min(30, blur))
     src = os.path.join(WEB_DIR, name)
     if not os.path.isfile(src):
         return ""
-    cache_name = f"wallpaper_blur2_{blur}.jpg"
+    cache_name = f"wallpaper_blur3_{blur}.jpg"
     cache = os.path.join(WEB_DIR, cache_name)
     try:
-        if os.path.isfile(cache) and os.path.getmtime(cache) >= os.path.getmtime(src):
+        if (
+            os.path.isfile(cache)
+            and os.path.getsize(cache) > 0
+            and os.path.getmtime(cache) >= os.path.getmtime(src)
+        ):
             return cache_name
     except Exception:
         pass
@@ -167,17 +172,137 @@ def _ensure_wallpaper_blur(name, blur):
         w, h = img.width(), img.height()
         if w < 2 or h < 2:
             return ""
-        # Perkecil bertahap (halving) lalu perbesar halus = blur lembut tanpa blok-blok.
-        factor = max(3, min(40, int(blur) * 2 + 1))
-        sw = max(2, w // factor)
-        sh = max(2, h // factor)
-        small = img
-        while small.width() // 2 >= sw and small.height() // 2 >= sh and small.width() > 8 and small.height() > 8:
-            small = small.scaled(max(2, small.width() // 2), max(2, small.height() // 2), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
-        if small.width() != sw or small.height() != sh:
-            small = small.scaled(sw, sh, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
-        out = small.scaled(w, h, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
-        if out.save(cache, "JPEG", 92):
+        out = None
+        try:
+            # Blur halus (mirip filter: blur CSS) dihitung sekali di resolusi terbatas,
+            # lalu di-upscale halus. Hasilnya di-cache supaya halaman tidak blur ulang.
+            from aqt.qt import (
+                QGraphicsScene,
+                QGraphicsPixmapItem,
+                QGraphicsBlurEffect,
+                QPainter,
+                QPixmap,
+                QColor,
+                QRectF,
+            )
+            try:
+                sw_css = max(200.0, float(mw.width()))
+                sh_css = max(300.0, float(mw.height()))
+            except Exception:
+                sw_css, sh_css = 390.0, 844.0
+            cover = max(sw_css / float(w), sh_css / float(h))
+            sigma_src = float(blur) / max(0.05, cover)
+            src_long = max(w, h)
+            out_long = min(src_long, 1280)
+            out_scale = out_long / float(src_long)
+            proc_long = min(out_long, 960)
+            proc_scale = proc_long / float(src_long)
+            tw = max(2, int(round(w * proc_scale)))
+            th = max(2, int(round(h * proc_scale)))
+            small = img.scaled(
+                tw,
+                th,
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            radius = max(0.6, 1.75 * sigma_src * proc_scale)
+            pad = int(radius * 2.2) + 2
+            pw, ph = tw + 2 * pad, th + 2 * pad
+            canvas = QImage(pw, ph, QImage.Format.Format_ARGB32_Premultiplied)
+            canvas.fill(QColor(0, 0, 0, 0))
+            # Perluas tepi dengan pantulan gambar (tanpa zoom) supaya hasil blur
+            # tidak gelap di pinggir dan framing tetap sama dengan wallpaper asli.
+            variants = [
+                small,
+                small.mirrored(True, False),
+                small.mirrored(False, True),
+                small.mirrored(True, True),
+            ]
+            ni = (pad + tw - 1) // tw
+            nj = (pad + th - 1) // th
+            painter = QPainter(canvas)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            for gi in range(-ni, ni + 1):
+                for gj in range(-nj, nj + 1):
+                    var = variants[(1 if gi & 1 else 0) + (2 if gj & 1 else 0)]
+                    painter.drawImage(pad + gi * tw, pad + gj * th, var)
+            painter.end()
+            scene = QGraphicsScene()
+            item = QGraphicsPixmapItem(QPixmap.fromImage(canvas))
+            eff = QGraphicsBlurEffect()
+            eff.setBlurRadius(radius)
+            try:
+                eff.setBlurHints(QGraphicsBlurEffect.BlurHint.QualityHint)
+            except Exception:
+                pass
+            item.setGraphicsEffect(eff)
+            scene.addItem(item)
+            blurred = QImage(pw, ph, QImage.Format.Format_ARGB32_Premultiplied)
+            blurred.fill(QColor(0, 0, 0, 0))
+            painter = QPainter(blurred)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            scene.render(
+                painter,
+                QRectF(0, 0, pw, ph),
+                QRectF(-3, -3, pw + 6, ph + 6),
+            )
+            painter.end()
+            cropped = blurred.copy(pad, pad, tw, th)
+            ow = max(2, int(round(w * out_scale)))
+            oh = max(2, int(round(h * out_scale)))
+            out = cropped.scaled(
+                ow,
+                oh,
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            try:
+                scene.clear()
+            except Exception:
+                pass
+        except Exception:
+            out = None
+        if out is None or out.isNull():
+            # Fallback: perkecil bertahap lalu perbesar halus.
+            factor = max(3, min(40, blur * 2 + 1))
+            sw = max(2, w // factor)
+            sh = max(2, h // factor)
+            small = img
+            while (
+                small.width() // 2 >= sw
+                and small.height() // 2 >= sh
+                and small.width() > 8
+                and small.height() > 8
+            ):
+                small = small.scaled(
+                    max(2, small.width() // 2),
+                    max(2, small.height() // 2),
+                    Qt.AspectRatioMode.IgnoreAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            if small.width() != sw or small.height() != sh:
+                small = small.scaled(
+                    sw,
+                    sh,
+                    Qt.AspectRatioMode.IgnoreAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            out = small.scaled(
+                w,
+                h,
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        if out.save(cache, "JPEG", 90):
+            try:
+                for f in os.listdir(WEB_DIR):
+                    if f.startswith("wallpaper_blur") and f != cache_name:
+                        try:
+                            os.remove(os.path.join(WEB_DIR, f))
+                        except Exception:
+                            pass
+            except Exception:
+                pass
             return cache_name
     except Exception:
         pass
@@ -917,7 +1042,7 @@ html body > center > .af-panel.af-carded {
   padding: 14px 12px 12px 12px !important;
 }
 html.ml-dark body > center > .af-panel.af-carded { background: #1c1c1e !important; }
-html body > center > #studiedToday { order: 4 !important; }
+html body > center > #studiedToday { order: 3 !important; }
 html body .af-panel .af-forest,
 html body .af-panel .af-cal,
 html body .af-panel .af-slot-left,
@@ -1107,7 +1232,7 @@ html body .af-panel .af-tip {
 LB_COMPAT_CSS = """
 /* ===== Kompatibilitas Anki Leaderboard V2 (1338651223) ===== */
 html body > center > #shige-lb-container {
-  order: 3 !important;
+  order: 4 !important;
   flex: 0 0 auto !important;
   width: 100% !important;
   max-width: 720px !important;
@@ -1151,8 +1276,18 @@ html.ml-dark body > center > #shige-lb-container { background: #1c1c1e !importan
   text-decoration: none !important;
 }
 #shige-lb-container img { max-width: 100% !important; vertical-align: middle !important; }
-html body > center > center { width: 100% !important; max-width: 720px !important; margin: 0 auto !important; display: block !important; }
+html body > center > center {
+  order: 5 !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 12px auto 0 auto !important;
+  padding: 0 !important;
+  display: block !important;
+}
+html body > center > center > br { display: none !important; }
 #shige-lb-mini {
+  order: 5 !important;
   width: 100% !important;
   max-width: 720px !important;
   margin: 12px auto 0 auto !important;
@@ -1166,6 +1301,29 @@ html body > center > center { width: 100% !important; max-width: 720px !importan
   -webkit-text-align: left !important;
 }
 html.ml-dark #shige-lb-mini { background: #1c1c1e !important; }
+#shige-lb-mini .lb_box_text,
+#shige-lb-mini .shige_lb_box_text {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--ios-text) !important;
+  text-align: left !important;
+  -webkit-text-align: left !important;
+}
+#shige-lb-mini .lb_box_text > span,
+#shige-lb-mini .shige_lb_box_text > span {
+  color: inherit !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+}
 
 """
 
