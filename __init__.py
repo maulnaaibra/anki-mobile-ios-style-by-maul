@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 67
-DISPLAY_VERSION = "1.0.5"
+ADDON_VERSION = 68
+DISPLAY_VERSION = "1.0.6"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -253,8 +253,6 @@ input, textarea, [contenteditable="true"] {
   justify-content: center !important;
   padding: 0 8px calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 8px !important;
   box-sizing: border-box !important;
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
   animation: mlFadeIn .15s ease-out both !important;
 }
 #ml-sheet {
@@ -342,8 +340,6 @@ input, textarea, [contenteditable="true"] {
   line-height: 1 !important;
   white-space: nowrap !important;
   box-shadow: 0 6px 20px rgba(0, 0, 0, .30) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  backdrop-filter: blur(14px) !important;
   -webkit-appearance: none !important;
   appearance: none !important;
   box-sizing: border-box !important;
@@ -398,7 +394,7 @@ def wallpaper_layer_css(conf, wu):
         filt = f"blur({blur}px)"
     else:
         inset = "0"
-        transform = "translateZ(0)"
+        transform = "none"
         filt = "none"
     return f"""
 html::before {{
@@ -419,9 +415,6 @@ html::before {{
   transform: {transform} !important;
   opacity: {photo_op};
   pointer-events: none !important;
-  will-change: transform;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }}
 html::after {{
   content: "";
@@ -476,8 +469,6 @@ html::before {{ {bottom_pos} background-size: cover !important; background-posit
   border: 0.5px solid rgba(255, 255, 255, .22) !important;
   color: #ffffff !important;
   text-shadow: none !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.4) !important;
-  backdrop-filter: blur(12px) saturate(1.4) !important;
 }}
 .ml-counts .stattxt {{ color: rgba(255, 255, 255, .82) !important; text-shadow: none !important; }}
 .ml-counts .new-count {{ color: #5ab0ff !important; }}
@@ -514,8 +505,6 @@ html body > center > h3 {
   box-shadow: 0 4px 18px rgba(0, 0, 0, .14) !important;
   text-shadow: none !important;
   margin: 0 !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
   box-sizing: border-box !important;
 }
 html.ml-dark body > center > h3 {
@@ -538,8 +527,6 @@ html body > center > .descfont.description {
   margin: 0 !important;
   opacity: 1 !important;
   text-shadow: none !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
   max-width: 100% !important;
   box-sizing: border-box !important;
   overflow-wrap: anywhere;
@@ -584,7 +571,6 @@ html body {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   overflow-x: hidden;
-  animation: mlCardIn .22s ease-out both !important;
 }
 @media (max-width: 600px) {
   html body { padding: 8px 10px 12px !important; }
@@ -684,7 +670,6 @@ html body { background-image: none !important; }
   align-items: center !important;
   justify-content: center !important;
   gap: 1px;
-  animation: mlFadeIn .16s ease-out both !important;
 }
 #middle button[data-ease="2"], #middle button[data-ease="4"] { display: none !important; }
 #middle td.ml-hide-ease { display: none !important; }
@@ -711,7 +696,6 @@ html body { background-image: none !important; }
   color: #fff !important;
   font-size: 17px !important;
   font-weight: 600 !important;
-  animation: mlFadeIn .16s ease-out both !important;
 }
 #ansbut .stattxt { display: none !important; }
 .ml-counts {
@@ -1168,7 +1152,6 @@ table.ml-source-table { display: none !important; }
   overflow: hidden;
   box-sizing: border-box;
   box-shadow: var(--ios-shadow);
-  animation: mlDeckIn .22s ease-out both;
 }
 html.ml-dark .ml-deck-group { background: #1c1c1e !important; }
 tr.deck {
@@ -1397,8 +1380,6 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   justify-content: center !important;
   padding: 0 8px calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 8px !important;
   box-sizing: border-box !important;
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
   animation: mlFadeIn .15s ease-out both !important;
 }
 #ml-sheet {
@@ -1472,7 +1453,6 @@ body > center {
   gap: 12px;
   max-width: 720px;
   margin: 0 auto;
-  animation: mlDeckIn .24s ease-out both !important;
 }
 body > center > h3 {
   color: var(--ios-text) !important;
@@ -1568,8 +1548,6 @@ body > center > table > tbody > tr > td > table td:last-child { font-weight: 600
   box-shadow: 0 4px 16px rgba(0, 0, 0, .16) !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
 }
 html.ml-dark #ml-overview-nav {
   background: rgba(28, 28, 30, .86) !important;
@@ -1973,8 +1951,6 @@ html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0
   justify-content: center !important;
   padding: 0 8px calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 8px !important;
   box-sizing: border-box !important;
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
   animation: mlFadeIn .15s ease-out both !important;
 }
 #ml-sheet {
@@ -2309,12 +2285,7 @@ html.ml-stats .graphs-container {
   font-size: 14px !important;
 }
 html.ml-stats .graphs-container > * { width: 100% !important; min-width: 0 !important; }
-@keyframes mlStatIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 html.ml-stats .container {
-  animation: mlStatIn .18s cubic-bezier(.22, .8, .32, 1) both !important;
   width: 100% !important;
   box-sizing: border-box !important;
   background: var(--ml-card) !important;
@@ -2338,9 +2309,6 @@ html.ml-stats .container h1 {
   letter-spacing: -.3px !important;
 }
 html.ml-stats .help-badge { display: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  html.ml-stats .container { animation: none !important; }
-}
 html.ml-stats .subtitle {
   color: var(--ml-muted) !important;
   font-size: 13.5px !important;
@@ -2703,16 +2671,6 @@ html.ml-editor body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif !important;
   -webkit-font-smoothing: antialiased;
   overflow: hidden !important;
-}
-@keyframes mlPageIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-html.ml-editor.ml-page-in .note-editor {
-  animation: mlPageIn .16s cubic-bezier(.22, .8, .32, 1) both !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  html.ml-editor.ml-page-in .note-editor { animation: none !important; }
 }
 html.ml-editor .note-editor {
   background: var(--ml-bg) !important;
@@ -3702,14 +3660,6 @@ def _open_browser_editor(browser):
             edw = form.splitter.widget(1)
             if edw is not None:
                 edw.raise_()
-            editor = getattr(browser, "editor", None)
-            ew = getattr(editor, "web", None) if editor is not None else None
-            if ew is not None:
-                ew.eval(
-                    "(function(){try{var h=document.documentElement;"
-                    "h.classList.remove('ml-page-in');void h.offsetWidth;"
-                    "h.classList.add('ml-page-in');}catch(e){}})();"
-                )
         except Exception:
             pass
     except Exception:
