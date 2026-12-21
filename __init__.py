@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 87
-DISPLAY_VERSION = "1.0.23"
+ADDON_VERSION = 88
+DISPLAY_VERSION = "1.0.24"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -1388,6 +1388,125 @@ html.ml-dark #shige-lb-mini { background: #1c1c1e !important; }
 
 
 # ---------- Deck list ----------
+DECK_SELECT_CSS = """
+#ml-select-bar {
+  position: fixed !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(12px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
+  z-index: 99998 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 16px !important;
+  background: var(--ios-card) !important;
+  border: 1px solid var(--ios-sep) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45) !important;
+  box-sizing: border-box !important;
+  font-family: var(--ios-font) !important;
+  animation: mlDeckIn .18s ease-out both !important;
+}
+#ml-select-bar .ml-sel-count {
+  flex: 0 0 auto !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--ios-muted) !important;
+  padding: 0 4px !important;
+  white-space: nowrap !important;
+}
+#ml-select-bar button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 11px 8px !important;
+  border-radius: 12px !important;
+  border: none !important;
+  font-family: var(--ios-font) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+#ml-select-bar .ml-sel-filtered {
+  background: var(--ios-blue) !important;
+  color: #fff !important;
+}
+#ml-select-bar .ml-sel-cancel {
+  background: rgba(120, 120, 128, .22) !important;
+  color: var(--ios-text) !important;
+}
+"""
+
+IOS_PILLBAR_CSS = """
+.ml-ios-pillbar {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  margin: 0 auto 12px auto !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--ios-sep) !important;
+  background: var(--ios-card) !important;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, .14) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html:not(.ml-dark) .ml-ios-pillbar {
+  background: rgba(255, 255, 255, .94) !important;
+  border-color: rgba(0, 0, 0, .06) !important;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, .10) !important;
+}
+html.ml-dark .ml-ios-pillbar {
+  background: rgba(44, 44, 46, .94) !important;
+  border-color: rgba(255, 255, 255, .08) !important;
+}
+.ml-ios-pillbar button {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 12px 6px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  line-height: 1.1 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box !important;
+}
+html.ml-dark .ml-ios-pillbar button { color: #6cb6ff !important; }
+.ml-ios-pillbar button:active { background: rgba(120, 120, 128, .18) !important; }
+#ml-overview-nav {
+  position: sticky !important;
+  top: 4px !important;
+  z-index: 9997 !important;
+}
+#ml-review-topbar {
+  position: sticky !important;
+  top: 4px !important;
+  z-index: 9998 !important;
+}
+@keyframes mlPageIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+body > center { animation: mlPageIn .16s ease-out both; }
+#ml-review-topbar { animation: mlPageIn .16s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  body > center, #ml-review-topbar { animation: none !important; }
+}
+"""
+
 DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
 html body {
@@ -1622,53 +1741,6 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   text-align: center;
   box-sizing: border-box;
 }
-#ml-select-bar {
-  position: fixed !important;
-  left: 12px !important;
-  right: 12px !important;
-  bottom: calc(12px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
-  z-index: 99998 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  padding: 8px 10px !important;
-  border-radius: 16px !important;
-  background: var(--ios-card) !important;
-  border: 1px solid var(--ios-sep) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .45) !important;
-  box-sizing: border-box !important;
-  font-family: var(--ios-font) !important;
-  animation: mlDeckIn .18s ease-out both !important;
-}
-#ml-select-bar .ml-sel-count {
-  flex: 0 0 auto !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  color: var(--ios-muted) !important;
-  padding: 0 4px !important;
-  white-space: nowrap !important;
-}
-#ml-select-bar button {
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  padding: 11px 8px !important;
-  border-radius: 12px !important;
-  border: none !important;
-  font-family: var(--ios-font) !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  white-space: nowrap !important;
-  box-sizing: border-box !important;
-}
-#ml-select-bar .ml-sel-filtered {
-  background: var(--ios-blue) !important;
-  color: #fff !important;
-}
-#ml-select-bar .ml-sel-cancel {
-  background: rgba(120, 120, 128, .22) !important;
-  color: var(--ios-text) !important;
-}
 #ml-sheet-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -1833,54 +1905,6 @@ body > center > table > tbody > tr > td > table td:last-child { font-weight: 600
   box-sizing: border-box !important;
 }
 #study:active { opacity: .75; }
-#ml-overview-nav {
-  display: flex !important;
-  align-items: stretch !important;
-  gap: 0 !important;
-  width: 100% !important;
-  max-width: 520px !important;
-  margin: 0 auto !important;
-  padding: 0 !important;
-  border-radius: 14px !important;
-  border: 1px solid var(--ios-sep) !important;
-  background: var(--ios-card) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .16) !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
-}
-html.ml-dark #ml-overview-nav {
-  background: rgba(28, 28, 30, .86) !important;
-  border-color: rgba(255, 255, 255, .10) !important;
-}
-html:not(.ml-dark) #ml-overview-nav {
-  background: rgba(255, 255, 255, .88) !important;
-  border-color: rgba(0, 0, 0, .08) !important;
-}
-#ml-overview-nav button {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  padding: 12px 4px !important;
-  border: none !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: var(--ios-text) !important;
-  font-family: var(--ios-font) !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  line-height: 1.1 !important;
-  text-align: center !important;
-  white-space: nowrap !important;
-  cursor: pointer !important;
-  box-sizing: border-box !important;
-  -webkit-tap-highlight-color: transparent;
-}
-#ml-overview-nav button:active { background: rgba(120, 120, 128, .24) !important; }
-@media (max-width: 360px) {
-  #ml-overview-nav button { font-size: 13px !important; padding: 11px 2px !important; }
-}
 """
 
 # ---------- Top toolbar ----------
@@ -2691,16 +2715,19 @@ tr.deck a.collapse {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-right: 4px;
-  background: transparent;
+  width: 28px;
+  height: 28px;
+  margin-right: 2px;
+  padding: 0 !important;
+  background: transparent !important;
   color: var(--ios-muted) !important;
   text-decoration: none !important;
-  font-size: 14px;
+  font-size: 18px;
   line-height: 1;
   vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
 }
+tr.deck a.collapse svg { width: 24px !important; height: 24px !important; display: block !important; pointer-events: none; }
 tr.deck span.collapse { display: none !important; }
 tr.deck td:nth-of-type(2) { /* new */
   grid-column: 2;
@@ -2775,12 +2802,12 @@ html.ml-dark tr.deck .gears { filter: invert(1) !important; opacity: .45; }
   tr.deck { padding: 9px 13px !important; }
 }
 tr.deck.ml-selected {
-  background: #dbeafe !important;
-  box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
+  background: rgba(10, 132, 255, .18) !important;
+  box-shadow: inset 3px 0 0 var(--ios-blue), var(--ios-shadow) !important;
 }
 html.ml-dark tr.deck.ml-selected {
-  background: #173a63 !important;
-  box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
+  background: rgba(10, 132, 255, .28) !important;
+  box-shadow: inset 3px 0 0 var(--ios-blue), var(--ios-shadow) !important;
 }
 """
 
@@ -2793,7 +2820,7 @@ def css_for_context(context):
     style = _ui_style(conf)
 
     wu = wallpaper_url(conf)
-    base = IOS_VARS + NO_DRAG_CSS
+    base = IOS_VARS + NO_DRAG_CSS + IOS_PILLBAR_CSS
     if style == "classic":
         extra = {
             "Reviewer": REVIEWER_CSS,
@@ -2829,6 +2856,8 @@ def css_for_context(context):
         if not extra:
             return IOS_VARS + NO_DRAG_CSS
 
+    if name == "DeckBrowser":
+        extra += DECK_SELECT_CSS
     if name in ("DeckBrowser", "Overview"):
         extra += MF_COMPAT_CSS + LB_COMPAT_CSS
 
@@ -5966,20 +5995,186 @@ def _open_add_sheet():
         log_error("open add sheet")
 
 
+def _reflow_filtered_deck_grid(form, grid_name, search_name, btn_name, label_limit_name, spin_name, label_order_name, combo_name):
+    try:
+        grid = getattr(form, grid_name, None)
+        if grid is None:
+            return
+        search = getattr(form, search_name, None)
+        btn = getattr(form, btn_name, None)
+        label_limit = getattr(form, label_limit_name, None)
+        spin = getattr(form, spin_name, None)
+        label_order = getattr(form, label_order_name, None)
+        combo = getattr(form, combo_name, None)
+        for w in (search, btn, label_limit, spin, label_order, combo):
+            if w is not None:
+                grid.removeWidget(w)
+        grid.setHorizontalSpacing(6)
+        grid.setVerticalSpacing(6)
+        try:
+            grid.setContentsMargins(10, 10, 10, 10)
+        except Exception:
+            pass
+        if search is not None:
+            grid.addWidget(search, 1, 0, 1, 5)
+        if btn is not None:
+            try:
+                btn.setFixedWidth(76)
+            except Exception:
+                pass
+            grid.addWidget(btn, 1, 5, 1, 1)
+        if label_limit is not None:
+            grid.addWidget(label_limit, 2, 0, 1, 1)
+        if spin is not None:
+            try:
+                spin.setFixedWidth(62)
+            except Exception:
+                pass
+            grid.addWidget(spin, 2, 1, 1, 1)
+        if label_order is not None:
+            grid.addWidget(label_order, 2, 2, 1, 1)
+        if combo is not None:
+            try:
+                from aqt.qt import QSizePolicy
+                combo.setMinimumWidth(72)
+                combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            except Exception:
+                pass
+            grid.addWidget(combo, 2, 3, 1, 3)
+        try:
+            for cidx, stretch in ((0, 0), (1, 0), (2, 0), (3, 1), (4, 1), (5, 0)):
+                grid.setColumnStretch(cidx, stretch)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
+def _prepare_filtered_deck_dialog(dlg, search=None):
+    try:
+        dlg.setWindowTitle("Filtered Deck")
+        try:
+            dlg.setMinimumSize(0, 0)
+        except Exception:
+            pass
+        form = getattr(dlg, "form", None)
+        if form is not None:
+            _reflow_filtered_deck_grid(form, "gridLayout", "search", "search_button", "label_5", "limit", "label", "order")
+            _reflow_filtered_deck_grid(form, "gridLayout_3", "search_2", "search_button_2", "label_6", "limit_2", "label_4", "order_2")
+            ww = getattr(form, "previewDelayWidget", None)
+            if ww is not None:
+                try:
+                    ww.setMinimumWidth(0)
+                except Exception:
+                    pass
+        try:
+            from aqt.qt import QApplication
+            scr = QApplication.primaryScreen()
+            sw = scr.availableGeometry().width() if scr is not None else 0
+            if sw and sw <= 600:
+                dlg.setMinimumWidth(0)
+                dlg.setMaximumWidth(sw)
+        except Exception:
+            pass
+        def _clear_focus(_d=dlg):
+            try:
+                if _d.windowTitle() != "Filtered Deck":
+                    _d.setWindowTitle("Filtered Deck")
+                _d.form.search.clearFocus()
+                _d.form.name.clearFocus()
+                _d.setFocus()
+            except Exception:
+                pass
+        for _ms in (60, 180, 420):
+            QTimer.singleShot(_ms, _clear_focus)
+        if search:
+            done = {"done": False}
+            def _on_loaded(dialog, deck, _d=dlg, _s=search, _done=done):
+                if _done["done"] or dialog is not _d:
+                    return
+                _done["done"] = True
+                try:
+                    _d.form.search.setText(_s)
+                    _d.form.search.clearFocus()
+                    _d.setFocus()
+                    if _d.windowTitle() != "Filtered Deck":
+                        _d.setWindowTitle("Filtered Deck")
+                except Exception:
+                    pass
+                try:
+                    gui_hooks.filtered_deck_dialog_did_load_deck.remove(_on_loaded)
+                except Exception:
+                    pass
+            try:
+                gui_hooks.filtered_deck_dialog_did_load_deck.append(_on_loaded)
+            except Exception:
+                pass
+            def _fallback():
+                if done["done"]:
+                    return
+                try:
+                    if hasattr(dlg, "deck"):
+                        done["done"] = True
+                        dlg.form.search.setText(search)
+                        dlg.form.search.clearFocus()
+                        dlg.setFocus()
+                except Exception:
+                    pass
+            QTimer.singleShot(700, _fallback)
+    except Exception:
+        log_error("prepare filtered dialog")
+
+
+def _open_filtered_deck_dialog(search=None):
+    try:
+        from aqt.filtered_deck import FilteredDeckConfigDialog
+        dlg = FilteredDeckConfigDialog(mw, 0)
+        mw._mobilelook_filtered_dlg = dlg
+        _prepare_filtered_deck_dialog(dlg, search)
+        dlg.exec()
+    except Exception:
+        log_error("open filtered deck dialog")
+
+
 def on_js_message(handled, message, context):
     try:
         if not _style_active():
             return handled
         if isinstance(message, str) and message in ("ml_toggle_style", "ml_mode:toggle"):
-            def _toggle_ui_style():
+            QTimer.singleShot(0, _animate_style_switch)
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_sel_mode:"):
+            active = message.split(":", 1)[1].strip() == "1"
+            def _apply_sel_mode(a=active):
                 try:
-                    conf = get_conf()
-                    conf["ui_style"] = "classic" if _ui_style(conf) == "ios" else "ios"
-                    save_conf(conf)
-                    _apply_ui_style()
+                    if not _use_classic_ui() or getattr(mw, "state", "") != "deckBrowser":
+                        return
+                    bw = getattr(mw, "bottomWeb", None)
+                    if bw is None:
+                        return
+                    if a:
+                        try:
+                            bw.setFixedHeight(0)
+                            bw.hide()
+                        except Exception:
+                            pass
+                    else:
+                        try:
+                            bw.setMinimumHeight(0)
+                            bw.setMaximumHeight(16777215)
+                            bw.show()
+                            bw.setVisible(True)
+                            if hasattr(bw, "adjustHeightToFit"):
+                                bw.adjustHeightToFit()
+                        except Exception:
+                            pass
+                    try:
+                        _publish_safe_vars(True)
+                    except Exception:
+                        pass
                 except Exception:
-                    log_error("toggle ui style")
-            QTimer.singleShot(0, _toggle_ui_style)
+                    pass
+            QTimer.singleShot(0, _apply_sel_mode)
             return (True, None)
         if not _use_ios_ui() and not (
             isinstance(message, str) and message.startswith("ml_")
@@ -6071,6 +6266,8 @@ def on_js_message(handled, message, context):
                 cname = type(context).__name__ if context is not None else ""
             except Exception:
                 cname = ""
+            if cname == "DeckBrowser" and getattr(mw, "_ml_mode_active", False) and not getattr(mw, "_ml_mode_out", False):
+                QTimer.singleShot(30, _finish_mode_switch)
             if cname in ("DeckBrowser", "Overview", "Reviewer"):
                 if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
                     QTimer.singleShot(15, _finish_page_transition)
@@ -6090,6 +6287,27 @@ def on_js_message(handled, message, context):
                         mw.onAddCard()
                     elif a == "browse":
                         mw.onBrowse()
+                    elif a == "edit":
+                        if getattr(mw, "state", "") == "review" and getattr(getattr(mw, "reviewer", None), "card", None):
+                            mw.onEditCurrent()
+                        else:
+                            search = ""
+                            try:
+                                cur = mw.col.decks.current()
+                                nm = (cur or {}).get("name")
+                                if nm:
+                                    esc = str(nm).replace("\\", "\\\\").replace('"', '\\"')
+                                    search = f'deck:"{esc}"'
+                            except Exception:
+                                search = ""
+                            try:
+                                import aqt
+                                if search:
+                                    aqt.dialogs.open("Browser", mw, search=(search,))
+                                else:
+                                    mw.onBrowse()
+                            except Exception:
+                                mw.onBrowse()
                     elif a == "stats":
                         mw.onStats()
                     elif a == "sync":
@@ -6145,25 +6363,16 @@ def on_js_message(handled, message, context):
             return (True, None)
         if isinstance(message, str) and message == "ml_filtered_new":
             def _open_filtered_new():
+                search = None
                 try:
-                    from aqt.filtered_deck import FilteredDeckConfigDialog
-                    search = None
-                    try:
-                        cur = mw.col.decks.current()
-                        nm = (cur or {}).get("name")
-                        if nm:
-                            esc = str(nm).replace("\\", "\\\\").replace('"', '\\"')
-                            search = f'deck:"{esc}"'
-                    except Exception:
-                        search = None
-                    if search:
-                        dlg = FilteredDeckConfigDialog(mw, 0, search=search)
-                    else:
-                        dlg = FilteredDeckConfigDialog(mw, 0)
-                    mw._mobilelook_filtered_dlg = dlg
-                    dlg.exec()
+                    cur = mw.col.decks.current()
+                    nm = (cur or {}).get("name")
+                    if nm:
+                        esc = str(nm).replace("\\", "\\\\").replace('"', '\\"')
+                        search = f'deck:"{esc}"'
                 except Exception:
-                    log_error("open filtered deck dialog")
+                    search = None
+                _open_filtered_deck_dialog(search)
             QTimer.singleShot(0, _open_filtered_new)
             return (True, None)
         if isinstance(message, str) and message.startswith("ml_filtered:"):
@@ -6195,13 +6404,7 @@ def on_js_message(handled, message, context):
                 else:
                     search = " or ".join(f'deck:"{_esc(n)}"' for n in names)
                 def _open_filtered():
-                    try:
-                        from aqt.filtered_deck import FilteredDeckConfigDialog
-                        dlg = FilteredDeckConfigDialog(mw, 0, search=search)
-                        mw._mobilelook_filtered_dlg = dlg
-                        dlg.exec()
-                    except Exception:
-                        log_error("open filtered deck dialog")
+                    _open_filtered_deck_dialog(search)
                 QTimer.singleShot(0, _open_filtered)
             return (True, None)
         if isinstance(message, str) and message.startswith("open:"):
@@ -7942,6 +8145,20 @@ def _apply_ui_style():
         except Exception:
             pass
         try:
+            bw = getattr(mw, "bottomWeb", None)
+            if bw is not None:
+                if _use_classic_ui():
+                    bw.setMinimumHeight(0)
+                    bw.setMaximumHeight(16777215)
+                    bw.show()
+                    bw.setVisible(True)
+                try:
+                    bw.adjustHeightToFit()
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        try:
             _publish_safe_vars(True)
         except Exception:
             pass
@@ -7949,18 +8166,17 @@ def _apply_ui_style():
         log_error("apply ui style")
 
 
-def _update_topbar_for_state():
+def _update_topbar_for_state(state=None):
     try:
         if not is_mobile_device():
             return
         tb = getattr(mw, "toolbarWeb", None)
         if tb is None:
             return
-        conf = get_conf()
-        if not _use_ios_ui(conf):
-            _restore_native_toolbar()
+        if not _style_active():
             return
-        state = getattr(mw, "state", "")
+        if state is None:
+            state = getattr(mw, "state", "")
         show = (state == "deckBrowser")
         if show:
             try:
@@ -8092,7 +8308,129 @@ def _ml_transition_overlay():
         return None
 
 
+def _ml_mode_overlay():
+    try:
+        ov = getattr(mw, "_ml_mode_ov", None)
+        if ov is None:
+            from aqt.qt import QWidget, QGraphicsOpacityEffect
+            class _MLModeFade(QWidget):
+                def __init__(self, parent=None):
+                    super().__init__(parent)
+                    self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+                    self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+                    eff = QGraphicsOpacityEffect(self)
+                    self.setGraphicsEffect(eff)
+                    self._eff = eff
+            ov = _MLModeFade(mw)
+            ov.hide()
+            mw._ml_mode_ov = ov
+        return ov
+    except Exception:
+        return None
+
+
+def _finish_mode_switch():
+    try:
+        if not getattr(mw, "_ml_mode_active", False) or getattr(mw, "_ml_mode_out", False):
+            return
+        mw._ml_mode_out = True
+        ov = getattr(mw, "_ml_mode_ov", None)
+        if ov is None:
+            mw._ml_mode_active = False
+            mw._ml_mode_out = False
+            return
+        eff = ov.graphicsEffect()
+        from aqt.qt import QPropertyAnimation, QEasingCurve
+        old = getattr(mw, "_ml_mode_anim", None)
+        if old is not None:
+            try:
+                old.stop()
+            except Exception:
+                pass
+        anim = QPropertyAnimation(eff, b"opacity", ov)
+        anim.setDuration(180)
+        try:
+            anim.setStartValue(float(eff.opacity()))
+        except Exception:
+            anim.setStartValue(1.0)
+        anim.setEndValue(0.0)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        def _done():
+            try:
+                ov.hide()
+                mw._ml_mode_active = False
+                mw._ml_mode_out = False
+                mw._ml_mode_anim = None
+            except Exception:
+                pass
+        anim.finished.connect(_done)
+        anim.start()
+        mw._ml_mode_anim = anim
+    except Exception:
+        try:
+            ov = getattr(mw, "_ml_mode_ov", None)
+            if ov is not None:
+                ov.hide()
+            mw._ml_mode_active = False
+            mw._ml_mode_out = False
+        except Exception:
+            pass
+
+
+def _animate_style_switch():
+    try:
+        if getattr(mw, "_ml_mode_active", False):
+            return
+        conf = get_conf()
+        new_style = "classic" if _ui_style(conf) == "ios" else "ios"
+        ov = _ml_mode_overlay()
+        if ov is None:
+            conf["ui_style"] = new_style
+            save_conf(conf)
+            _apply_ui_style()
+            return
+        c = _qt_palette(effective_dark())
+        ov.setStyleSheet("background: %s;" % c["bg"])
+        ov.setGeometry(mw.rect())
+        ov.raise_()
+        eff = ov.graphicsEffect()
+        eff.setOpacity(0.0)
+        ov.show()
+        mw._ml_mode_active = True
+        mw._ml_mode_out = False
+        from aqt.qt import QPropertyAnimation, QEasingCurve
+        old = getattr(mw, "_ml_mode_anim", None)
+        if old is not None:
+            try:
+                old.stop()
+            except Exception:
+                pass
+        anim = QPropertyAnimation(eff, b"opacity", ov)
+        anim.setDuration(110)
+        anim.setStartValue(0.0)
+        anim.setEndValue(1.0)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        def _switched():
+            try:
+                conf2 = get_conf()
+                conf2["ui_style"] = new_style
+                save_conf(conf2)
+                _apply_ui_style()
+                QTimer.singleShot(1400, _finish_mode_switch)
+            except Exception:
+                log_error("toggle ui style")
+                _finish_mode_switch()
+        anim.finished.connect(_switched)
+        anim.start()
+        mw._ml_mode_anim = anim
+    except Exception:
+        log_error("animate style switch")
+
+
 def _start_page_transition():
+    # Overlay transisi halaman dinonaktifkan: dengan wallpaper, overlay
+    # menutup daftar deck dengan wallpaper kosong ~0.7 dtk (terasa lag/blink).
+    return
     try:
         if not is_mobile_device():
             return
@@ -8197,6 +8535,15 @@ def _on_main_web_loaded(ok=True):
         pass
 
 
+def on_state_will_change(new_state, old_state):
+    try:
+        if not is_mobile_device() or not _style_active():
+            return
+        _update_topbar_for_state(new_state)
+    except Exception:
+        pass
+
+
 def on_state_did_change(new_state, old_state):
     try:
         if not is_mobile_device() or not _style_active():
@@ -8222,6 +8569,10 @@ def _mobile_ui_tick():
                 if ov is not None and ov.isVisible():
                     ov.setGeometry(mw.rect())
                     ov.raise_()
+                mov = getattr(mw, "_ml_mode_ov", None)
+                if mov is not None and mov.isVisible():
+                    mov.setGeometry(mw.rect())
+                    mov.raise_()
             except Exception:
                 pass
             _style_external_mobile_windows()
@@ -8533,7 +8884,7 @@ QDockWidget::title {{ background: {c['bar']}; padding: 6px; }}
 """
 
 
-_GENERIC_SKIP_CLASSES = ("Browser", "NewDeckStats", "StudyDeck", "SettingsDialog", "Preferences", "AddonsDialog", "Leaderboard", "DeckOptionsDialog")
+_GENERIC_SKIP_CLASSES = ("Browser", "NewDeckStats", "StudyDeck", "SettingsDialog", "Preferences", "AddonsDialog", "Leaderboard", "DeckOptionsDialog", "FilteredDeckConfigDialog")
 
 
 def _style_generic_window(w):
@@ -8932,6 +9283,10 @@ except Exception:
     pass
 gui_hooks.browser_will_show.append(on_browser_will_show)
 gui_hooks.browser_did_change_row.append(on_browser_did_change_row)
+try:
+    gui_hooks.state_will_change.append(on_state_will_change)
+except Exception:
+    pass
 try:
     gui_hooks.state_did_change.append(on_state_did_change)
 except Exception:
