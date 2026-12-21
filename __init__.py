@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 57
+ADDON_VERSION = 58
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -2132,7 +2132,7 @@ html.ml-stats .range-box {
   border-bottom: 0.5px solid var(--ml-sep) !important;
 }
 html.ml-stats .range-box .spin { display: none !important; }
-html.ml-stats .range-box > div:not(.spin) {
+html.ml-stats .range-box > div:not(.spin):not(.ml-deck-row) {
   display: flex !important;
   flex-wrap: wrap !important;
   justify-content: stretch !important;
@@ -2141,10 +2141,54 @@ html.ml-stats .range-box > div:not(.spin) {
   width: 100% !important;
   box-sizing: border-box !important;
 }
-html.ml-stats .range-box > div:not(.spin) > * {
+html.ml-stats .range-box > div:not(.spin):not(.ml-deck-row) > * {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
+html.ml-stats .range-box #statisticsSearchText { display: none !important; }
+html.ml-stats .range-box .ml-deck-row {
+  order: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+html.ml-stats .range-box .ml-deck-label {
+  flex: 0 0 auto !important;
+  color: var(--ml-text) !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+html.ml-stats .range-box .ml-deck-btn {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 44px !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  padding: 0 14px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--ml-sep) !important;
+  background: var(--ml-card) !important;
+  color: var(--ml-text) !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 44px !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  cursor: pointer !important;
+}
+html.ml-stats .range-box .ml-deck-btn:active { opacity: .68 !important; }
 html.ml-stats .range-box label {
   position: relative;
   display: inline-flex !important;
@@ -2330,6 +2374,7 @@ STATS_PAGE_JS_TEMPLATE = r"""
     var MODE = __MODE__;
     var DARK_DEFAULT = __DARK_DEFAULT__;
     var CSS = __CSS__;
+    var DECK_NAME = __DECK_NAME__;
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     var curMode = MODE;
     function isDark(){
@@ -2357,6 +2402,50 @@ STATS_PAGE_JS_TEMPLATE = r"""
         }
       } catch (e) {}
     }
+    function syncDeckRow(){
+      try {
+        var rb = document.querySelector('.range-box');
+        if (!rb) return;
+        var search = document.getElementById('statisticsSearchText');
+        if (search) search.style.display = 'none';
+        var oldRows = document.querySelectorAll('.range-box .ml-deck-row');
+        for (var k = 1; k < oldRows.length; k++) {
+          try { oldRows[k].remove(); } catch (e) {}
+        }
+        var row = document.getElementById('ml-stats-deck-row');
+        if (!row) {
+          row = document.createElement('div');
+          row.id = 'ml-stats-deck-row';
+          row.className = 'ml-deck-row';
+          var lab = document.createElement('span');
+          lab.className = 'ml-deck-label';
+          lab.textContent = 'Deck';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = 'ml-stats-deck-btn';
+          btn.className = 'ml-deck-btn';
+          btn.addEventListener('click', function (ev) {
+            try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+            try { if (window.pycmd) pycmd('ml_stats_pick_deck'); } catch (e) {}
+          });
+          row.appendChild(lab);
+          row.appendChild(btn);
+          var ref = null;
+          var kids = rb.children;
+          for (var i = 0; i < kids.length; i++) {
+            var c = kids[i];
+            if (c.id === 'statisticsSearchText' || c.classList.contains('ml-deck-row')) continue;
+            if (c.tagName === 'DIV' && !c.classList.contains('spin')) {
+              ref = c.nextSibling;
+              break;
+            }
+          }
+          if (ref) rb.insertBefore(row, ref); else rb.insertBefore(row, rb.firstChild);
+        }
+        var b = document.getElementById('ml-stats-deck-btn');
+        if (b) b.textContent = DECK_NAME || 'Deck';
+      } catch (e) {}
+    }
     function applyTheme(){
       ensureStyle();
       var d = isDark();
@@ -2366,6 +2455,7 @@ STATS_PAGE_JS_TEMPLATE = r"""
       try { h.classList.toggle('night-mode', !!d); } catch (e) {}
       try { h.style.colorScheme = d ? 'dark' : 'light'; } catch (e) {}
       syncLabels();
+      syncDeckRow();
     }
     window.__mlApplyThemeMode = function(m){ curMode = m || 'system'; applyTheme(); };
     function boot(){
@@ -2384,6 +2474,7 @@ STATS_PAGE_JS_TEMPLATE = r"""
         applyTheme();
         if (++tries > 30) clearInterval(iv);
       }, 300);
+      setInterval(function(){ syncDeckRow(); }, 500);
       var pendingApply = false;
       function scheduleApply(){
         var h = document.documentElement;
@@ -2405,6 +2496,26 @@ STATS_PAGE_JS_TEMPLATE = r"""
 """
 
 
+def _stats_deck_name():
+    try:
+        for w in QApplication.topLevelWidgets():
+            if type(w).__name__ == "NewDeckStats" and w.isVisible():
+                dc = getattr(w, "deck_chooser", None)
+                if dc is not None:
+                    nm = dc.selected_deck_name()
+                    if nm:
+                        return nm
+    except Exception:
+        pass
+    try:
+        d = mw.col.decks.current()
+        if d:
+            return d.get("name") or ""
+    except Exception:
+        pass
+    return ""
+
+
 def stats_page_js():
     mode = get_conf().get("theme_mode", "system")
     if mode not in ("system", "light", "dark"):
@@ -2414,6 +2525,7 @@ def stats_page_js():
         .replace("__MODE__", json.dumps(mode))
         .replace("__DARK_DEFAULT__", "true" if system_is_dark() else "false")
         .replace("__CSS__", json.dumps(STATS_PAGE_CSS))
+        .replace("__DECK_NAME__", json.dumps(_stats_deck_name()))
     )
 
 
@@ -2850,20 +2962,9 @@ def _style_stats_dialog(dlg):
                     v.setContentsMargins(12, 8, 12, 10)
                     v.setSpacing(8)
                     if deck_area is not None:
-                        deck_area.setParent(bottom)
-                        deck_area.setMinimumHeight(44)
-                        v.addWidget(deck_area)
                         try:
-                            dch = getattr(dlg, "deck_chooser", None)
-                            if dch is not None:
-                                try:
-                                    dch.deckLabel.setVisible(True)
-                                    dch.deck.setObjectName("mlStatsDeckBtn")
-                                    dch.deck.setMinimumHeight(42)
-                                    from aqt.qt import QSizePolicy
-                                    dch.deck.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-                                except Exception:
-                                    pass
+                            deck_area.setParent(dlg)
+                            deck_area.hide()
                         except Exception:
                             pass
                     if button_box is not None:
@@ -2895,6 +2996,11 @@ def _style_stats_dialog(dlg):
                     dlg._ml_stats_restructured = True
             except Exception:
                 log_error("stats dialog layout")
+        if deck_area is not None:
+            try:
+                deck_area.hide()
+            except Exception:
+                pass
         # apply styles
         dlg.setStyleSheet(_stats_dialog_qss(c))
         try:
@@ -4026,6 +4132,25 @@ def on_js_message(handled, message, context):
             return (True, None)
         if isinstance(message, str) and message == "ml_addsheet":
             QTimer.singleShot(0, _open_add_sheet)
+            return (True, None)
+        if isinstance(message, str) and message == "ml_stats_pick_deck":
+            def _pick_stats_deck(ctx=context):
+                try:
+                    w = None
+                    if ctx is not None and type(ctx).__name__ == "NewDeckStats":
+                        w = ctx
+                    if w is None or not w.isVisible():
+                        for cand in QApplication.topLevelWidgets():
+                            if cand.isVisible() and type(cand).__name__ == "NewDeckStats":
+                                w = cand
+                                break
+                    if w is not None:
+                        dc = getattr(w, "deck_chooser", None)
+                        if dc is not None:
+                            dc.choose_deck()
+                except Exception:
+                    log_error("stats pick deck")
+            QTimer.singleShot(0, _pick_stats_deck)
             return (True, None)
         if isinstance(message, str) and message == "ml_back":
             try:
