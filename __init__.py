@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 54
+ADDON_VERSION = 55
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -250,7 +250,7 @@ input, textarea, [contenteditable="true"] {
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
-  padding: 0 8px calc(10px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+  padding: 0 8px calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 8px !important;
   box-sizing: border-box !important;
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
@@ -304,6 +304,75 @@ input, textarea, [contenteditable="true"] {
   background: var(--ios-card) !important;
   font-weight: 700 !important;
 }
+#ml-floating-bar {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: calc(12px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
+  z-index: 99990 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 0 calc(24px + var(--ml-safe-right, 0px)) 0 calc(24px + var(--ml-safe-left, 0px)) !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  pointer-events: none !important;
+  font-family: var(--ios-font) !important;
+  background: transparent !important;
+  animation: mlDeckIn .2s ease-out both !important;
+}
+#ml-floating-bar button.ml-float-pill {
+  pointer-events: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  min-height: 46px !important;
+  padding: 0 18px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 0.5px solid rgba(255, 255, 255, .16) !important;
+  background: rgba(44, 44, 46, .80) !important;
+  color: #ffffff !important;
+  font-family: var(--ios-font) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .30) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+}
+html:not(.ml-dark) #ml-floating-bar button.ml-float-pill {
+  background: rgba(255, 255, 255, .84) !important;
+  color: #1c1c1e !important;
+  border-color: rgba(0, 0, 0, .08) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .16) !important;
+}
+#ml-floating-bar button.ml-float-pill:active { opacity: .72 !important; }
+#ml-floating-bar .ml-float-plus { font-size: 17px !important; line-height: 1 !important; font-weight: 500 !important; }
+#ml-floating-bar img.ml-float-philia-logo {
+  display: block !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  max-width: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  flex: 0 0 auto !important;
+  border: 1.5px solid rgba(255, 255, 255, .32) !important;
+  background: #2f80f7 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+html:not(.ml-dark) #ml-floating-bar img.ml-float-philia-logo { border-color: rgba(0, 0, 0, .14) !important; }
 """
 
 
@@ -940,7 +1009,7 @@ DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
-  padding: 10px 14px 14px !important;
+  padding: 10px 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
@@ -1123,6 +1192,12 @@ tr.deck.ml-selected {
   box-shadow: inset 3px 0 0 var(--ios-blue) !important;
 }
 html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !important; }
+#studiedToday, #studiedToday > span, html body.af-lay-behind > center > #studiedToday, html body.af-lay-behind > center > #studiedToday > span {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
 #studiedToday {
   display: block !important;
   max-width: 720px;
@@ -1130,7 +1205,8 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   padding: 2px 10px 12px;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--ios-muted) !important;
+  color: var(--ios-text) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
   font-family: var(--ios-font) !important;
   font-size: 12.5px;
   line-height: 1.45;
@@ -1141,7 +1217,7 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   position: fixed !important;
   left: 12px !important;
   right: 12px !important;
-  bottom: calc(12px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
+  bottom: calc(12px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
   z-index: 99998 !important;
   display: flex !important;
   align-items: center !important;
@@ -1192,7 +1268,7 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
-  padding: 0 8px calc(10px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+  padding: 0 8px calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 8px !important;
   box-sizing: border-box !important;
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
@@ -1254,7 +1330,7 @@ OVERVIEW_CSS = """
 html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
-  padding: 14px 16px 20px !important;
+  padding: 14px 16px calc(104px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 16px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
@@ -1718,7 +1794,7 @@ html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
-  padding: 0 8px calc(10px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+  padding: 0 8px calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 8px !important;
   box-sizing: border-box !important;
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
@@ -1775,6 +1851,20 @@ html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0
 """
 
 
+BOTTOM_HIDDEN_CSS = """
+html, body {
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
+}
+#outer, #header, center { display: none !important; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+"""
+
+
 PREVIEW_CSS = """
 html, body {
   overflow-x: hidden !important;
@@ -1798,7 +1888,8 @@ def css_for_context(context):
         "Reviewer": REVIEWER_CSS,
         "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
         "DeckBrowser": DECKBROWSER_CSS,
-        "DeckBrowserBottomBar": DECKBOTTOM_CSS,
+        "DeckBrowserBottomBar": BOTTOM_HIDDEN_CSS,
+        "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
         "Overview": OVERVIEW_CSS,
         "TopToolbar": TOOLBAR_CSS,
         "CardLayout": PREVIEW_CSS,
@@ -3506,6 +3597,66 @@ def effective_dark():
     return system_is_dark()
 
 
+def _safe_insets():
+    try:
+        h = mw.windowHandle()
+        if h is not None and hasattr(h, "safeAreaMargins"):
+            m = h.safeAreaMargins()
+            return (
+                max(0, int(m.top())),
+                max(0, int(m.right())),
+                max(0, int(m.bottom())),
+                max(0, int(m.left())),
+            )
+    except Exception:
+        pass
+    try:
+        from kioku.windows import safe_area
+        m = safe_area(mw)
+        return (
+            max(0, int(m.top())),
+            max(0, int(m.right())),
+            max(0, int(m.bottom())),
+            max(0, int(m.left())),
+        )
+    except Exception:
+        pass
+    return (0, 0, 0, 0)
+
+
+def _safe_vars_js(st=None, sr=None, sb=None, sl=None):
+    if st is None:
+        st, sr, sb, sl = _safe_insets()
+    return (
+        "(function(){try{var s=document.documentElement.style;"
+        f"s.setProperty('--ml-safe-top','{int(st)}px');"
+        f"s.setProperty('--ml-safe-right','{int(sr)}px');"
+        f"s.setProperty('--ml-safe-bottom','{int(sb)}px');"
+        f"s.setProperty('--ml-safe-left','{int(sl)}px');"
+        "}catch(e){}})();"
+    )
+
+
+def _publish_safe_vars():
+    try:
+        if not is_mobile_device():
+            return
+        ins = _safe_insets()
+        if getattr(mw, "_mobilelook_safe_insets", None) == ins:
+            return
+        mw._mobilelook_safe_insets = ins
+        js = _safe_vars_js(*ins)
+        for attr in ("web", "toolbarWeb"):
+            ww = getattr(mw, attr, None)
+            if ww is not None:
+                try:
+                    ww.eval(js)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+
 def style_menubar():
     try:
         if not is_mobile_device():
@@ -3851,6 +4002,7 @@ def on_webview_will_set_content(web_content, context):
             "<script>(function(){try{"
             "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
             "window.__ML_PY_VERSION=" + json.dumps(str(ADDON_VERSION)) + ";"
+            + _safe_vars_js() +
             "var PAGE_CLS=" + json.dumps(page_cls) + ";"
             "var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');"
             "window.__mlApplyTheme=function(){var m=window.__ML_THEME_MODE||'system';"
@@ -3862,6 +4014,7 @@ def on_webview_will_set_content(web_content, context):
             "window.__mlApplyTheme();if(mq){if(mq.addEventListener)mq.addEventListener('change',function(){window.__mlApplyTheme();});"
             "else if(mq.addListener)mq.addListener(function(){window.__mlApplyTheme();});}}catch(e){}})();</script>\n"
         )
+        is_hidden_bottom = name in ("DeckBrowserBottomBar", "OverviewBottomBar")
         is_editor_ctx = name in ("Editor", "NewEditor")
         if is_editor_ctx:
             # Halaman Editor memakai CSP ketat (inline script diblokir);
@@ -3874,7 +4027,7 @@ def on_webview_will_set_content(web_content, context):
                 web_content.js.append(
                     f"/_addons/{PKG}/web/page_boot.js?page=editor&mode={mode}&dark={'1' if system_is_dark() else '0'}"
                 )
-            else:
+            elif not is_hidden_bottom:
                 web_content.js.append(f"/_addons/{PKG}/web/mobile.js")
         except Exception:
             pass
@@ -4960,6 +5113,7 @@ def _mobile_ui_tick():
     _hide_all_splitters()
     _style_external_mobile_windows()
     _update_topbar_for_state()
+    _publish_safe_vars()
 
 
 def _hide_all_splitters():

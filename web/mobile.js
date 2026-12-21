@@ -1,6 +1,7 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "54";
+  var ML_JS_VERSION = "55";
+  window.__ML_JS_VERSION = ML_JS_VERSION;
   var ML_PHILIA_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBoaWxpYSBUcmFja2VyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGhpbGlhU2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMC4zNSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJmODBmNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiM0ZmM5ZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2ZmMGY1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGZpbHRlciBpZD0icGhpbGlhR2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+CiAgICAgIDxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjMuMiIgcmVzdWx0PSJiIi8+CiAgICAgIDxmZU1lcmdlPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iYiIvPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPgogICAgICA8L2ZlTWVyZ2U+CiAgICA8L2ZpbHRlcj4KICAgIDxjbGlwUGF0aCBpZD0icGhpbGlhQ2xpcCI+CiAgICAgIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgoKICA8ZyBjbGlwLXBhdGg9InVybCgjcGhpbGlhQ2xpcCkiPgogICAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjcGhpbGlhU2t5KSIvPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGtpcmkgYXRhcyAtLT4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjg1Ij4KICAgICAgPHBhdGggZD0iTS0zMCAxNTAgQyA2MCAxMzAsIDEyMCA4MCwgMTY1IDIwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDEyMCBDIDcwIDEwMCwgMTQwIDU1LCAxOTUgLTEwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDkyIEMgODAgNzIsIDE2MCAyOCwgMjI4IC0zMCIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTS0zMCAyMDUgQyA5MCAxODUsIDE2NSAxMzAsIDIxNSA2MCIgc3Ryb2tlLXdpZHRoPSIyLjYiIG9wYWNpdHk9IjAuNyIvPgogICAgPC9nPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGthbmFuIGJhd2FoIC0tPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuODUiPgogICAgICA8cGF0aCBkPSJNNTQyIDMzMCBDIDQ3MCAzNjAsIDQxMCA0MjAsIDM2MCA1MTIiIHN0cm9rZS13aWR0aD0iMi42Ii8+CiAgICAgIDxwYXRoIGQ9Ik01NDIgMzcwIEMgNDYwIDQwMCwgMzkwIDQ2NSwgMzQwIDU0MiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTTU0MiA0MTIgQyA0NTAgNDQyLCAzNzIgNTA1LCAzMTggNTQyIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNNTQyIDQ1NSBDIDQ0MCA0ODIsIDM2MCA1MzAsIDMwMCA1NDIiIHN0cm9rZS13aWR0aD0iMi42IiBvcGFjaXR5PSIwLjciLz4KICAgIDwvZz4KCiAgICA8IS0tIGthcmFrdGVyIHV0YW1hIC0tPgogICAgPGcgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9IidZdSBNaW5jaG8nLCAnTVMgTWluY2hvJywgJ0hpcmFnaW5vIE1pbmNobyBQcm9OJywgR2VvcmdpYSwgc2VyaWYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbHRlcj0idXJsKCNwaGlsaWFHbG93KSI+CiAgICAgIDx0ZXh0IHg9IjI1OCIgeT0iMjcyIiBmb250LXNpemU9IjE5NiI+5oSbPC90ZXh0PgogICAgICA8dGV4dCB4PSIyNTgiIHk9IjQzMCIgZm9udC1zaXplPSIxODIiPuWVjzwvdGV4dD4KICAgIDwvZz4KCiAgICA8IS0tIHNwYXJrbGUgLS0+CiAgICA8ZyBmaWxsPSIjZmZmZmZmIiBmaWx0ZXI9InVybCgjcGhpbGlhR2xvdykiPgogICAgICA8cGF0aCBkPSJNMzkyIDE2OCBDMzk0IDE5MCAzOTkgMTk1IDQyMSAxOTcgQzM5OSAxOTkgMzk0IDIwNCAzOTIgMjI2IEMzOTAgMjA0IDM4NSAxOTkgMzYzIDE5NyBDMzg1IDE5NSAzOTAgMTkwIDM5MiAxNjggWiIvPgogICAgICA8cGF0aCBkPSJNMzM4IDIzOCBDMzM5LjUgMjUyIDM0Mi41IDI1NSAzNTYgMjU2LjUgQzM0Mi41IDI1OCAzMzkuNSAyNjEgMzM4IDI3NSBDMzM2LjUgMjYxIDMzMy41IDI1OCAzMjAgMjU2LjUgQzMzMy41IDI1NSAzMzYuNSAyNTIgMzM4IDIzOCBaIiBvcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xNDAgMjgyIEMxNDIgMzAyIDE0Ni41IDMwNi41IDE2NiAzMDguNSBDMTQ2LjUgMzEwLjUgMTQyIDMxNSAxNDAgMzM1IEMxMzggMzE1IDEzMy41IDMxMC41IDExNCAzMDguNSBDMTMzLjUgMzA2LjUgMTM4IDMwMiAxNDAgMjgyIFoiLz4KICAgICAgPHBhdGggZD0iTTE2NiAzMTggQzE2NyAzMjggMTY5IDMzMCAxNzkgMzMxIEMxNjkgMzMyIDE2NyAzMzQgMTY2IDM0NCBDMTY1IDMzNCAxNjMgMzMyIDE1MyAzMzEgQzE2MyAzMzAgMTY1IDMyOCAxNjYgMzE4IFoiIG9wYWNpdHk9IjAuOSIvPgogICAgICA8cGF0aCBkPSJNMTIyIDM4NCBDMTIzLjUgMzk4IDEyNi41IDQwMSAxNDAgNDAyLjUgQzEyNi41IDQwNCAxMjMuNSA0MDcgMTIyIDQyMSBDMTIwLjUgNDA3IDExNy41IDQwNCAxMDQgNDAyLjUgQzExNy41IDQwMSAxMjAuNSAzOTggMTIyIDM4NCBaIiBvcGFjaXR5PSIwLjg1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDAgNDEyIEMxMDEgNDI0IDEwMyA0MjYgMTE1IDQyNyBDMTAzIDQyOCAxMDEgNDMwIDEwMCA0NDIgQzk5IDQzMCA5NyA0MjggODUgNDI3IEM5NyA0MjYgOTkgNDI0IDEwMCA0MTIgWiIgb3BhY2l0eT0iMC44Ii8+CiAgICAgIDxwYXRoIGQ9Ik03NiAzODYgQzc3IDM5NiA3OSAzOTggODkgMzk5IEM3OSA0MDAgNzcgNDAyIDc2IDQxMiBDNzUgNDAyIDczIDQwMCA2MyAzOTkgQzczIDM5OCA3NSAzOTYgNzYgMzg2IFoiIG9wYWNpdHk9IjAuNzUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=";
 
   var suppressClickUntil = 0;
@@ -34,10 +35,13 @@
       }
       var count = Object.keys(mlSelected).length;
       var bar = document.getElementById("ml-select-bar");
+      var fbar = document.getElementById("ml-floating-bar");
       if (!mlSelectMode || count === 0) {
         if (bar) bar.remove();
+        if (fbar) fbar.style.display = "";
         return;
       }
+      if (fbar) fbar.style.display = "none";
       if (!bar) {
         bar = document.createElement("div");
         bar.id = "ml-select-bar";
@@ -854,6 +858,53 @@
     } catch (err) {}
   }
 
+  function setupFloatingBar() {
+    try {
+      if (window.__ML_IS_TOPBAR === true) return;
+      if (document.getElementById("qa")) return;
+      if (document.getElementById("ml-floating-bar")) return;
+      if (document.getElementById("ml-select-bar")) return;
+      var isDeck = !!(document.querySelector("tr.deck") || document.getElementById("ml-deck-list"));
+      var isOverview = !!document.getElementById("study");
+      if (!isDeck && !isOverview) return;
+      var bar = document.createElement("div");
+      bar.id = "ml-floating-bar";
+      var addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "ml-float-pill ml-float-add";
+      var plus = document.createElement("span");
+      plus.className = "ml-float-plus";
+      plus.textContent = "＋";
+      addBtn.appendChild(plus);
+      addBtn.appendChild(document.createTextNode("Add/Export"));
+      addBtn.addEventListener("click", function (e) {
+        stop(e);
+        try { if (window.pycmd) pycmd("ml_addsheet"); } catch (err) {}
+      });
+      var philiaBtn = document.createElement("button");
+      philiaBtn.type = "button";
+      philiaBtn.className = "ml-float-pill ml-float-philia";
+      var logo = document.createElement("img");
+      logo.className = "ml-float-philia-logo";
+      logo.alt = "";
+      logo.src = ML_PHILIA_LOGO;
+      logo.setAttribute("width", "24");
+      logo.setAttribute("height", "24");
+      logo.style.cssText = "display:block;width:24px;height:24px;min-width:24px;max-width:24px;min-height:24px;max-height:24px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:1.5px solid rgba(255,255,255,.32);background:#2f80f7;box-sizing:border-box;";
+      var lbl = document.createElement("span");
+      lbl.textContent = "Philia";
+      philiaBtn.appendChild(logo);
+      philiaBtn.appendChild(lbl);
+      philiaBtn.addEventListener("click", function (e) {
+        stop(e);
+        try { if (window.pycmd) pycmd("ml_philia"); } catch (err) {}
+      });
+      bar.appendChild(addBtn);
+      bar.appendChild(philiaBtn);
+      document.body.appendChild(bar);
+    } catch (err) {}
+  }
+
   function setupBottomBar() {
     try {
       if (window.__ML_IS_TOPBAR === true) return;
@@ -1068,6 +1119,7 @@
     filterAnswerButtons();
     setupACToggle();
     setupBottomBar();
+    setupFloatingBar();
     installSwipeBack();
     lockBars();
     syncSelectionUI();
@@ -1105,6 +1157,7 @@
         disableDeckDrag();
         fixShowAnswerCounts();
         filterAnswerButtons();
+        setupFloatingBar();
         syncSelectionUI();
       }, 60);
     });
