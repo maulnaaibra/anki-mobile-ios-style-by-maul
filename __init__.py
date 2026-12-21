@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 50
+ADDON_VERSION = 51
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -348,8 +348,8 @@ html body { background-image: none !important; }
 #outer {
   border-top: 0.5px solid var(--ios-sep) !important;
   display: block !important;
-  height: calc(144px + env(safe-area-inset-bottom, 0px)) !important;
-  padding: 6px 12px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+  height: calc(144px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
+  padding: 6px calc(12px + var(--kioku-safe-right, 0px)) calc(28px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) calc(12px + var(--kioku-safe-left, 0px)) !important;
   box-sizing: border-box !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -1078,7 +1078,7 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   position: fixed !important;
   left: 12px !important;
   right: 12px !important;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(12px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
   z-index: 99998 !important;
   display: flex !important;
   align-items: center !important;
@@ -1129,7 +1129,7 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
-  padding: 0 8px calc(10px + env(safe-area-inset-bottom, 0px)) 8px !important;
+  padding: 0 8px calc(10px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
   box-sizing: border-box !important;
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
@@ -1587,7 +1587,7 @@ html body { background-image: none !important; }
   align-items: center !important;
   width: 100% !important;
   margin: 0 auto !important;
-  padding: 6px 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 6px calc(16px + var(--kioku-safe-right, 0px)) calc(16px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) calc(16px + var(--kioku-safe-left, 0px)) !important;
   background: var(--ios-bg) !important;
   box-sizing: border-box !important;
 }
@@ -1639,7 +1639,7 @@ html.ml-dark #ml-bottom-pills button.ml-bottom-pill { background: #2c2c2e !impor
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
-  padding: 0 8px calc(10px + env(safe-area-inset-bottom, 0px)) 8px !important;
+  padding: 0 8px calc(10px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
   box-sizing: border-box !important;
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
@@ -1915,7 +1915,7 @@ html.ml-stats .graphs-container {
   width: auto !important;
   max-width: 760px !important;
   margin: 10px 12px 0 12px !important;
-  padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)) 0 !important;
+  padding: 0 0 calc(24px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) 0 !important;
   box-sizing: border-box !important;
   font-size: 14px !important;
 }
