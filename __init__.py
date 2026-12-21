@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 104
-DISPLAY_VERSION = "1.0.38"
+ADDON_VERSION = 106
+DISPLAY_VERSION = "1.0.39"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -175,9 +175,7 @@ def _use_ios_ui(conf=None):
     try:
         if conf is None:
             conf = get_conf()
-        if not _style_active(conf):
-            return False
-        return _ui_style(conf) == "ios"
+        return bool(_style_active(conf))
     except Exception:
         return False
 
@@ -2806,44 +2804,25 @@ def css_for_context(context):
     conf = get_conf()
     if not _style_active(conf):
         return ""
-    style = _ui_style(conf)
-
     wu = wallpaper_url(conf)
     base = IOS_VARS + NO_DRAG_CSS + IOS_PILLBAR_CSS
-    if style == "classic":
-        extra = {
-            "Reviewer": REVIEWER_CSS,
-            "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
-            "DeckBrowser": CLASSIC_DECKBROWSER_CSS,
-            "DeckBrowserBottomBar": BOTTOM_HIDDEN_CSS,
-            "Overview": OVERVIEW_CSS,
-            "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
-            "TopToolbar": TOOLBAR_CSS,
-            "CardLayout": PREVIEW_CSS,
-            "Previewer": PREVIEW_CSS,
-            "MultiCardPreviewer": PREVIEW_CSS,
-            "AddCards": PREVIEW_CSS,
-        }.get(name, "")
-        if not extra:
-            return ""
-    else:
-        extra = {
-            "Reviewer": REVIEWER_CSS,
-            "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
-            "DeckBrowser": DECKBROWSER_CSS,
-            "DeckBrowserBottomBar": BOTTOM_HIDDEN_CSS,
-            "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
-            "Overview": OVERVIEW_CSS,
-            "TopToolbar": TOOLBAR_CSS,
-            "CardLayout": PREVIEW_CSS,
-            "Previewer": PREVIEW_CSS,
-            "MultiCardPreviewer": PREVIEW_CSS,
-            "AddCards": PREVIEW_CSS,
-            "Editor": EDITOR_PAGE_CSS,
-            "NewEditor": EDITOR_PAGE_CSS,
-        }.get(name, "")
-        if not extra:
-            return IOS_VARS + NO_DRAG_CSS
+    extra = {
+        "Reviewer": REVIEWER_CSS,
+        "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
+        "DeckBrowser": DECKBROWSER_CSS,
+        "DeckBrowserBottomBar": BOTTOM_HIDDEN_CSS,
+        "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
+        "Overview": OVERVIEW_CSS,
+        "TopToolbar": TOOLBAR_CSS,
+        "CardLayout": PREVIEW_CSS,
+        "Previewer": PREVIEW_CSS,
+        "MultiCardPreviewer": PREVIEW_CSS,
+        "AddCards": PREVIEW_CSS,
+        "Editor": EDITOR_PAGE_CSS,
+        "NewEditor": EDITOR_PAGE_CSS,
+    }.get(name, "")
+    if not extra:
+        return IOS_VARS + NO_DRAG_CSS
 
     if name == "DeckBrowser":
         extra += DECK_SELECT_CSS
@@ -6594,37 +6573,6 @@ def on_js_message(handled, message, context):
             QTimer.singleShot(0, _animate_style_switch)
             return (True, None)
         if isinstance(message, str) and message.startswith("ml_sel_mode:"):
-            active = message.split(":", 1)[1].strip() == "1"
-            def _apply_sel_mode(a=active):
-                try:
-                    if not _use_classic_ui() or getattr(mw, "state", "") != "deckBrowser":
-                        return
-                    bw = getattr(mw, "bottomWeb", None)
-                    if bw is None:
-                        return
-                    if a:
-                        try:
-                            bw.setFixedHeight(0)
-                            bw.hide()
-                        except Exception:
-                            pass
-                    else:
-                        try:
-                            bw.setMinimumHeight(0)
-                            bw.setMaximumHeight(16777215)
-                            bw.show()
-                            bw.setVisible(True)
-                            if hasattr(bw, "adjustHeightToFit"):
-                                bw.adjustHeightToFit()
-                        except Exception:
-                            pass
-                    try:
-                        _publish_safe_vars(True)
-                    except Exception:
-                        pass
-                except Exception:
-                    pass
-            QTimer.singleShot(0, _apply_sel_mode)
             return (True, None)
         if not _use_ios_ui() and not (
             isinstance(message, str) and message.startswith("ml_")
@@ -6979,7 +6927,7 @@ def on_webview_will_set_content(web_content, context):
             "else if(mq.addListener)mq.addListener(function(){window.__mlApplyTheme();});}}catch(e){}})();</script>\n"
         )
         is_hidden_bottom = name in ("DeckBrowserBottomBar", "OverviewBottomBar")
-        is_editor_ctx = style != "classic" and name in ("Editor", "NewEditor")
+        is_editor_ctx = name in ("Editor", "NewEditor")
         if is_editor_ctx:
             # Halaman Editor memakai CSP ketat (inline script diblokir);
             # pakai script eksternal dari /_addons/ yang diizinkan CSP.
@@ -8699,11 +8647,6 @@ def _apply_ui_style():
         try:
             bw = getattr(mw, "bottomWeb", None)
             if bw is not None:
-                if _use_classic_ui():
-                    bw.setMinimumHeight(0)
-                    bw.setMaximumHeight(16777215)
-                    bw.show()
-                    bw.setVisible(True)
                 try:
                     bw.adjustHeightToFit()
                 except Exception:
