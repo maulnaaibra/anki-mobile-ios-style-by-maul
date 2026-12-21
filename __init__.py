@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 76
-DISPLAY_VERSION = "1.0.13"
+ADDON_VERSION = 77
+DISPLAY_VERSION = "1.0.14"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -153,7 +153,7 @@ def _ensure_wallpaper_blur(name, blur):
     src = os.path.join(WEB_DIR, name)
     if not os.path.isfile(src):
         return ""
-    cache_name = f"wallpaper_blur_{blur}.jpg"
+    cache_name = f"wallpaper_blur2_{blur}.jpg"
     cache = os.path.join(WEB_DIR, cache_name)
     try:
         if os.path.isfile(cache) and os.path.getmtime(cache) >= os.path.getmtime(src):
@@ -167,12 +167,17 @@ def _ensure_wallpaper_blur(name, blur):
         w, h = img.width(), img.height()
         if w < 2 or h < 2:
             return ""
-        factor = max(4, min(32, blur * 2))
+        # Perkecil bertahap (halving) lalu perbesar halus = blur lembut tanpa blok-blok.
+        factor = max(3, min(40, int(blur) * 2 + 1))
         sw = max(2, w // factor)
         sh = max(2, h // factor)
-        small = img.scaled(sw, sh, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        small = img
+        while small.width() // 2 >= sw and small.height() // 2 >= sh and small.width() > 8 and small.height() > 8:
+            small = small.scaled(max(2, small.width() // 2), max(2, small.height() // 2), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        if small.width() != sw or small.height() != sh:
+            small = small.scaled(sw, sh, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
         out = small.scaled(w, h, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
-        if out.save(cache, "JPEG", 86):
+        if out.save(cache, "JPEG", 92):
             return cache_name
     except Exception:
         pass
@@ -427,30 +432,35 @@ def wallpaper_layer_css(conf, wu):
         blur = max(0, min(30, int(conf.get("blur", 0))))
     except Exception:
         blur = 0
-    if "wallpaper_blur_" in (wu or ""):
+    if "wallpaper_blur" in (wu or ""):
         blur = 0
     try:
         photo_op = max(20, min(100, int(conf.get("opacity", 100)))) / 100.0
     except Exception:
         photo_op = 1.0
     if blur > 0:
-        inset = "-30px"
+        pad = 30
+        box_css = (
+            f"top: calc(-{pad}px - var(--ml-top-h, 0px)) !important; left: -{pad}px !important; "
+            f"right: auto !important; bottom: auto !important; "
+            f"width: calc(100vw + {pad * 2}px) !important; "
+            f"height: calc(var(--ml-full-h, 100vh) + {pad * 2}px) !important;"
+        )
         transform = "scale(1.05) translateZ(0)"
         filt = f"blur({blur}px)"
     else:
-        inset = "0"
+        box_css = (
+            "top: calc(0px - var(--ml-top-h, 0px)) !important; left: 0 !important; "
+            "right: auto !important; bottom: auto !important; "
+            "width: 100vw !important; height: var(--ml-full-h, 100vh) !important;"
+        )
         transform = "none"
         filt = "none"
     return f"""
 html::before {{
   content: "";
   position: fixed !important;
-  top: {inset} !important;
-  left: {inset} !important;
-  right: {inset} !important;
-  bottom: {inset} !important;
-  width: auto !important;
-  height: auto !important;
+  {box_css}
   z-index: -2 !important;
   background-image: url("{wu}") !important;
   background-size: cover !important;
@@ -1233,6 +1243,8 @@ tr.deck + tr.deck::before {
   pointer-events: none;
 }
 tr.deck[data-ml-hidden="1"] { display: none !important; }
+#ml-deck-list tr.deck { transition: opacity .12s ease !important; }
+#ml-deck-list tr.deck.ml-fading { opacity: 0 !important; }
 tr.deck.ml-subdeck {
   background: transparent !important;
   padding: 11px 10px 11px 36px !important;
@@ -2166,7 +2178,7 @@ def css_for_context(context):
         layers = wallpaper_layer_css(conf, wu)
 
     # Untuk reviewer + bottom bar: wallpaper digambar penuh satu layar lalu disambung antar webview.
-    _preblur = "wallpaper_blur_" in (wu or "")
+    _preblur = "wallpaper_blur" in (wu or "")
     if name == "Reviewer" and wu:
         extra += _reviewer_wallpaper_css(conf, bottom=False, preblurred=_preblur)
     if name == "ReviewerBottomBar" and wu:
@@ -4529,6 +4541,7 @@ def _layout_metrics():
     try:
         wv = getattr(mw, "web", None)
         bv = getattr(mw, "bottomWeb", None)
+        tv = getattr(mw, "toolbarWeb", None)
         wh = max(0, int(wv.height())) if wv is not None else 0
         bh = 0
         if bv is not None and bv.isVisible() and not getattr(bv, "hidden", False):
@@ -4538,19 +4551,28 @@ def _layout_metrics():
                 bh = 0
         if bh <= 1:
             bh = 0
-        return (wh, bh, max(1, wh + bh))
+        th = 0
+        if tv is not None and tv.isVisible() and not getattr(tv, "hidden", False):
+            try:
+                th = max(0, int(tv.height()))
+            except Exception:
+                th = 0
+        if th <= 1:
+            th = 0
+        return (wh, bh, max(1, wh + bh + th), th)
     except Exception:
-        return (0, 0, 1)
+        return (0, 0, 1, 0)
 
 
 def _layout_vars_js():
     try:
-        wh, bh, full = _layout_metrics()
+        wh, bh, full, th = _layout_metrics()
         return (
             "(function(){try{var s=document.documentElement.style;"
             f"s.setProperty('--ml-full-h','{int(full)}px');"
             f"s.setProperty('--ml-main-h','{int(wh)}px');"
             f"s.setProperty('--ml-bar-h','{int(bh)}px');"
+            f"s.setProperty('--ml-top-h','{int(th)}px');"
             "}catch(e){}})();"
         )
     except Exception:
@@ -5390,7 +5412,7 @@ class SettingsDialog(QDialog):
                     Qt.TransformationMode.SmoothTransformation,
                 )
             for f in os.listdir(WEB_DIR):
-                if f.startswith("wallpaper.") or f.startswith("wallpaper_blur_"):
+                if f.startswith("wallpaper.") or f.startswith("wallpaper_blur"):
                     try:
                         os.remove(os.path.join(WEB_DIR, f))
                     except Exception:
@@ -5454,7 +5476,7 @@ class SettingsDialog(QDialog):
     def clear_wallpaper(self):
         try:
             for f in os.listdir(WEB_DIR):
-                if f.startswith("wallpaper.") or f.startswith("wallpaper_blur_"):
+                if f.startswith("wallpaper.") or f.startswith("wallpaper_blur"):
                     try:
                         os.remove(os.path.join(WEB_DIR, f))
                     except Exception:
