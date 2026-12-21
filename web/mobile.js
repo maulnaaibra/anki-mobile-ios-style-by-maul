@@ -120,19 +120,37 @@
     ":host * { box-sizing:border-box !important; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif !important; color:var(--ios-text,#ffffff) !important; }",
     ":host > div { display:flex !important; flex-wrap:wrap !important; align-items:center !important; justify-content:flex-start !important; gap:6px !important; margin:0 0 8px 0 !important; padding:0 !important; }",
     ".ml-lb-scroll { display:block !important; width:100% !important; max-width:100% !important; overflow-x:auto !important; -webkit-overflow-scrolling:touch !important; margin:6px 0 8px 0 !important; border-radius:14px !important; }",
-    "table.lb_table { width:max-content !important; min-width:100% !important; max-width:none !important; margin:0 !important; transform:none !important; -webkit-transform:none !important; transform-origin:initial !important; display:table !important; border-collapse:separate !important; border-spacing:0 !important; border:1px solid var(--ios-sep,rgba(84,84,88,.55)) !important; border-radius:14px !important; background:var(--ios-card2,#2c2c2e) !important; box-shadow:none !important; overflow:hidden !important; color:var(--ios-text,#ffffff) !important; }",
+    "table.lb_table { width:max-content !important; min-width:100% !important; max-width:none !important; margin:0 !important; transform:none !important; -webkit-transform:none !important; transform-origin:initial !important; display:table !important; border-collapse:separate !important; border-spacing:0 !important; border:1px solid var(--ios-sep,rgba(84,84,88,.55)) !important; border-radius:14px !important; background:var(--ios-card2,#ececf2) !important; box-shadow:none !important; overflow:hidden !important; color:var(--ios-text,#ffffff) !important; }",
     "table.lb_table th, table.lb_table td { white-space:nowrap !important; padding:9px 8px !important; text-align:center !important; font-size:13px !important; line-height:1.25 !important; border-bottom:0.5px solid rgba(128,128,128,.22) !important; background:transparent !important; }",
     "table.lb_table th { font-size:11px !important; font-weight:700 !important; color:var(--ios-muted,rgba(235,235,245,.6)) !important; }",
     "table.lb_table td { font-size:13px !important; color:var(--ios-text,#ffffff) !important; }",
     "table.lb_table tr { background:transparent !important; }",
-    "table.lb_table tr:first-child { background:var(--ios-card2,#2c2c2e) !important; }",
+    "table.lb_table tr:first-child { background:var(--ios-card2,#ececf2) !important; }",
     "table.lb_table tr:nth-child(even) { background:rgba(128,128,128,.10) !important; }",
     "table.lb_table tr:hover { background:rgba(128,128,128,.18) !important; }",
-    "table.lb_table tr td:first-child, table.lb_table tr th:first-child { border-top-left-radius:0 !important; border-bottom-left-radius:0 !important; padding-left:13px !important; }",
-    "table.lb_table tr td:last-child, table.lb_table tr th:last-child { border-top-right-radius:0 !important; border-bottom-right-radius:0 !important; padding-right:13px !important; }",
-    "table.lb_table tr:last-child td { border-bottom:none !important; }",
     "table.lb_table img { width:26px !important; height:26px !important; border-radius:50% !important; vertical-align:middle !important; object-fit:cover !important; }",
-    "table.lb_table b { font-weight:600 !important; }",
+    ".ml-lb-list { display:flex !important; flex-direction:column !important; width:100% !important; max-width:100% !important; border:1px solid var(--ios-sep,rgba(84,84,88,.55)) !important; border-radius:14px !important; overflow:hidden !important; background:var(--ios-card2,#ececf2) !important; margin:4px 0 8px 0 !important; }",
+    ".ml-lb-card { display:flex !important; flex-direction:column !important; gap:5px !important; width:100% !important; padding:10px 12px !important; box-sizing:border-box !important; border-bottom:0.5px solid rgba(128,128,128,.22) !important; background:transparent !important; }",
+    ".ml-lb-card:last-child { border-bottom:none !important; }",
+    ".ml-lb-card.ml-lb-self { box-shadow:inset 3px 0 0 var(--ios-blue,#0a84ff) !important; }",
+    ".ml-lb-top { display:flex !important; align-items:center !important; gap:8px !important; width:100% !important; min-width:0 !important; }",
+    ".ml-lb-card td { padding:0 !important; margin:0 !important; border:none !important; background:transparent !important; vertical-align:middle !important; line-height:1.25 !important; }",
+    ".ml-lb-rank { flex:0 0 auto !important; display:inline-flex !important; align-items:center !important; gap:1px !important; white-space:nowrap !important; font-size:10.5px !important; font-weight:700 !important; color:var(--ios-muted) !important; min-width:0 !important; }",
+    ".ml-lb-rank img { width:19px !important; height:19px !important; max-width:19px !important; object-fit:contain !important; vertical-align:middle !important; border-radius:0 !important; }",
+    ".ml-lb-rank span { font-size:10.5px !important; white-space:nowrap !important; }",
+    ".ml-lb-user { flex:1 1 auto !important; min-width:0 !important; overflow:hidden !important; display:block !important; }",
+    ".ml-lb-user button { display:flex !important; align-items:center !important; gap:6px !important; max-width:100% !important; min-width:0 !important; width:auto !important; padding:0 !important; margin:0 !important; background:transparent !important; border:none !important; box-shadow:none !important; color:var(--ios-text) !important; font-size:13.5px !important; font-weight:600 !important; line-height:1.2 !important; text-align:left !important; overflow:hidden !important; }",
+    ".ml-lb-user button img { width:24px !important; height:24px !important; flex:0 0 auto !important; border-radius:50% !important; object-fit:cover !important; }",
+    ".ml-lb-user b { display:block !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; font-weight:600 !important; max-width:100% !important; }",
+    ".ml-lb-user b br { display:none !important; }",
+    ".ml-lb-mainstat { flex:0 0 auto !important; max-width:48% !important; text-align:right !important; white-space:nowrap !important; overflow:hidden !important; font-size:12.5px !important; font-weight:600 !important; }",
+    ".ml-lb-mainstat * { white-space:nowrap !important; }",
+    ".ml-lb-mainstat img { width:18px !important; height:18px !important; max-width:18px !important; vertical-align:middle !important; }",
+    ".ml-lb-mainstat span { font-size:10px !important; font-weight:500 !important; opacity:.8; }",
+    ".ml-lb-meta { display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:4px 9px !important; width:100% !important; padding-left:2px !important; }",
+    ".ml-lb-meta td { display:inline-flex !important; align-items:center !important; gap:2px !important; white-space:nowrap !important; font-size:10.5px !important; font-weight:500 !important; line-height:1.2 !important; color:var(--ios-muted) !important; }",
+    ".ml-lb-meta td * { font-size:10.5px !important; color:var(--ios-muted) !important; }",
+    ".ml-lb-meta img { width:14px !important; height:14px !important; max-width:14px !important; object-fit:contain !important; vertical-align:middle !important; border-radius:0 !important; }",
     ".dropdown { display:inline-flex !important; position:relative !important; align-items:center !important; }",
     ".dropdown-button { background:var(--ios-fill,rgba(118,118,128,.24)) !important; color:var(--ios-text,#ffffff) !important; border:none !important; border-radius:10px !important; height:32px !important; min-height:32px !important; padding:5px 22px 5px 10px !important; font-size:12.5px !important; font-weight:600 !important; line-height:20px !important; cursor:pointer !important; white-space:nowrap !important; }",
     ".dropdown-button::after { right:7px !important; width:10px !important; height:10px !important; }",
@@ -161,15 +179,64 @@
         st.textContent = ML_LB_SHADOW_CSS;
         sr.appendChild(st);
       }
-      var tables = sr.querySelectorAll("table.lb_table");
+      var tables = Array.prototype.slice.call(sr.querySelectorAll("table.lb_table"));
       for (var i = 0; i < tables.length; i++) {
         var t = tables[i];
-        var p = t.parentElement || t.parentNode;
-        if (p && !(p.classList && p.classList.contains("ml-lb-scroll"))) {
-          var wrap = document.createElement("div");
-          wrap.className = "ml-lb-scroll";
-          p.insertBefore(wrap, t);
-          wrap.appendChild(t);
+        var list = document.createElement("div");
+        list.className = "ml-lb-list";
+        var trs = t.querySelectorAll("tr");
+        var count = 0;
+        for (var r = 0; r < trs.length; r++) {
+          var tr = trs[r];
+          var tds = [];
+          for (var c = 0; c < tr.children.length; c++) {
+            var ch = tr.children[c];
+            if (ch.tagName && ch.tagName.toUpperCase() === "TD") tds.push(ch);
+          }
+          if (tds.length < 3) continue;
+          var card = document.createElement("div");
+          card.className = "ml-lb-card";
+          try {
+            var bg = tr.style && tr.style.backgroundColor;
+            if (bg && bg !== "transparent" && bg.indexOf("0, 0, 0, 0") < 0 && bg.indexOf("rgba(0, 0, 0, 0)") < 0) {
+              card.classList.add("ml-lb-self");
+            }
+          } catch (e0) {}
+          var top = document.createElement("div");
+          top.className = "ml-lb-top";
+          tds[0].classList.add("ml-lb-rank");
+          tds[1].classList.add("ml-lb-user");
+          tds[2].classList.add("ml-lb-mainstat");
+          top.appendChild(tds[0]);
+          top.appendChild(tds[1]);
+          top.appendChild(tds[2]);
+          card.appendChild(top);
+          if (tds.length > 3) {
+            var meta = document.createElement("div");
+            meta.className = "ml-lb-meta";
+            for (var k = 3; k < tds.length; k++) {
+              tds[k].classList.add("ml-lb-mcell");
+              meta.appendChild(tds[k]);
+            }
+            card.appendChild(meta);
+          }
+          list.appendChild(card);
+          count++;
+        }
+        if (count > 0) {
+          var p = t.parentNode;
+          if (p) {
+            p.insertBefore(list, t);
+            t.remove();
+          }
+        } else {
+          var p2 = t.parentElement || t.parentNode;
+          if (p2 && !(p2.classList && p2.classList.contains("ml-lb-scroll"))) {
+            var wrap = document.createElement("div");
+            wrap.className = "ml-lb-scroll";
+            p2.insertBefore(wrap, t);
+            wrap.appendChild(t);
+          }
         }
       }
       if (!sr.__mlLbBound) {

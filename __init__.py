@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 47
+ADDON_VERSION = 48
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -171,6 +171,7 @@ IOS_VARS = """
   --ios-bg: #f2f2f7;
   --ios-bar: #f9f9f9;
   --ios-card: #ffffff;
+  --ios-card2: #ececf2;
   --ios-text: #000000;
   --ios-muted: rgba(60, 60, 67, .60);
   --ios-faint: rgba(60, 60, 67, .30);
@@ -188,6 +189,7 @@ html.ml-dark {
   --ios-bg: #000000;
   --ios-bar: #1c1c1e;
   --ios-card: #1c1c1e;
+  --ios-card2: #2c2c2e;
   --ios-text: #ffffff;
   --ios-muted: rgba(235, 235, 245, .60);
   --ios-faint: rgba(235, 235, 245, .30);
