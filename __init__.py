@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 99
-DISPLAY_VERSION = "1.0.33"
+ADDON_VERSION = 100
+DISPLAY_VERSION = "1.0.34"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -1591,7 +1591,7 @@ tr.deck {
   box-sizing: border-box !important;
   cursor: pointer;
   -webkit-user-drag: none !important;
-  transition: background-color .14s ease !important;
+  transition: none !important;
   animation: none !important;
 }
 tr.deck + tr.deck::before {
@@ -1727,8 +1727,6 @@ tr.deck.ml-subdeck .ml-deck-meta { grid-column: 1; margin-left: 0 !important; }
 html.ml-dark .ml-deck-meta .ml-new { color: #0a84ff !important; }
 html.ml-dark .ml-deck-meta .ml-learn { color: #ff453a !important; }
 html.ml-dark .ml-deck-meta .ml-review { color: #30d158 !important; }
-tr.deck.ml-touch, tr.deck:active { background: rgba(120, 120, 128, .16) !important; }
-html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: rgba(255, 255, 255, .08) !important; }
 tr.deck.current, tr.deck.ml-subdeck.current, tr.deck.ml-subdeck[data-depth="2"].current {
   background: transparent !important;
 }
@@ -2658,7 +2656,7 @@ tr.deck {
   box-sizing: border-box !important;
   cursor: pointer;
   -webkit-user-drag: none !important;
-  transition: background-color .14s ease, opacity .12s ease !important;
+  transition: opacity .12s ease !important;
 }
 tr.deck.ml-fading { opacity: 0 !important; }
 tr.deck[data-ml-hidden="1"] { display: none !important; }
@@ -2677,12 +2675,6 @@ html.ml-dark tr.deck.ml-subdeck {
 tr.deck.ml-subdeck[data-depth="2"] { background: #e4e4ec !important; }
 html.ml-dark tr.deck.ml-subdeck[data-depth="2"] {
   background: #2a2a2d !important;
-}
-tr.deck.ml-touch, tr.deck:active { background: #e5e5ea !important; }
-tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #e0e0e8 !important; }
-html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: #2c2c2e !important; }
-html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active {
-  background: #303033 !important;
 }
 tr.deck td, tr.deck a, tr.deck span {
   transform: none !important;
