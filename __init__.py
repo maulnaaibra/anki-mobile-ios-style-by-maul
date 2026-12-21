@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 48
+ADDON_VERSION = 49
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -4406,6 +4406,336 @@ def _style_leaderboard_window(w):
         log_error("leaderboard window style")
 
 
+def _clamp_scroll_range(sb):
+    try:
+        if sb is not None and (sb.minimum() != 0 or sb.maximum() != 0):
+            sb.setRange(0, 0)
+    except Exception:
+        pass
+
+
+def _style_memory_forest_window(w):
+    try:
+        if not is_mobile_device():
+            return
+        if not get_conf().get("enabled", True):
+            return
+        if w is mw:
+            return
+        title = (w.windowTitle() or "").lower()
+        cls = type(w).__name__.lower()
+        if "memory forest" not in title and "settingsdialog" not in cls:
+            return
+        try:
+            w.setMinimumWidth(0)
+            w.setMinimumHeight(0)
+        except Exception:
+            pass
+        from aqt.qt import (
+            QScrollArea, QWidget, QSizePolicy, QCheckBox, QLineEdit, QLabel,
+            QFormLayout, QHBoxLayout, QVBoxLayout, QBoxLayout, QAbstractButton,
+            QGridLayout,
+        )
+
+        try:
+            for _fl in w.findChildren(QFormLayout):
+                try:
+                    _fl.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
+                    _fl.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+        def _grid_choice(choice, cols):
+            try:
+                old = choice.layout()
+                if not isinstance(old, QHBoxLayout):
+                    return False
+                buts = []
+                while old.count():
+                    it = old.takeAt(0)
+                    ww = it.widget()
+                    if ww is not None and isinstance(ww, QAbstractButton):
+                        buts.append(ww)
+                if len(buts) < 2:
+                    return False
+                holder = QWidget(choice)
+                grid = QGridLayout(holder)
+                grid.setContentsMargins(0, 0, 0, 0)
+                grid.setHorizontalSpacing(8)
+                grid.setVerticalSpacing(8)
+                for idx, b in enumerate(buts):
+                    grid.addWidget(b, idx // cols, idx % cols,
+                                   Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+                old.addWidget(holder, 0, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+                holder.show()
+                return True
+            except Exception:
+                return False
+
+        def _regrid(grid, cols):
+            try:
+                items = []
+                for i in range(grid.count()):
+                    it = grid.itemAt(i)
+                    ww = it.widget()
+                    if ww is not None:
+                        items.append(ww)
+                if len(items) < 2:
+                    return False
+                while grid.count():
+                    grid.takeAt(0)
+                for idx, ww in enumerate(items):
+                    grid.addWidget(ww, idx // cols, idx % cols)
+                for c in range(grid.columnCount() + 2):
+                    grid.setColumnStretch(c, 1 if c < cols else 0)
+                return True
+            except Exception:
+                return False
+
+        # Susun ulang pilihan tombol yang terlalu lebar menjadi grid 2-3 kolom.
+        try:
+            for _cw in w.findChildren(QWidget):
+                try:
+                    if getattr(_cw, "_ml_mf_grid", False):
+                        continue
+                    if not hasattr(_cw, "buttons") or not isinstance(getattr(_cw, "buttons"), dict):
+                        continue
+                    lay0 = _cw.layout()
+                    if not isinstance(lay0, QHBoxLayout):
+                        continue
+                    buts = list(_cw.buttons.values())
+                    if len(buts) < 2:
+                        continue
+                    widths = [max(b.minimumWidth(), b.minimumSizeHint().width()) for b in buts]
+                    maxw = max(widths, default=60)
+                    total = sum(widths) + 6 * (len(buts) - 1)
+                    if total > 310 or type(_cw).__name__ in ("NatureTiles", "LayoutChoice"):
+                        cols = max(1, min(len(buts), int(330 // max(50, maxw + 8))))
+                        if cols >= len(buts) and total > 310:
+                            cols = max(2, len(buts) // 2)
+                        if _grid_choice(_cw, cols):
+                            _cw._ml_mf_grid = True
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+        def _all_layouts(layout, out):
+            if layout is None:
+                return
+            out.append(layout)
+            for _i in range(layout.count()):
+                try:
+                    sub = layout.itemAt(_i).layout()
+                    if sub is not None:
+                        _all_layouts(sub, out)
+                except Exception:
+                    pass
+
+        def _stack_row_with(tab, widget):
+            try:
+                lays = []
+                try:
+                    lays.extend(tab.findChildren(QHBoxLayout))
+                except Exception:
+                    pass
+                if tab.layout() is not None:
+                    _all_layouts(tab.layout(), lays)
+                seen = set()
+                for lay in lays:
+                    try:
+                        key = id(lay)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        if isinstance(lay, QHBoxLayout) and lay.direction() == QBoxLayout.Direction.LeftToRight:
+                            for _i in range(lay.count()):
+                                if lay.itemAt(_i).widget() is widget:
+                                    lay.setDirection(QBoxLayout.Direction.TopToBottom)
+                                    try:
+                                        lay.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                                    except Exception:
+                                        pass
+                                    return True
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+            return False
+
+        # Semua area scroll: hanya boleh geser vertikal, tidak boleh geser kiri-kanan.
+        for sa in w.findChildren(QScrollArea):
+            try:
+                if sa.objectName() == "kiokuTabStrip":
+                    continue
+                if not getattr(sa, "_ml_mf_fixed", False):
+                    sa._ml_mf_fixed = True
+                    sa.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                    sa.setWidgetResizable(True)
+                    sb = sa.horizontalScrollBar()
+                    if sb is not None:
+                        sb.rangeChanged.connect(lambda _mn, _mx, bar=sb: _clamp_scroll_range(bar))
+                    inner = sa.widget()
+                    if inner is not None:
+                        inner.setMinimumWidth(0)
+                        try:
+                            inner.setSizePolicy(QSizePolicy.Policy.Expanding, inner.sizePolicy().verticalPolicy())
+                        except Exception:
+                            pass
+                sb = sa.horizontalScrollBar()
+                if sb is not None and (sb.minimum() != 0 or sb.maximum() != 0):
+                    sb.setRange(0, 0)
+            except Exception:
+                pass
+        # Sesuaikan komponen Memory Forest agar muat di lebar HP.
+        for obj in w.findChildren(QWidget):
+            try:
+                cn = type(obj).__name__
+                if cn == "SceneryPicker":
+                    if not getattr(obj, "_ml_mf_picker", False):
+                        obj._ml_mf_picker = True
+                        obj.setMinimumWidth(0)
+                        obj.setMaximumWidth(16777215)
+                    if hasattr(obj, "_layout"):
+                        QTimer.singleShot(0, obj._layout)
+                elif cn == "SceneryTab":
+                    city = getattr(obj, "city", None)
+                    if city is not None:
+                        try:
+                            city.setMinimumWidth(50)
+                            city.setMaximumWidth(16777215)
+                        except Exception:
+                            pass
+                    cb = getattr(obj, "real_sky", None)
+                    if cb is not None and not getattr(cb, "_ml_mf_cb", False):
+                        cb._ml_mf_cb = True
+                        try:
+                            cb.setStyleSheet("QCheckBox { font-size: 12px; }")
+                        except Exception:
+                            pass
+                elif cn == "ForestTab":
+                    if not getattr(obj, "_ml_mf_fixed", False):
+                        obj._ml_mf_fixed = True
+                        tab_lays = []
+                        _all_layouts(obj.layout(), tab_lays)
+                        for lay in tab_lays:
+                            if isinstance(lay, QFormLayout):
+                                try:
+                                    lay.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
+                                except Exception:
+                                    pass
+                        for attr in ("nature", "deck_mode", "animations", "finished", "planting"):
+                            ww = getattr(obj, attr, None)
+                            if ww is not None:
+                                _stack_row_with(obj, ww)
+                        try:
+                            lp = getattr(obj, "layout_pick", None)
+                            if lp is not None:
+                                for attr in ("side", "order", "heat"):
+                                    ww = getattr(lp, attr, None)
+                                    if ww is not None:
+                                        _stack_row_with(lp.box, ww) if lp.box is not None else None
+                        except Exception:
+                            pass
+                        for lb in obj.findChildren(QLabel):
+                            try:
+                                if len(lb.text() or "") > 36:
+                                    lb.setWordWrap(True)
+                            except Exception:
+                                pass
+
+                elif cn == "HeatmapTab":
+                    if not getattr(obj, "_ml_mf_fixed", False):
+                        obj._ml_mf_fixed = True
+                        tab_lays = []
+                        _all_layouts(obj.layout(), tab_lays)
+                        for lay in tab_lays:
+                            if isinstance(lay, QFormLayout):
+                                try:
+                                    lay.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
+                                except Exception:
+                                    pass
+                        for attr in ("calendar_main", "heat_width", "streak_from", "week"):
+                            ww = getattr(obj, attr, None)
+                            if ww is not None:
+                                _stack_row_with(obj, ww)
+                        try:
+                            wr = getattr(obj, "width_row", None)
+                            if isinstance(wr, QHBoxLayout) and wr.direction() == QBoxLayout.Direction.LeftToRight:
+                                wr.setDirection(QBoxLayout.Direction.TopToBottom)
+                                try:
+                                    wr.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                                except Exception:
+                                    pass
+                        except Exception:
+                            pass
+                        for lb in obj.findChildren(QLabel):
+                            try:
+                                if lb.minimumWidth() > 60 and lb.minimumWidth() == lb.maximumWidth():
+                                    lb.setMinimumWidth(0)
+                                    lb.setMaximumWidth(16777215)
+                            except Exception:
+                                pass
+
+                    try:
+                        look = getattr(obj, "look", None)
+                        if look is not None:
+                            for gname in ("ready_grid", "tiles_grid"):
+                                grid = getattr(look, gname, None)
+                                if grid is not None:
+                                    need = False
+                                    for _gi in range(grid.count()):
+                                        pos = grid.getItemPosition(_gi)
+                                        if pos[1] >= 2:
+                                            need = True
+                                            break
+                                    if need:
+                                        _regrid(grid, 2)
+                            yy = getattr(look, "yours", None)
+                            if yy is not None:
+                                _stack_row_with(obj, yy)
+                    except Exception:
+                        pass
+                elif cn == "SceneryTab":
+                    pass
+                elif cn == "SettingsDialog":
+                    pass
+            except Exception:
+                pass
+        # Pastikan halaman tab tidak lebih lebar dari viewport.
+        try:
+            from aqt.qt import QTabWidget
+            for tw in w.findChildren(QTabWidget):
+                for i in range(tw.count()):
+                    page = tw.widget(i)
+                    if page is None:
+                        continue
+                    try:
+                        page.setMinimumWidth(0)
+                        if isinstance(page, QScrollArea):
+                            vp = page.viewport()
+                            inner = page.widget()
+                            if inner is not None and vp is not None and vp.width() > 10:
+                                inner.setMinimumWidth(0)
+                                try:
+                                    inner.updateGeometry()
+                                except Exception:
+                                    pass
+                        else:
+                            try:
+                                page.updateGeometry()
+                            except Exception:
+                                pass
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+    except Exception:
+        log_error("memory forest window style")
+
+
 def _style_external_mobile_windows():
     try:
         if not is_mobile_device():
@@ -4416,6 +4746,7 @@ def _style_external_mobile_windows():
                     continue
                 if getattr(w, "_ml_window_kind", None) in ("stats", "browser"):
                     continue
+                _style_memory_forest_window(w)
                 _style_leaderboard_window(w)
             except Exception:
                 pass
