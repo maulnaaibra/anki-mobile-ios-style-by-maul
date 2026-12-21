@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 78
-DISPLAY_VERSION = "1.0.15"
+ADDON_VERSION = 79
+DISPLAY_VERSION = "1.0.16"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -1269,6 +1269,10 @@ tr.deck td, tr.deck.current td, tr.deck:hover td {
 tr.deck td.decktd {
   grid-column: 1;
   grid-row: 1;
+  display: grid !important;
+  grid-template-columns: 24px minmax(0, 1fr) !important;
+  column-gap: 2px !important;
+  align-items: start !important;
   min-width: 0;
   max-width: 100% !important;
   overflow: hidden;
@@ -1277,6 +1281,9 @@ tr.deck td.decktd {
   align-self: stretch !important;
   text-align: left !important;
   -webkit-text-align: left !important;
+}
+tr.deck.ml-subdeck td.decktd {
+  grid-template-columns: minmax(0, 1fr) !important;
 }
 tr.deck td:nth-of-type(2), tr.deck td:nth-of-type(3), tr.deck td:nth-of-type(4) {
   display: none !important;
@@ -1294,26 +1301,36 @@ tr.deck .gears {
 }
 html.ml-dark tr.deck .gears { filter: invert(1) !important; opacity: .55; }
 tr.deck a.deck {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
   color: var(--ios-text) !important;
   font-family: var(--ios-font) !important;
   font-size: 17px !important;
   font-weight: 700 !important;
   line-height: 1.25 !important;
   text-decoration: none !important;
-  display: inline !important;
+  display: block !important;
   white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+tr.deck.ml-subdeck a.deck {
+  grid-column: 1;
 }
 tr.deck.ml-subdeck a.deck {
   font-size: 16px !important;
   font-weight: 400 !important;
 }
 tr.deck a.collapse {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
-  margin: 0 2px 0 -2px !important;
+  margin: 2px 0 0 0 !important;
   padding: 0 !important;
   background: transparent !important;
   color: var(--ios-muted) !important;
@@ -1326,11 +1343,13 @@ tr.deck a.collapse {
 }
 tr.deck span.collapse, tr.deck.ml-subdeck a.collapse { display: none !important; }
 .ml-deck-meta {
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 4px;
-  margin: 4px 0 0 24px;
+  margin: 4px 0 0 0 !important;
   padding: 0 !important;
   font-family: var(--ios-font) !important;
   font-size: 13px !important;
@@ -1339,7 +1358,7 @@ tr.deck span.collapse, tr.deck.ml-subdeck a.collapse { display: none !important;
   color: var(--ios-text) !important;
   white-space: nowrap;
 }
-tr.deck.ml-subdeck .ml-deck-meta { margin-left: 0 !important; }
+tr.deck.ml-subdeck .ml-deck-meta { grid-column: 1; margin-left: 0 !important; }
 
 .ml-deck-meta .ml-total { color: var(--ios-text) !important; font-weight: 700; }
 .ml-deck-meta .ml-sep { color: var(--ios-faint) !important; font-weight: 400; margin: 0 1px; }
