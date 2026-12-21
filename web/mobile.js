@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var ML_JS_VERSION = "54";
   var ML_PHILIA_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBoaWxpYSBUcmFja2VyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGhpbGlhU2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMC4zNSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJmODBmNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiM0ZmM5ZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2ZmMGY1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGZpbHRlciBpZD0icGhpbGlhR2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+CiAgICAgIDxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjMuMiIgcmVzdWx0PSJiIi8+CiAgICAgIDxmZU1lcmdlPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iYiIvPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPgogICAgICA8L2ZlTWVyZ2U+CiAgICA8L2ZpbHRlcj4KICAgIDxjbGlwUGF0aCBpZD0icGhpbGlhQ2xpcCI+CiAgICAgIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgoKICA8ZyBjbGlwLXBhdGg9InVybCgjcGhpbGlhQ2xpcCkiPgogICAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjcGhpbGlhU2t5KSIvPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGtpcmkgYXRhcyAtLT4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjg1Ij4KICAgICAgPHBhdGggZD0iTS0zMCAxNTAgQyA2MCAxMzAsIDEyMCA4MCwgMTY1IDIwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDEyMCBDIDcwIDEwMCwgMTQwIDU1LCAxOTUgLTEwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDkyIEMgODAgNzIsIDE2MCAyOCwgMjI4IC0zMCIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTS0zMCAyMDUgQyA5MCAxODUsIDE2NSAxMzAsIDIxNSA2MCIgc3Ryb2tlLXdpZHRoPSIyLjYiIG9wYWNpdHk9IjAuNyIvPgogICAgPC9nPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGthbmFuIGJhd2FoIC0tPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuODUiPgogICAgICA8cGF0aCBkPSJNNTQyIDMzMCBDIDQ3MCAzNjAsIDQxMCA0MjAsIDM2MCA1MTIiIHN0cm9rZS13aWR0aD0iMi42Ii8+CiAgICAgIDxwYXRoIGQ9Ik01NDIgMzcwIEMgNDYwIDQwMCwgMzkwIDQ2NSwgMzQwIDU0MiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTTU0MiA0MTIgQyA0NTAgNDQyLCAzNzIgNTA1LCAzMTggNTQyIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNNTQyIDQ1NSBDIDQ0MCA0ODIsIDM2MCA1MzAsIDMwMCA1NDIiIHN0cm9rZS13aWR0aD0iMi42IiBvcGFjaXR5PSIwLjciLz4KICAgIDwvZz4KCiAgICA8IS0tIGthcmFrdGVyIHV0YW1hIC0tPgogICAgPGcgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9IidZdSBNaW5jaG8nLCAnTVMgTWluY2hvJywgJ0hpcmFnaW5vIE1pbmNobyBQcm9OJywgR2VvcmdpYSwgc2VyaWYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbHRlcj0idXJsKCNwaGlsaWFHbG93KSI+CiAgICAgIDx0ZXh0IHg9IjI1OCIgeT0iMjcyIiBmb250LXNpemU9IjE5NiI+5oSbPC90ZXh0PgogICAgICA8dGV4dCB4PSIyNTgiIHk9IjQzMCIgZm9udC1zaXplPSIxODIiPuWVjzwvdGV4dD4KICAgIDwvZz4KCiAgICA8IS0tIHNwYXJrbGUgLS0+CiAgICA8ZyBmaWxsPSIjZmZmZmZmIiBmaWx0ZXI9InVybCgjcGhpbGlhR2xvdykiPgogICAgICA8cGF0aCBkPSJNMzkyIDE2OCBDMzk0IDE5MCAzOTkgMTk1IDQyMSAxOTcgQzM5OSAxOTkgMzk0IDIwNCAzOTIgMjI2IEMzOTAgMjA0IDM4NSAxOTkgMzYzIDE5NyBDMzg1IDE5NSAzOTAgMTkwIDM5MiAxNjggWiIvPgogICAgICA8cGF0aCBkPSJNMzM4IDIzOCBDMzM5LjUgMjUyIDM0Mi41IDI1NSAzNTYgMjU2LjUgQzM0Mi41IDI1OCAzMzkuNSAyNjEgMzM4IDI3NSBDMzM2LjUgMjYxIDMzMy41IDI1OCAzMjAgMjU2LjUgQzMzMy41IDI1NSAzMzYuNSAyNTIgMzM4IDIzOCBaIiBvcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xNDAgMjgyIEMxNDIgMzAyIDE0Ni41IDMwNi41IDE2NiAzMDguNSBDMTQ2LjUgMzEwLjUgMTQyIDMxNSAxNDAgMzM1IEMxMzggMzE1IDEzMy41IDMxMC41IDExNCAzMDguNSBDMTMzLjUgMzA2LjUgMTM4IDMwMiAxNDAgMjgyIFoiLz4KICAgICAgPHBhdGggZD0iTTE2NiAzMTggQzE2NyAzMjggMTY5IDMzMCAxNzkgMzMxIEMxNjkgMzMyIDE2NyAzMzQgMTY2IDM0NCBDMTY1IDMzNCAxNjMgMzMyIDE1MyAzMzEgQzE2MyAzMzAgMTY1IDMyOCAxNjYgMzE4IFoiIG9wYWNpdHk9IjAuOSIvPgogICAgICA8cGF0aCBkPSJNMTIyIDM4NCBDMTIzLjUgMzk4IDEyNi41IDQwMSAxNDAgNDAyLjUgQzEyNi41IDQwNCAxMjMuNSA0MDcgMTIyIDQyMSBDMTIwLjUgNDA3IDExNy41IDQwNCAxMDQgNDAyLjUgQzExNy41IDQwMSAxMjAuNSAzOTggMTIyIDM4NCBaIiBvcGFjaXR5PSIwLjg1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDAgNDEyIEMxMDEgNDI0IDEwMyA0MjYgMTE1IDQyNyBDMTAzIDQyOCAxMDEgNDMwIDEwMCA0NDIgQzk5IDQzMCA5NyA0MjggODUgNDI3IEM5NyA0MjYgOTkgNDI0IDEwMCA0MTIgWiIgb3BhY2l0eT0iMC44Ii8+CiAgICAgIDxwYXRoIGQ9Ik03NiAzODYgQzc3IDM5NiA3OSAzOTggODkgMzk5IEM3OSA0MDAgNzcgNDAyIDc2IDQxMiBDNzUgNDAyIDczIDQwMCA2MyAzOTkgQzczIDM5OCA3NSAzOTYgNzYgMzg2IFoiIG9wYWNpdHk9IjAuNzUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=";
 
   var suppressClickUntil = 0;
@@ -878,7 +879,24 @@
       var philiaBtn = document.createElement("button");
       philiaBtn.type = "button";
       philiaBtn.className = "ml-bottom-pill ml-philia-pill";
-      philiaBtn.innerHTML = '<img class="ml-philia-logo" alt="" src="' + ML_PHILIA_LOGO + '"><span>Philia</span>';
+      philiaBtn.style.display = "inline-flex";
+      philiaBtn.style.alignItems = "center";
+      philiaBtn.style.justifyContent = "center";
+      philiaBtn.style.gap = "7px";
+      philiaBtn.style.minHeight = "46px";
+      philiaBtn.style.padding = "0 16px";
+      philiaBtn.style.borderRadius = "999px";
+      var logo = document.createElement("img");
+      logo.className = "ml-philia-logo";
+      logo.alt = "";
+      logo.src = ML_PHILIA_LOGO;
+      logo.setAttribute("width", "24");
+      logo.setAttribute("height", "24");
+      logo.style.cssText = "display:block;width:24px;height:24px;min-width:24px;max-width:24px;min-height:24px;max-height:24px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:1.5px solid rgba(255,255,255,.30);background:#2f80f7;box-sizing:border-box;";
+      var label = document.createElement("span");
+      label.textContent = "Philia";
+      philiaBtn.appendChild(logo);
+      philiaBtn.appendChild(label);
       philiaBtn.addEventListener("click", function (e) {
         stop(e);
         try { if (window.pycmd) pycmd("ml_philia"); } catch (err) {}
@@ -886,6 +904,12 @@
       wrap.appendChild(addBtn);
       wrap.appendChild(philiaBtn);
       td.appendChild(wrap);
+      try {
+        if (window.__ML_PY_VERSION && window.pycmd) {
+          setTimeout(function () { try { pycmd("ml_bottom_fit"); } catch (err) {} }, 80);
+          setTimeout(function () { try { pycmd("ml_bottom_fit"); } catch (err) {} }, 350);
+        }
+      } catch (err) {}
     } catch (err) {}
   }
 
@@ -1003,10 +1027,42 @@
     } catch (err) {}
   };
 
+  function checkPyVersion() {
+    try {
+      if (window.__ML_IS_TOPBAR === true) return;
+      if (document.getElementById("qa") || document.getElementById("study") || document.getElementById("outer")) return;
+      if (!document.getElementById("ml-deck-list")) return;
+      if (String(window.__ML_PY_VERSION || "") === ML_JS_VERSION) return;
+      if (document.getElementById("ml-restart-notice")) return;
+      var ov = document.createElement("div");
+      ov.id = "ml-restart-notice";
+      ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;";
+      var card = document.createElement("div");
+      card.style.cssText = "width:100%;max-width:340px;background:var(--ios-card,#1c1c1e);color:var(--ios-text,#ffffff);border-radius:18px;padding:20px 18px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5);border:1px solid var(--ios-sep,rgba(84,84,88,.55));text-align:center;";
+      var title = document.createElement("div");
+      title.textContent = "Update perlu restart Kioku";
+      title.style.cssText = "font-size:17px;font-weight:700;margin-bottom:8px;";
+      var body = document.createElement("div");
+      body.textContent = "Versi baru sudah terpasang, tapi Kioku masih menjalankan kode lama. Tutup paksa Kioku (swipe up dari app switcher), lalu buka lagi dari home screen.";
+      body.style.cssText = "font-size:14px;line-height:1.45;opacity:.86;";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Mengerti";
+      btn.style.cssText = "display:block;width:100%;margin-top:16px;padding:12px;border:none;border-radius:12px;background:var(--ios-blue,#0a84ff);color:#ffffff;font-size:16px;font-weight:700;";
+      btn.addEventListener("click", function (e) { stop(e); try { ov.remove(); } catch (err) {} });
+      card.appendChild(title);
+      card.appendChild(body);
+      card.appendChild(btn);
+      ov.appendChild(card);
+      document.body.appendChild(ov);
+    } catch (err) {}
+  }
+
   function runAll() {
     markDepths();
     groupDecks();
     enhanceLeaderboard();
+    checkPyVersion();
     disableDeckDrag();
     fixShowAnswerCounts();
     filterAnswerButtons();

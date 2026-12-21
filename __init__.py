@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 53
+ADDON_VERSION = 54
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -3666,6 +3666,15 @@ def _popup_menu_by_name(name):
         log_error("popup menu")
 
 
+def _refit_bottom_bar():
+    try:
+        bw = getattr(mw, "bottomWeb", None)
+        if bw is not None and hasattr(bw, "adjustHeightToFit"):
+            bw.adjustHeightToFit()
+    except Exception:
+        pass
+
+
 def _open_add_sheet():
     try:
         web = getattr(mw, "web", None)
@@ -3700,6 +3709,9 @@ def on_js_message(handled, message, context):
             return (True, None)
         if isinstance(message, str) and message == "ml_theme_menu":
             QTimer.singleShot(0, _popup_theme_menu)
+            return (True, None)
+        if isinstance(message, str) and message == "ml_bottom_fit":
+            QTimer.singleShot(0, _refit_bottom_bar)
             return (True, None)
         if isinstance(message, str) and message == "ml_philia":
             QTimer.singleShot(0, open_philia_tracker)
@@ -3838,6 +3850,7 @@ def on_webview_will_set_content(web_content, context):
         theme_js = (
             "<script>(function(){try{"
             "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
+            "window.__ML_PY_VERSION=" + json.dumps(str(ADDON_VERSION)) + ";"
             "var PAGE_CLS=" + json.dumps(page_cls) + ";"
             "var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');"
             "window.__mlApplyTheme=function(){var m=window.__ML_THEME_MODE||'system';"
@@ -4277,6 +4290,35 @@ def _clean_pycache():
         pass
 
 
+def _quit_app_for_update():
+    try:
+        time.sleep(0.05)
+    except Exception:
+        pass
+    try:
+        os._exit(0)
+    except Exception:
+        pass
+
+
+def _finish_update_message(ver):
+    try:
+        msg = QMessageBox(mw)
+        msg.setWindowTitle("Update Mobile Look")
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setText(f"Update v{ver} terpasang.")
+        msg.setInformativeText(
+            "Kioku akan ditutup otomatis. Buka lagi dari home screen untuk memuat versi baru."
+        )
+        msg.setStandardButtons(QMessageBox.StandardButton.Ok)
+        if is_mobile_device():
+            QTimer.singleShot(1800, _quit_app_for_update)
+        msg.exec()
+    except Exception:
+        if is_mobile_device():
+            _quit_app_for_update()
+
+
 def _check_update_worker(manual=False):
     if not _update_lock.acquire(blocking=False):
         return
@@ -4353,7 +4395,9 @@ def _check_update_worker(manual=False):
             os.replace(tmp, dst)
         _write_installed_marker(remote_ver)
         _clean_pycache()
-        if manual:
+        if is_mobile_device():
+            _run_on_main(lambda v=remote_ver: _finish_update_message(v))
+        elif manual:
             _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update v{remote_ver} terpasang. Tutup paksa Kioku lalu buka lagi."))
         else:
             _run_on_main(lambda: QMessageBox.information(
