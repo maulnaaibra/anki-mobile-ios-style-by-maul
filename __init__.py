@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 49
+ADDON_VERSION = 50
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -4754,9 +4754,76 @@ def _style_external_mobile_windows():
         pass
 
 
+def _update_topbar_for_state():
+    try:
+        if not is_mobile_device():
+            return
+        tb = getattr(mw, "toolbarWeb", None)
+        if tb is None:
+            return
+        conf = get_conf()
+        state = getattr(mw, "state", "")
+        show = True
+        if conf.get("enabled", True):
+            show = (state == "deckBrowser")
+        if show:
+            try:
+                if not tb.isVisible() or getattr(tb, "hidden", False):
+                    try:
+                        tb.show()
+                    except Exception:
+                        pass
+                    try:
+                        tb.setVisible(True)
+                    except Exception:
+                        pass
+                    try:
+                        tb.setMaximumHeight(16777215)
+                        tb.setMinimumHeight(0)
+                    except Exception:
+                        pass
+                    try:
+                        tb.adjustHeightToFit()
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+        else:
+            try:
+                if tb.isVisible() or tb.maximumHeight() != 0:
+                    try:
+                        tb.hide()
+                    except Exception:
+                        pass
+                    try:
+                        tb.setVisible(False)
+                    except Exception:
+                        pass
+                    try:
+                        tb.setFixedHeight(0)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def on_state_did_change(new_state, old_state):
+    try:
+        if not is_mobile_device():
+            return
+        QTimer.singleShot(0, _update_topbar_for_state)
+        QTimer.singleShot(120, _update_topbar_for_state)
+        QTimer.singleShot(350, _update_topbar_for_state)
+    except Exception:
+        pass
+
+
 def _mobile_ui_tick():
     _hide_all_splitters()
     _style_external_mobile_windows()
+    _update_topbar_for_state()
 
 
 def _hide_all_splitters():
@@ -4918,6 +4985,7 @@ def on_main_window_ready():
     try:
         if is_mobile_device():
             _mobile_ui_tick()
+            _update_topbar_for_state()
             t = QTimer(mw)
             t.setInterval(700)
             t.timeout.connect(_mobile_ui_tick)
@@ -4943,3 +5011,7 @@ gui_hooks.webview_did_inject_style_into_page.append(on_webview_did_inject_style_
 gui_hooks.stats_dialog_will_show.append(on_stats_dialog_will_show)
 gui_hooks.browser_will_show.append(on_browser_will_show)
 gui_hooks.browser_did_change_row.append(on_browser_did_change_row)
+try:
+    gui_hooks.state_did_change.append(on_state_did_change)
+except Exception:
+    pass
