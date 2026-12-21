@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 55
+ADDON_VERSION = 56
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -4025,10 +4025,10 @@ def on_webview_will_set_content(web_content, context):
         try:
             if is_editor_ctx:
                 web_content.js.append(
-                    f"/_addons/{PKG}/web/page_boot.js?page=editor&mode={mode}&dark={'1' if system_is_dark() else '0'}"
+                    f"/_addons/{PKG}/web/page_boot.js?page=editor&mode={mode}&dark={'1' if system_is_dark() else '0'}&v={ADDON_VERSION}"
                 )
             elif not is_hidden_bottom:
-                web_content.js.append(f"/_addons/{PKG}/web/mobile.js")
+                web_content.js.append(f"/_addons/{PKG}/web/mobile.js?v={ADDON_VERSION}")
         except Exception:
             pass
     except Exception as e:
@@ -4723,8 +4723,24 @@ def _style_memory_forest_window(w):
         from aqt.qt import (
             QScrollArea, QWidget, QSizePolicy, QCheckBox, QLineEdit, QLabel,
             QFormLayout, QHBoxLayout, QVBoxLayout, QBoxLayout, QAbstractButton,
-            QGridLayout,
+            QGridLayout, QSize,
         )
+
+        try:
+            _scr = QApplication.primaryScreen()
+            avail_w = int(_scr.availableGeometry().width()) if _scr is not None else 430
+            avail_h = int(_scr.availableGeometry().height()) if _scr is not None else 800
+            try:
+                parent_w = int(mw.width()) if mw is not None else 0
+            except Exception:
+                parent_w = 0
+            if 300 <= parent_w < 600:
+                target_w = max(300, min(parent_w, avail_w if avail_w > 0 else parent_w))
+            else:
+                target_w = min(max(320, avail_w if avail_w > 0 else 430), 560)
+        except Exception:
+            target_w = 390
+            avail_h = 800
 
         try:
             for _fl in w.findChildren(QFormLayout):
@@ -4800,9 +4816,10 @@ def _style_memory_forest_window(w):
                     widths = [max(b.minimumWidth(), b.minimumSizeHint().width()) for b in buts]
                     maxw = max(widths, default=60)
                     total = sum(widths) + 6 * (len(buts) - 1)
-                    if total > 310 or type(_cw).__name__ in ("NatureTiles", "LayoutChoice"):
-                        cols = max(1, min(len(buts), int(330 // max(50, maxw + 8))))
-                        if cols >= len(buts) and total > 310:
+                    avail_btns = max(160, target_w - 58)
+                    if total > avail_btns or type(_cw).__name__ in ("NatureTiles", "LayoutChoice"):
+                        cols = max(1, min(len(buts), int(avail_btns // max(46, maxw + 8))))
+                        if cols >= len(buts) and total > avail_btns:
                             cols = max(2, len(buts) // 2)
                         if _grid_choice(_cw, cols):
                             _cw._ml_mf_grid = True
@@ -4810,6 +4827,47 @@ def _style_memory_forest_window(w):
                     pass
         except Exception:
             pass
+
+        def _fix_customize(obj):
+            try:
+                if getattr(obj, "_ml_mf_cust", False):
+                    return
+                for grid in obj.findChildren(QGridLayout):
+                    try:
+                        if grid.count() < 4:
+                            continue
+                        entries = []
+                        for i in range(grid.count()):
+                            it = grid.itemAt(i)
+                            if it is None:
+                                continue
+                            pos = grid.getItemPosition(i)
+                            entries.append((pos[0], pos[1], it))
+                        entries.sort(key=lambda e: (e[0], e[1]))
+                        pairs = []
+                        pending = None
+                        for _r, _c, it in entries:
+                            ww = it.widget()
+                            if isinstance(ww, QLabel):
+                                pending = ww
+                            elif it.layout() is not None and pending is not None:
+                                pairs.append((pending, it.layout()))
+                                pending = None
+                        if not pairs:
+                            continue
+                        while grid.count():
+                            grid.takeAt(0)
+                        for c in range(max(4, grid.columnCount())):
+                            grid.setColumnStretch(c, 0)
+                        for idx, (lbl, lay) in enumerate(pairs):
+                            grid.addWidget(lbl, idx, 0)
+                            grid.addLayout(lay, idx, 1)
+                        grid.setColumnStretch(1, 1)
+                    except Exception:
+                        pass
+                obj._ml_mf_cust = True
+            except Exception:
+                pass
 
         def _all_layouts(layout, out):
             if layout is None:
@@ -4882,28 +4940,128 @@ def _style_memory_forest_window(w):
         for obj in w.findChildren(QWidget):
             try:
                 cn = type(obj).__name__
+                try:
+                    if isinstance(obj, QLabel):
+                        txt = (obj.text() or "").strip()
+                        if txt:
+                            if len(txt) > 18 and not obj.wordWrap():
+                                obj.setWordWrap(True)
+                            obj.setMinimumWidth(0)
+                            obj.setMaximumWidth(16777215)
+                    elif isinstance(obj, QPushButton):
+                        txt = obj.text() or ""
+                        if len(txt) > 24:
+                            obj.setMinimumWidth(0)
+                            obj.setMaximumWidth(16777215)
+                            obj.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+                            if not getattr(obj, "_ml_mf_btn", False):
+                                obj._ml_mf_btn = True
+                                try:
+                                    obj.setIconSize(QSize(22, 22))
+                                except Exception:
+                                    pass
+                                try:
+                                    base = obj.styleSheet() or ""
+                                    obj.setStyleSheet(base + "\nQPushButton { font-size: 12px; padding: 5px 6px; }")
+                                except Exception:
+                                    pass
+                    elif isinstance(obj, QLineEdit):
+                        kw = getattr(obj, "_ml_mf_keep_w", None)
+                        if kw:
+                            if obj.minimumWidth() != kw or obj.maximumWidth() != kw:
+                                obj.setFixedWidth(int(kw))
+                        else:
+                            if obj.minimumWidth() > 0:
+                                obj.setMinimumWidth(0)
+                            if obj.maximumWidth() != 16777215:
+                                obj.setMaximumWidth(16777215)
+                            obj.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+                    elif type(obj).__name__ == "QComboBox":
+                        obj.setMinimumWidth(0)
+                        try:
+                            obj.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+                            obj.setMinimumContentsLength(6)
+                        except Exception:
+                            pass
+                except Exception:
+                    pass
                 if cn == "SceneryPicker":
+                    obj.setMinimumWidth(0)
+                    obj.setMaximumWidth(16777215)
+                    obj.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
                     if not getattr(obj, "_ml_mf_picker", False):
                         obj._ml_mf_picker = True
-                        obj.setMinimumWidth(0)
-                        obj.setMaximumWidth(16777215)
+                        sr = getattr(obj, "search", None)
+                        if sr is not None:
+                            sr._ml_mf_keep_w = 180
+                            try:
+                                sr.setFixedWidth(180)
+                            except Exception:
+                                pass
+                        for _sa in obj.findChildren(QScrollArea):
+                            try:
+                                inner = _sa.widget()
+                                if inner is not None:
+                                    inner.setMinimumWidth(0)
+                                    inner.setSizePolicy(QSizePolicy.Policy.Expanding, inner.sizePolicy().verticalPolicy())
+                            except Exception:
+                                pass
                     if hasattr(obj, "_layout"):
-                        QTimer.singleShot(0, obj._layout)
+                        try:
+                            curw = int(obj.width())
+                            if getattr(obj, "_ml_mf_lastw", None) != curw:
+                                obj._ml_mf_lastw = curw
+                                QTimer.singleShot(0, obj._layout)
+                        except Exception:
+                            pass
                 elif cn == "SceneryTab":
                     city = getattr(obj, "city", None)
                     if city is not None:
                         try:
-                            city.setMinimumWidth(50)
+                            city.setMinimumWidth(0)
                             city.setMaximumWidth(16777215)
+                            city.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
                         except Exception:
                             pass
                     cb = getattr(obj, "real_sky", None)
-                    if cb is not None and not getattr(cb, "_ml_mf_cb", False):
-                        cb._ml_mf_cb = True
+                    if cb is not None:
+                        if not getattr(obj, "_ml_mf_cb", False):
+                            cb._ml_mf_cb = True
+                            try:
+                                cb.setStyleSheet("QCheckBox { font-size: 12px; }")
+                            except Exception:
+                                pass
+                        if not getattr(obj, "_ml_mf_sky", False):
+                            obj._ml_mf_sky = True
+                            _stack_row_with(obj, cb)
+                    _stack = getattr(obj, "stack", None)
+                    if _stack is not None:
                         try:
-                            cb.setStyleSheet("QCheckBox { font-size: 12px; }")
+                            _stack.setMinimumWidth(0)
+                            _stack.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+                            for _si in range(_stack.count()):
+                                _pg = _stack.widget(_si)
+                                if _pg is not None:
+                                    _pg.setMinimumWidth(0)
                         except Exception:
                             pass
+                elif cn == "SurprisePage":
+                    if not getattr(obj, "_ml_mf_sk", False):
+                        obj._ml_mf_sk = True
+                        _hdr = getattr(obj, "title", None) or getattr(obj, "note", None)
+                        if _hdr is not None:
+                            _stack_row_with(obj, _hdr)
+                        _nt = getattr(obj, "note", None)
+                        if _nt is not None:
+                            _stack_row_with(obj, _nt)
+                        _pk = getattr(obj, "picker", None)
+                        if _pk is not None:
+                            try:
+                                _pk.setMinimumWidth(0)
+                            except Exception:
+                                pass
+                elif cn == "Customize":
+                    _fix_customize(obj)
                 elif cn == "ForestTab":
                     if not getattr(obj, "_ml_mf_fixed", False):
                         obj._ml_mf_fixed = True
@@ -4987,8 +5145,6 @@ def _style_memory_forest_window(w):
                                 _stack_row_with(obj, yy)
                     except Exception:
                         pass
-                elif cn == "SceneryTab":
-                    pass
                 elif cn == "SettingsDialog":
                     pass
             except Exception:
@@ -4997,17 +5153,23 @@ def _style_memory_forest_window(w):
         try:
             from aqt.qt import QTabWidget
             for tw in w.findChildren(QTabWidget):
+                try:
+                    tw.setMinimumWidth(0)
+                    tw.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+                except Exception:
+                    pass
                 for i in range(tw.count()):
                     page = tw.widget(i)
                     if page is None:
                         continue
                     try:
                         page.setMinimumWidth(0)
+                        page.setSizePolicy(QSizePolicy.Policy.Ignored, page.sizePolicy().verticalPolicy())
                         if isinstance(page, QScrollArea):
-                            vp = page.viewport()
                             inner = page.widget()
-                            if inner is not None and vp is not None and vp.width() > 10:
+                            if inner is not None:
                                 inner.setMinimumWidth(0)
+                                inner.setSizePolicy(QSizePolicy.Policy.Ignored, inner.sizePolicy().verticalPolicy())
                                 try:
                                     inner.updateGeometry()
                                 except Exception:
@@ -5019,6 +5181,23 @@ def _style_memory_forest_window(w):
                                 pass
                     except Exception:
                         pass
+        except Exception:
+            pass
+        # Kunci lebar dialog ke ukuran layar HP (hindari jendela lebih lebar dari layar).
+        try:
+            w.setMaximumWidth(16777215)
+            w.setMinimumWidth(0)
+            if target_w and abs(int(w.width()) - int(target_w)) > 2:
+                _h = int(w.height())
+                if _h < 420:
+                    _h = min(max(560, _h), max(420, avail_h - 40))
+                w.resize(int(target_w), int(_h))
+                try:
+                    if w.layout() is not None:
+                        w.layout().activate()
+                except Exception:
+                    pass
+                QTimer.singleShot(0, lambda ww=w: _style_memory_forest_window(ww))
         except Exception:
             pass
     except Exception:
