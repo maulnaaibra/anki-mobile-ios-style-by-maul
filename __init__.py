@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 98
-DISPLAY_VERSION = "1.0.32"
+ADDON_VERSION = 99
+DISPLAY_VERSION = "1.0.33"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -818,25 +818,15 @@ html body {
    ber-class card, body jadi inline dan background-nya hanya tergambar
    sebagai garis vertikal tipis di tengah. Paksa body tetap block. */
 html body.card {
-  display: flex !important;
-  flex-direction: column !important;
-  height: calc(100vh - var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
+  display: block !important;
   background: transparent !important;
   background-image: none !important;
 }
 #ml-review-topbar {
-  flex: 0 0 auto !important;
   position: static !important;
   margin: 0 auto 10px auto !important;
 }
 #qa {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: auto !important;
-  max-height: none !important;
-  width: 100% !important;
   max-width: 780px;
   margin: 0 auto;
   padding: 0 !important;
@@ -846,9 +836,7 @@ html body.card {
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch !important;
+  overflow-x: hidden;
 }
 @media (max-width: 600px) {
   html body { padding: 8px 10px 12px !important; }
