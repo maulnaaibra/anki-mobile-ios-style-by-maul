@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 102
-DISPLAY_VERSION = "1.0.36"
+ADDON_VERSION = 103
+DISPLAY_VERSION = "1.0.37"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -2228,6 +2228,16 @@ html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
 /* menu bar + switch bar tampil rapi di atas navbar */
 .ml-menu-bar { padding: 4px 10px 0 8px !important; }
 .ml-ac-bar { padding: 1px 10px 2px 8px !important; }
+html.ml-topbar-collapsed #ml-menu-bar,
+html.ml-topbar-collapsed .ml-ac-bar { display: none !important; }
+html.ml-topbar-collapsed .toolbar { padding-top: 4px !important; }
+.toolbar .hitem.ml-nav-btn.ml-topbar-toggle {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  opacity: .9;
+}
+.toolbar .hitem.ml-nav-btn.ml-topbar-toggle svg { width: 18px !important; height: 18px !important; }
 @media (max-width: 380px) {
   .ml-discord-link { font-size: 7.5px !important; }
   .ml-discord-link svg { width: 10px; height: 10px; }
@@ -6644,6 +6654,19 @@ def on_js_message(handled, message, context):
             return (True, None)
         if isinstance(message, str) and message == "ml_bottom_fit":
             QTimer.singleShot(0, _refit_bottom_bar)
+            return (True, None)
+        if isinstance(message, str) and message == "ml_topbar_fit":
+            def _fit_topbar():
+                try:
+                    tb = getattr(mw, "toolbarWeb", None)
+                    if tb is not None and hasattr(tb, "adjustHeightToFit"):
+                        tb.adjustHeightToFit()
+                    _publish_safe_vars(True)
+                except Exception:
+                    pass
+            QTimer.singleShot(0, _fit_topbar)
+            QTimer.singleShot(90, _fit_topbar)
+            QTimer.singleShot(220, _fit_topbar)
             return (True, None)
         if isinstance(message, str) and message == "ml_discord":
             QTimer.singleShot(0, lambda: QDesktopServices.openUrl(QUrl("https://discord.gg/philiaspace")))
