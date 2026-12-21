@@ -1,7 +1,8 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "84";
+  var ML_JS_VERSION = "86";
   window.__ML_JS_VERSION = ML_JS_VERSION;
+  var ML_UI_STYLE = window.__ML_UI_STYLE === "classic" ? "classic" : "ios";
   var ML_PHILIA_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBoaWxpYSBUcmFja2VyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGhpbGlhU2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMC4zNSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJmODBmNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiM0ZmM5ZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2ZmMGY1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGZpbHRlciBpZD0icGhpbGlhR2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+CiAgICAgIDxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjMuMiIgcmVzdWx0PSJiIi8+CiAgICAgIDxmZU1lcmdlPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iYiIvPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPgogICAgICA8L2ZlTWVyZ2U+CiAgICA8L2ZpbHRlcj4KICAgIDxjbGlwUGF0aCBpZD0icGhpbGlhQ2xpcCI+CiAgICAgIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgoKICA8ZyBjbGlwLXBhdGg9InVybCgjcGhpbGlhQ2xpcCkiPgogICAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjcGhpbGlhU2t5KSIvPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGtpcmkgYXRhcyAtLT4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjg1Ij4KICAgICAgPHBhdGggZD0iTS0zMCAxNTAgQyA2MCAxMzAsIDEyMCA4MCwgMTY1IDIwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDEyMCBDIDcwIDEwMCwgMTQwIDU1LCAxOTUgLTEwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDkyIEMgODAgNzIsIDE2MCAyOCwgMjI4IC0zMCIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTS0zMCAyMDUgQyA5MCAxODUsIDE2NSAxMzAsIDIxNSA2MCIgc3Ryb2tlLXdpZHRoPSIyLjYiIG9wYWNpdHk9IjAuNyIvPgogICAgPC9nPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGthbmFuIGJhd2FoIC0tPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuODUiPgogICAgICA8cGF0aCBkPSJNNTQyIDMzMCBDIDQ3MCAzNjAsIDQxMCA0MjAsIDM2MCA1MTIiIHN0cm9rZS13aWR0aD0iMi42Ii8+CiAgICAgIDxwYXRoIGQ9Ik01NDIgMzcwIEMgNDYwIDQwMCwgMzkwIDQ2NSwgMzQwIDU0MiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTTU0MiA0MTIgQyA0NTAgNDQyLCAzNzIgNTA1LCAzMTggNTQyIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNNTQyIDQ1NSBDIDQ0MCA0ODIsIDM2MCA1MzAsIDMwMCA1NDIiIHN0cm9rZS13aWR0aD0iMi42IiBvcGFjaXR5PSIwLjciLz4KICAgIDwvZz4KCiAgICA8IS0tIGthcmFrdGVyIHV0YW1hIC0tPgogICAgPGcgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9IidZdSBNaW5jaG8nLCAnTVMgTWluY2hvJywgJ0hpcmFnaW5vIE1pbmNobyBQcm9OJywgR2VvcmdpYSwgc2VyaWYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbHRlcj0idXJsKCNwaGlsaWFHbG93KSI+CiAgICAgIDx0ZXh0IHg9IjI1OCIgeT0iMjcyIiBmb250LXNpemU9IjE5NiI+5oSbPC90ZXh0PgogICAgICA8dGV4dCB4PSIyNTgiIHk9IjQzMCIgZm9udC1zaXplPSIxODIiPuWVjzwvdGV4dD4KICAgIDwvZz4KCiAgICA8IS0tIHNwYXJrbGUgLS0+CiAgICA8ZyBmaWxsPSIjZmZmZmZmIiBmaWx0ZXI9InVybCgjcGhpbGlhR2xvdykiPgogICAgICA8cGF0aCBkPSJNMzkyIDE2OCBDMzk0IDE5MCAzOTkgMTk1IDQyMSAxOTcgQzM5OSAxOTkgMzk0IDIwNCAzOTIgMjI2IEMzOTAgMjA0IDM4NSAxOTkgMzYzIDE5NyBDMzg1IDE5NSAzOTAgMTkwIDM5MiAxNjggWiIvPgogICAgICA8cGF0aCBkPSJNMzM4IDIzOCBDMzM5LjUgMjUyIDM0Mi41IDI1NSAzNTYgMjU2LjUgQzM0Mi41IDI1OCAzMzkuNSAyNjEgMzM4IDI3NSBDMzM2LjUgMjYxIDMzMy41IDI1OCAzMjAgMjU2LjUgQzMzMy41IDI1NSAzMzYuNSAyNTIgMzM4IDIzOCBaIiBvcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xNDAgMjgyIEMxNDIgMzAyIDE0Ni41IDMwNi41IDE2NiAzMDguNSBDMTQ2LjUgMzEwLjUgMTQyIDMxNSAxNDAgMzM1IEMxMzggMzE1IDEzMy41IDMxMC41IDExNCAzMDguNSBDMTMzLjUgMzA2LjUgMTM4IDMwMiAxNDAgMjgyIFoiLz4KICAgICAgPHBhdGggZD0iTTE2NiAzMTggQzE2NyAzMjggMTY5IDMzMCAxNzkgMzMxIEMxNjkgMzMyIDE2NyAzMzQgMTY2IDM0NCBDMTY1IDMzNCAxNjMgMzMyIDE1MyAzMzEgQzE2MyAzMzAgMTY1IDMyOCAxNjYgMzE4IFoiIG9wYWNpdHk9IjAuOSIvPgogICAgICA8cGF0aCBkPSJNMTIyIDM4NCBDMTIzLjUgMzk4IDEyNi41IDQwMSAxNDAgNDAyLjUgQzEyNi41IDQwNCAxMjMuNSA0MDcgMTIyIDQyMSBDMTIwLjUgNDA3IDExNy41IDQwNCAxMDQgNDAyLjUgQzExNy41IDQwMSAxMjAuNSAzOTggMTIyIDM4NCBaIiBvcGFjaXR5PSIwLjg1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDAgNDEyIEMxMDEgNDI0IDEwMyA0MjYgMTE1IDQyNyBDMTAzIDQyOCAxMDEgNDMwIDEwMCA0NDIgQzk5IDQzMCA5NyA0MjggODUgNDI3IEM5NyA0MjYgOTkgNDI0IDEwMCA0MTIgWiIgb3BhY2l0eT0iMC44Ii8+CiAgICAgIDxwYXRoIGQ9Ik03NiAzODYgQzc3IDM5NiA3OSAzOTggODkgMzk5IEM3OSA0MDAgNzcgNDAyIDc2IDQxMiBDNzUgNDAyIDczIDQwMCA2MyAzOTkgQzczIDM5OCA3NSAzOTYgNzYgMzg2IFoiIG9wYWNpdHk9IjAuNzUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=";
 
   var suppressClickUntil = 0;
@@ -136,9 +137,9 @@
 
   // ================= Kompatibilitas Anki Leaderboard V2 =================
   var ML_LB_SHADOW_CSS = [
-    ":host { display:block !important; width:100% !important; box-sizing:border-box !important; }",
-    ":host * { box-sizing:border-box !important; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif !important; color:var(--ios-text,#ffffff) !important; }",
-    ":host > div { display:flex !important; flex-wrap:wrap !important; align-items:center !important; justify-content:flex-start !important; gap:6px !important; margin:0 0 8px 0 !important; padding:0 !important; }",
+    ":host { display:block !important; width:100% !important; max-width:100% !important; box-sizing:border-box !important; }",
+    ":host * { box-sizing:border-box !important; max-width:100% !important; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif !important; color:var(--ios-text,#ffffff) !important; }",
+    ":host > div { display:flex !important; flex-wrap:wrap !important; align-items:center !important; justify-content:flex-start !important; gap:6px !important; margin:0 0 8px 0 !important; padding:0 !important; max-width:100% !important; min-width:0 !important; }",
     ".ml-lb-scroll { display:block !important; width:100% !important; max-width:100% !important; overflow-x:auto !important; -webkit-overflow-scrolling:touch !important; margin:6px 0 8px 0 !important; border-radius:14px !important; }",
     "table.lb_table { width:max-content !important; min-width:100% !important; max-width:none !important; margin:0 !important; transform:none !important; -webkit-transform:none !important; transform-origin:initial !important; display:table !important; border-collapse:separate !important; border-spacing:0 !important; border:1px solid var(--ios-sep,rgba(84,84,88,.55)) !important; border-radius:14px !important; background:var(--ios-card2,#ececf2) !important; box-shadow:none !important; overflow:hidden !important; color:var(--ios-text,#ffffff) !important; }",
     "table.lb_table th, table.lb_table td { white-space:nowrap !important; padding:9px 8px !important; text-align:center !important; font-size:13px !important; line-height:1.25 !important; border-bottom:0.5px solid rgba(128,128,128,.22) !important; background:transparent !important; }",
@@ -153,26 +154,26 @@
     ".ml-lb-card { display:flex !important; flex-direction:column !important; gap:5px !important; width:100% !important; padding:10px 12px !important; box-sizing:border-box !important; border-bottom:0.5px solid rgba(128,128,128,.22) !important; background:transparent !important; }",
     ".ml-lb-card:last-child { border-bottom:none !important; }",
     ".ml-lb-card.ml-lb-self { box-shadow:inset 3px 0 0 var(--ios-blue,#0a84ff) !important; }",
-    ".ml-lb-top { display:flex !important; align-items:center !important; gap:8px !important; width:100% !important; min-width:0 !important; }",
+    ".ml-lb-top { display:flex !important; align-items:center !important; flex-wrap:wrap !important; gap:6px 8px !important; width:100% !important; min-width:0 !important; }",
     ".ml-lb-card td { padding:0 !important; margin:0 !important; border:none !important; background:transparent !important; vertical-align:middle !important; line-height:1.25 !important; }",
     ".ml-lb-rank { flex:0 0 auto !important; display:inline-flex !important; align-items:center !important; gap:1px !important; white-space:nowrap !important; font-size:10.5px !important; font-weight:700 !important; color:var(--ios-muted) !important; min-width:0 !important; }",
     ".ml-lb-rank img { width:19px !important; height:19px !important; max-width:19px !important; object-fit:contain !important; vertical-align:middle !important; border-radius:0 !important; }",
     ".ml-lb-rank span { font-size:10.5px !important; white-space:nowrap !important; }",
-    ".ml-lb-user { flex:1 1 auto !important; min-width:0 !important; overflow:hidden !important; display:block !important; }",
-    ".ml-lb-user button { display:flex !important; align-items:center !important; gap:6px !important; max-width:100% !important; min-width:0 !important; width:auto !important; padding:0 !important; margin:0 !important; background:transparent !important; border:none !important; box-shadow:none !important; color:var(--ios-text) !important; font-size:13.5px !important; font-weight:600 !important; line-height:1.2 !important; text-align:left !important; overflow:hidden !important; }",
+    ".ml-lb-user { flex:1 1 auto !important; min-width:0 !important; overflow:visible !important; display:block !important; }",
+    ".ml-lb-user button { display:flex !important; align-items:center !important; gap:6px !important; max-width:100% !important; min-width:0 !important; width:auto !important; padding:0 !important; margin:0 !important; background:transparent !important; border:none !important; box-shadow:none !important; color:var(--ios-text) !important; font-size:13.5px !important; font-weight:600 !important; line-height:1.2 !important; text-align:left !important; overflow:visible !important; white-space:normal !important; flex-wrap:wrap !important; }",
     ".ml-lb-user button img { width:24px !important; height:24px !important; flex:0 0 auto !important; border-radius:50% !important; object-fit:cover !important; }",
-    ".ml-lb-user b { display:block !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; font-weight:600 !important; max-width:100% !important; }",
+    ".ml-lb-user b { display:block !important; white-space:normal !important; overflow-wrap:anywhere !important; font-weight:600 !important; max-width:100% !important; }",
     ".ml-lb-user b br { display:none !important; }",
-    ".ml-lb-mainstat { flex:0 0 auto !important; max-width:48% !important; text-align:right !important; white-space:nowrap !important; overflow:hidden !important; font-size:12.5px !important; font-weight:600 !important; }",
-    ".ml-lb-mainstat * { white-space:nowrap !important; }",
+    ".ml-lb-mainstat { flex:0 1 auto !important; max-width:52% !important; text-align:right !important; white-space:normal !important; overflow:visible !important; font-size:12.5px !important; font-weight:600 !important; line-height:1.25 !important; overflow-wrap:anywhere !important; }",
+    ".ml-lb-mainstat * { white-space:normal !important; overflow-wrap:anywhere !important; }",
     ".ml-lb-mainstat img { width:18px !important; height:18px !important; max-width:18px !important; vertical-align:middle !important; }",
     ".ml-lb-mainstat span { font-size:10px !important; font-weight:500 !important; opacity:.8; }",
     ".ml-lb-meta { display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:4px 9px !important; width:100% !important; padding-left:2px !important; }",
-    ".ml-lb-meta td { display:inline-flex !important; align-items:center !important; gap:2px !important; white-space:nowrap !important; font-size:10.5px !important; font-weight:500 !important; line-height:1.2 !important; color:var(--ios-muted) !important; }",
+    ".ml-lb-meta td { display:inline-flex !important; align-items:center !important; gap:2px !important; white-space:normal !important; overflow-wrap:anywhere !important; font-size:10.5px !important; font-weight:500 !important; line-height:1.2 !important; color:var(--ios-muted) !important; max-width:100% !important; }",
     ".ml-lb-meta td * { font-size:10.5px !important; color:var(--ios-muted) !important; }",
     ".ml-lb-meta img { width:14px !important; height:14px !important; max-width:14px !important; object-fit:contain !important; vertical-align:middle !important; border-radius:0 !important; }",
-    ".dropdown { display:inline-flex !important; position:relative !important; align-items:center !important; }",
-    ".dropdown-button { background:var(--ios-fill,rgba(118,118,128,.24)) !important; color:var(--ios-text,#ffffff) !important; border:none !important; border-radius:10px !important; height:32px !important; min-height:32px !important; padding:5px 22px 5px 10px !important; font-size:12.5px !important; font-weight:600 !important; line-height:20px !important; cursor:pointer !important; white-space:nowrap !important; }",
+    ".dropdown { display:inline-flex !important; position:relative !important; align-items:center !important; max-width:100% !important; }",
+    ".dropdown-button { background:var(--ios-fill,rgba(118,118,128,.24)) !important; color:var(--ios-text,#ffffff) !important; border:none !important; border-radius:10px !important; height:auto !important; min-height:32px !important; max-width:100% !important; padding:7px 24px 7px 10px !important; font-size:12.5px !important; font-weight:600 !important; line-height:1.3 !important; cursor:pointer !important; white-space:normal !important; overflow-wrap:anywhere !important; text-align:left !important; }",
     ".dropdown-button::after { right:7px !important; width:10px !important; height:10px !important; }",
     ".dropdown-content { background:var(--ios-card,#1c1c1e) !important; border:1px solid var(--ios-sep,rgba(84,84,88,.55)) !important; border-radius:12px !important; padding:5px !important; min-width:120px !important; left:0 !important; box-shadow:0 12px 30px rgba(0,0,0,.4) !important; }",
     ".dropdown.ml-open .dropdown-content { display:block !important; }",
@@ -181,7 +182,7 @@
     ".dropdown-title { color:var(--ios-muted,rgba(235,235,245,.6)) !important; font-size:11px !important; font-weight:700 !important; padding:3px 8px 5px !important; text-transform:uppercase !important; }",
     ".lb_box_text { display:inline-flex !important; flex-wrap:wrap !important; align-items:center !important; gap:3px 5px !important; background:transparent !important; color:var(--ios-muted,rgba(235,235,245,.6)) !important; box-shadow:none !important; border-radius:0 !important; padding:0 !important; margin:0 !important; font-size:12px !important; }",
     ".lb_box_text .lb_link, .lb_link { color:var(--ios-blue,#0a84ff) !important; font-size:12px !important; font-weight:600 !important; text-decoration:none !important; }",
-    ".lb_button { background:var(--ios-fill,rgba(118,118,128,.24)) !important; color:var(--ios-text,#ffffff) !important; border:none !important; border-radius:10px !important; padding:6px 10px !important; font-size:12.5px !important; font-weight:600 !important; }",
+    ".lb_button { background:var(--ios-fill,rgba(118,118,128,.24)) !important; color:var(--ios-text,#ffffff) !important; border:none !important; border-radius:10px !important; padding:6px 10px !important; font-size:12.5px !important; font-weight:600 !important; max-width:100% !important; white-space:normal !important; overflow-wrap:anywhere !important; }",
     "label { color:var(--ios-muted,rgba(235,235,245,.6)) !important; font-size:12px !important; }",
     "input[type=checkbox] { accent-color:var(--ios-blue,#0a84ff) !important; }",
     "svg { max-width:100% !important; }"
@@ -495,7 +496,10 @@
         var willCollapse = tr.getAttribute("data-ml-collapsed") !== "1";
         tr.setAttribute("data-ml-collapsed", willCollapse ? "1" : "0");
         var colIcon = tr.querySelector("a.collapse");
-        if (colIcon) colIcon.textContent = willCollapse ? "▸" : "▾";
+        if (colIcon) {
+          if (ML_UI_STYLE === "classic") colIcon.textContent = willCollapse ? "+" : "−";
+          else colIcon.textContent = willCollapse ? "▸" : "▾";
+        }
         var reduce = false;
         try { reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) {}
         function colStateOf(r) {
@@ -707,6 +711,26 @@
     } catch (err) {}
   }
 
+  function syncClassicDeckIcons() {
+    if (ML_UI_STYLE !== "classic") return;
+    try {
+      var rows = document.querySelectorAll("tr.deck");
+      for (var i = 0; i < rows.length; i++) {
+        var tr = rows[i];
+        var a = tr.querySelector("a.collapse");
+        if (!a) continue;
+        var cs = tr.getAttribute("data-ml-collapsed");
+        if (cs === "1") a.textContent = "+";
+        else if (cs === "0") a.textContent = "−";
+        else {
+          var t = (a.textContent || "").trim();
+          if (t === "+") a.textContent = "+";
+          else if (t === "−" || t === "-") a.textContent = "−";
+        }
+      }
+    } catch (err) {}
+  }
+
   function decorateDeckRow(tr) {
     try {
       var td = tr.querySelector("td.decktd");
@@ -755,6 +779,10 @@
 
   function groupDecks() {
     try {
+      if (ML_UI_STYLE === "classic") {
+        syncClassicDeckIcons();
+        return;
+      }
       var grouped = document.getElementById("ml-deck-list");
       var all = [];
       var rows = document.querySelectorAll("tr.deck");
@@ -972,7 +1000,7 @@
       var icons = {
         stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><rect x="7" y="11" width="3" height="5" rx="1" fill="currentColor" stroke="none"/><rect x="12" y="7" width="3" height="9" rx="1" fill="currentColor" stroke="none"/><rect x="17" y="9" width="3" height="7" rx="1" fill="currentColor" stroke="none"/></svg>',
         browse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
-        add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+        mode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14"/><path d="M15 5l3 3-3 3"/><path d="M20 16H6"/><path d="M9 13l-3 3 3 3"/></svg>',
         sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.3 4.9"/><path d="M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3.5v4h-4"/><path d="M5.5 20.5v-4h4"/></svg>'
       };
       function iconify(el, key, label) {
@@ -989,8 +1017,20 @@
       }
       iconify(stats, "stats", "Stats");
       iconify(browse, "browse", "Browse");
-      iconify(add, "add", "Add");
-      iconify(sync, "sync", "Sync");
+      if (sync) iconify(sync, "sync", "Sync");
+      if (add && add.parentNode) add.parentNode.removeChild(add);
+      var modeBtn = document.createElement("a");
+      modeBtn.className = "hitem ml-nav-btn ml-mode-nav";
+      modeBtn.id = "ml-mode-btn";
+      modeBtn.setAttribute("href", "#");
+      modeBtn.setAttribute("role", "button");
+      modeBtn.setAttribute("aria-label", "Ganti mode tampilan");
+      modeBtn.title = "Ganti mode tampilan";
+      modeBtn.innerHTML = icons.mode || "";
+      modeBtn.addEventListener("click", function (e) {
+        stop(e);
+        try { if (window.pycmd) pycmd("ml_toggle_style"); } catch (err) {}
+      });
       decks.classList.add("ml-nav-title");
       var left = document.createElement("div");
       left.className = "ml-toolbar-left";
@@ -998,7 +1038,7 @@
       right.className = "ml-toolbar-right";
       if (stats) left.appendChild(stats);
       if (browse) left.appendChild(browse);
-      if (add) right.appendChild(add);
+      if (modeBtn) right.appendChild(modeBtn);
       if (sync) right.appendChild(sync);
       while (tb.firstChild) tb.removeChild(tb.firstChild);
       tb.appendChild(left);
@@ -1009,6 +1049,7 @@
 
   function setupOverviewNav() {
     try {
+      if (ML_UI_STYLE === "classic") return;
       if (window.__ML_IS_TOPBAR === true) return;
       if (document.getElementById("qa")) return;
       if (document.querySelector("tr.deck")) return;
@@ -1044,6 +1085,7 @@
 
   function setupFloatingBar() {
     try {
+      if (ML_UI_STYLE === "classic") return;
       if (window.__ML_IS_TOPBAR === true) return;
       if (document.getElementById("qa")) return;
       if (document.getElementById("ml-floating-bar")) return;
@@ -1148,10 +1190,47 @@
     } catch (err) {}
   }
 
+  function setupClassicACToggle() {
+    try {
+      if (window.__ML_IS_TOPBAR !== true) return;
+      var header = document.querySelector(".header");
+      if (!header || !header.querySelector(".toolbar") || document.getElementById("ml-ac-bar")) return;
+      var bar = document.createElement("div");
+      bar.id = "ml-ac-bar";
+      bar.className = "ml-ac-bar";
+      bar.innerHTML =
+        '<button type="button" id="ml-mode-btn" class="ml-mode-btn" aria-label="Ganti mode tampilan">⇄ iOS Style</button>' +
+        '<span class="ml-ac-item"><span class="ml-ac-text">AnkiConnect</span>' +
+        '<label class="ml-switch"><input type="checkbox" id="ml-ac-checkbox">' +
+        '<span class="ml-slider"></span></label></span>';
+      header.insertBefore(bar, header.firstChild);
+      var mbtn = bar.querySelector("#ml-mode-btn");
+      if (mbtn) {
+        mbtn.addEventListener("click", function (e) {
+          stop(e);
+          try { if (window.pycmd) pycmd("ml_toggle_style"); } catch (err) {}
+        });
+      }
+      var cb = bar.querySelector("#ml-ac-checkbox");
+      if (cb) {
+        cb.checked = !!window.__ML_AC_ENABLED;
+        cb.addEventListener("change", function () {
+          try {
+            if (window.pycmd) pycmd("ml_ac:" + (cb.checked ? "1" : "0"));
+          } catch (err) {}
+        });
+      }
+    } catch (err) {}
+  }
+
   // Toggle AnkiConnect di bar paling atas
   function setupACToggle() {
     try {
       if (window.__ML_IS_TOPBAR !== true) return;
+      if (ML_UI_STYLE === "classic") {
+        setupClassicACToggle();
+        return;
+      }
       setupMenuBar();
       setupIOSToolbarNav();
       var header = document.querySelector(".header");
@@ -1301,7 +1380,11 @@
       }
     } catch (err) {}
     markDepths();
-    groupDecks();
+    if (ML_UI_STYLE === "classic") {
+      syncClassicDeckIcons();
+    } else {
+      groupDecks();
+    }
     enhanceLeaderboard();
     checkPyVersion();
     disableDeckDrag();
@@ -1309,8 +1392,10 @@
     filterAnswerButtons();
     setupACToggle();
     setupBottomBar();
-    setupFloatingBar();
-    setupOverviewNav();
+    if (ML_UI_STYLE !== "classic") {
+      setupFloatingBar();
+      setupOverviewNav();
+    }
     installSwipeBack();
     lockBars();
     syncSelectionUI();
@@ -1343,13 +1428,19 @@
       clearTimeout(window.__mlDepthTimer);
       window.__mlDepthTimer = setTimeout(function () {
         markDepths();
-        groupDecks();
+        if (ML_UI_STYLE === "classic") {
+          syncClassicDeckIcons();
+        } else {
+          groupDecks();
+        }
         enhanceLeaderboard();
         disableDeckDrag();
         fixShowAnswerCounts();
         filterAnswerButtons();
-        setupFloatingBar();
-        setupOverviewNav();
+        if (ML_UI_STYLE !== "classic") {
+          setupFloatingBar();
+          setupOverviewNav();
+        }
         syncSelectionUI();
       }, 60);
     });

@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 84
-DISPLAY_VERSION = "1.0.21"
+ADDON_VERSION = 86
+DISPLAY_VERSION = "1.0.22"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -143,6 +143,19 @@ def save_conf(conf):
     mw.addonManager.writeConfig(__name__, conf)
 
 
+def _style_active(conf=None):
+    try:
+        if conf is None:
+            conf = get_conf()
+        if not conf.get("enabled", True):
+            return False
+        if conf.get("mobile_only", True) and not is_mobile_device():
+            return False
+        return True
+    except Exception:
+        return False
+
+
 def _ui_style(conf=None):
     try:
         if conf is None:
@@ -159,12 +172,22 @@ def _use_ios_ui(conf=None):
     try:
         if conf is None:
             conf = get_conf()
-        if not conf.get("enabled", True):
+        if not _style_active(conf):
             return False
         return _ui_style(conf) == "ios"
     except Exception:
         return False
 
+
+def _use_classic_ui(conf=None):
+    try:
+        if conf is None:
+            conf = get_conf()
+        if not _style_active(conf):
+            return False
+        return _ui_style(conf) == "classic"
+    except Exception:
+        return False
 
 def _ensure_wallpaper_blur(name, blur):
     try:
@@ -1269,7 +1292,7 @@ html body > center > #shige-lb-container {
   text-align: left !important;
   -webkit-text-align: left !important;
   direction: ltr !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   font-family: var(--ios-font) !important;
   color: var(--ios-text) !important;
 }
@@ -2339,36 +2362,454 @@ html, body {
 """
 
 
+CLASSIC_TOOLBAR_CSS = """
+html, body {
+  background: var(--ios-bar) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--ios-font) !important;
+  overflow: hidden !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  -webkit-overflow-scrolling: auto !important;
+}
+html body {
+  background-image: none !important;
+  border-bottom: 0.5px solid var(--ios-sep) !important;
+}
+.header {
+  position: relative;
+  display: flex;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: var(--ios-bar) !important;
+  box-sizing: border-box;
+}
+.left-tray, .right-tray { display: none !important; }
+.ml-ac-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 10px 0 10px;
+  font-family: var(--ios-font) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  color: var(--ios-muted) !important;
+  line-height: 1;
+}
+.ml-ac-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ml-mode-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--ios-sep);
+  background: rgba(120, 120, 128, .16);
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 4px 9px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  line-height: 1.1;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.ml-mode-btn:active { opacity: .5; }
+.ml-switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.ml-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.ml-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(120, 120, 128, .35);
+  border-radius: 999px;
+  transition: none !important;
+}
+.ml-slider:before {
+  content: "";
+  position: absolute;
+  height: 14px;
+  width: 14px;
+  left: 2px;
+  top: 2px;
+  background: #fff;
+  border-radius: 50%;
+  transition: none !important;
+}
+.ml-switch input:checked + .ml-slider { background: var(--ios-green); }
+.ml-switch input:checked + .ml-slider:before { transform: translateX(16px); }
+.toolbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  width: 100% !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.toolbar .hitem {
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  padding: 10px 8px !important;
+  border-radius: 0 !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  line-height: 1.2;
+  background: transparent !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.toolbar .hitem:hover, .toolbar .hitem:active { opacity: .4; background: transparent !important; }
+#sync-spinner { width: 14px; height: 14px; vertical-align: -2px; }
+@media (max-width: 380px) {
+  .toolbar .hitem { font-size: 16px !important; padding: 10px 5px !important; }
+}
+"""
+
+
+CLASSIC_DECKBOTTOM_CSS = """
+html, body {
+  background: var(--ios-bar) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--ios-font) !important;
+  overflow: hidden !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  -webkit-overflow-scrolling: auto !important;
+}
+html body { background-image: none !important; }
+#outer {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 0 12px calc(24px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  border-top: 0.5px solid var(--ios-sep) !important;
+  background: var(--ios-bar) !important;
+}
+#header, #header tbody, #header tr { display: flex !important; width: 100% !important; }
+#header {
+  display: block !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+}
+#header tbody, #header tr { margin: 0 !important; padding: 0 !important; }
+#header td {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  background: var(--ios-bar) !important;
+}
+#header button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: 240px !important;
+  margin: 0 !important;
+  padding: 12px 6px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  white-space: nowrap;
+  text-align: center !important;
+  -webkit-appearance: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+#header button:active { opacity: .4; }
+"""
+
+
+CLASSIC_DECKBROWSER_CSS = """
+html { background-color: var(--ios-bg) !important; }
+html body {
+  margin: 0 !important;
+  padding: 12px 16px 20px !important;
+  min-height: 100vh;
+  box-sizing: border-box;
+  color: var(--ios-text) !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  font-family: var(--ios-font) !important;
+}
+html body > center > table {
+  display: block !important;
+  width: 100% !important;
+  max-width: 720px;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html body > center > table > tbody { display: block !important; width: 100% !important; }
+html body > center > table > tbody > tr:not(.deck) { display: none !important; }
+tr.deck {
+  display: grid !important;
+  grid-template-columns: 1fr auto auto;
+  grid-template-rows: auto auto auto;
+  row-gap: 1px;
+  column-gap: 8px;
+  align-items: center;
+  margin: 0 0 10px 0 !important;
+  margin-left: calc(var(--ml-depth, 0) * 16px) !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: var(--ios-card) !important;
+  border: none !important;
+  box-shadow: var(--ios-shadow);
+  box-sizing: border-box !important;
+  cursor: pointer;
+  -webkit-user-drag: none !important;
+  transition: background-color .14s ease, opacity .12s ease !important;
+}
+tr.deck.ml-fading { opacity: 0 !important; }
+tr.deck[data-ml-hidden="1"] { display: none !important; }
+#ml-collapsed-state { display: none !important; }
+tr.deck.ml-subdeck {
+  background: #ececf2 !important;
+  padding: 8px 12px !important;
+  margin-bottom: 7px !important;
+  border-radius: 10px !important;
+}
+tr.deck.ml-subdeck a.deck { font-size: 15px !important; }
+tr.deck.ml-subdeck a.deck::before { content: "↳ "; color: var(--ios-muted); }
+html.ml-dark tr.deck.ml-subdeck {
+  background: #242426 !important;
+}
+tr.deck.ml-subdeck[data-depth="2"] { background: #e4e4ec !important; }
+html.ml-dark tr.deck.ml-subdeck[data-depth="2"] {
+  background: #2a2a2d !important;
+}
+tr.deck.ml-touch, tr.deck:active { background: #cfe3ff !important; }
+tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #cfe3ff !important; }
+html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active,
+html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active {
+  background: #1e3a5f !important;
+}
+tr.deck td, tr.deck a, tr.deck span {
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  transition: opacity .12s ease !important;
+}
+tr.deck.current,
+tr.deck.ml-subdeck.current,
+tr.deck.ml-subdeck[data-depth="2"].current {
+  background: #dbeafe !important;
+}
+html.ml-dark tr.deck.current,
+html.ml-dark tr.deck.ml-subdeck.current,
+html.ml-dark tr.deck.ml-subdeck[data-depth="2"].current {
+  background: #1e3a5f !important;
+}
+tr.deck td, tr.deck.current td, tr.deck:hover td {
+  display: block !important;
+  border: none !important;
+  padding: 0 !important;
+  white-space: nowrap;
+  background: transparent !important;
+  border-radius: 0 !important;
+  transition: none !important;
+  animation: none !important;
+}
+tr.deck td.decktd {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  min-width: 0;
+  width: 100% !important;
+  max-width: 100% !important;
+  justify-self: stretch !important;
+  align-self: stretch !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+tr.deck a.deck {
+  color: var(--ios-text) !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  text-decoration: none !important;
+  display: inline;
+}
+tr.deck a.collapse {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  background: transparent;
+  color: var(--ios-muted) !important;
+  text-decoration: none !important;
+  font-size: 14px;
+  line-height: 1;
+  vertical-align: middle;
+}
+tr.deck span.collapse { display: none !important; }
+tr.deck td:nth-of-type(2) { /* new */
+  grid-column: 2;
+  grid-row: 3;
+  text-align: right;
+}
+tr.deck td:nth-of-type(3) { /* learning */
+  grid-column: 2;
+  grid-row: 2;
+  text-align: right;
+}
+tr.deck td:nth-of-type(4) { /* due/review */
+  grid-column: 2;
+  grid-row: 1;
+  text-align: right;
+}
+tr.deck td[align="end"] span {
+  display: block !important;
+  text-align: right;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  line-height: 1.15 !important;
+  background: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  border-radius: 0 !important;
+}
+.new-count { color: var(--ios-blue) !important; }
+.review-count { color: var(--ios-green) !important; }
+.learn-count { color: var(--ios-red) !important; }
+.zero-count { color: var(--ios-faint) !important; opacity: 1; }
+tr.deck td.opts {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .06) !important;
+}
+html:not(.ml-dark) tr.deck td.opts { background: rgba(120, 120, 128, .10) !important; }
+tr.deck .gears {
+  visibility: visible !important;
+  opacity: .65;
+  width: 20px !important;
+  height: 20px !important;
+  padding: 0 !important;
+  filter: none !important;
+  pointer-events: none;
+}
+html.ml-dark tr.deck .gears { filter: invert(1) !important; opacity: .45; }
+#studiedToday {
+  display: block !important;
+  max-width: 720px;
+  margin: 14px auto 0 !important;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--ios-card) !important;
+  box-shadow: var(--ios-shadow);
+  color: var(--ios-muted) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  box-sizing: border-box;
+}
+@media (max-width: 600px) {
+  html body { padding: 10px 14px 16px !important; }
+  tr.deck { padding: 9px 13px !important; }
+}
+tr.deck.ml-selected {
+  background: #dbeafe !important;
+  box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
+}
+html.ml-dark tr.deck.ml-selected {
+  background: #173a63 !important;
+  box-shadow: 0 0 0 2px var(--ios-blue) inset, var(--ios-shadow) !important;
+}
+"""
+
+
 def css_for_context(context):
     name = type(context).__name__
     conf = get_conf()
-    if not _use_ios_ui(conf):
+    if not _style_active(conf):
         return ""
-    if conf.get("mobile_only", True) and not is_mobile_device():
-        return ""
+    style = _ui_style(conf)
 
     wu = wallpaper_url(conf)
     base = IOS_VARS + NO_DRAG_CSS
-    extra = {
-        "Reviewer": REVIEWER_CSS,
-        "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
-        "DeckBrowser": DECKBROWSER_CSS,
-        "DeckBrowserBottomBar": BOTTOM_HIDDEN_CSS,
-        "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
-        "Overview": OVERVIEW_CSS,
-        "TopToolbar": TOOLBAR_CSS,
-        "CardLayout": PREVIEW_CSS,
-        "Previewer": PREVIEW_CSS,
-        "MultiCardPreviewer": PREVIEW_CSS,
-        "AddCards": PREVIEW_CSS,
-        "Editor": EDITOR_PAGE_CSS,
-        "NewEditor": EDITOR_PAGE_CSS,
-    }.get(name, "")
-    if not extra:
-        # tetap suntik CSS dasar (hide scrollbar, anti seleksi) untuk webview lain di HP
-        if conf.get("mobile_only", True) and not is_mobile_device():
+    if style == "classic":
+        extra = {
+            "Reviewer": REVIEWER_CSS,
+            "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
+            "DeckBrowser": CLASSIC_DECKBROWSER_CSS,
+            "DeckBrowserBottomBar": CLASSIC_DECKBOTTOM_CSS,
+            "Overview": OVERVIEW_CSS,
+            "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
+            "TopToolbar": CLASSIC_TOOLBAR_CSS,
+            "CardLayout": PREVIEW_CSS,
+            "Previewer": PREVIEW_CSS,
+            "MultiCardPreviewer": PREVIEW_CSS,
+            "AddCards": PREVIEW_CSS,
+        }.get(name, "")
+        if not extra:
             return ""
-        return IOS_VARS + NO_DRAG_CSS
+    else:
+        extra = {
+            "Reviewer": REVIEWER_CSS,
+            "ReviewerBottomBar": REVIEWER_BOTTOM_CSS,
+            "DeckBrowser": DECKBROWSER_CSS,
+            "DeckBrowserBottomBar": BOTTOM_HIDDEN_CSS,
+            "OverviewBottomBar": BOTTOM_HIDDEN_CSS,
+            "Overview": OVERVIEW_CSS,
+            "TopToolbar": TOOLBAR_CSS,
+            "CardLayout": PREVIEW_CSS,
+            "Previewer": PREVIEW_CSS,
+            "MultiCardPreviewer": PREVIEW_CSS,
+            "AddCards": PREVIEW_CSS,
+            "Editor": EDITOR_PAGE_CSS,
+            "NewEditor": EDITOR_PAGE_CSS,
+        }.get(name, "")
+        if not extra:
+            return IOS_VARS + NO_DRAG_CSS
 
     if name in ("DeckBrowser", "Overview"):
         extra += MF_COMPAT_CSS + LB_COMPAT_CSS
@@ -4777,7 +5218,7 @@ def _layout_vars_js():
 
 def _publish_safe_vars(force=False):
     try:
-        if not is_mobile_device() or not _use_ios_ui():
+        if not is_mobile_device() or not _style_active():
             return
         ins = _safe_insets()
         metrics = _layout_metrics()
@@ -5052,7 +5493,22 @@ def _open_add_sheet():
 
 def on_js_message(handled, message, context):
     try:
-        if not _use_ios_ui():
+        if not _style_active():
+            return (handled, None)
+        if isinstance(message, str) and message in ("ml_toggle_style", "ml_mode:toggle"):
+            def _toggle_ui_style():
+                try:
+                    conf = get_conf()
+                    conf["ui_style"] = "classic" if _ui_style(conf) == "ios" else "ios"
+                    save_conf(conf)
+                    _apply_ui_style()
+                except Exception:
+                    log_error("toggle ui style")
+            QTimer.singleShot(0, _toggle_ui_style)
+            return (True, None)
+        if not _use_ios_ui() and not (
+            isinstance(message, str) and message.startswith("ml_ac:")
+        ):
             return (handled, None)
         if isinstance(message, str) and message.startswith("ml_ac:"):
             val = message.split(":", 1)[1].strip() == "1"
@@ -5259,12 +5715,13 @@ def on_js_message(handled, message, context):
 
 def on_webview_will_set_content(web_content, context):
     try:
-        if not _use_ios_ui():
+        conf = get_conf()
+        if not _style_active(conf):
             return
+        style = _ui_style(conf)
         name = type(context).__name__
         if name == "TopToolbar":
             try:
-                conf = get_conf()
                 enabled = bool(conf.get("ankiconnect", False))
                 bg_supported = _bg_supported()
                 bg_enabled = _bg_enabled()
@@ -5276,6 +5733,7 @@ def on_webview_will_set_content(web_content, context):
                     f"window.__ML_BG_ENABLED = {'true' if bg_enabled else 'false'};"
                     f"window.__ML_WP_ENABLED = {'true' if wp_enabled else 'false'};"
                     f"window.__ML_HAS_LB = {'true' if has_lb else 'false'};"
+                    f"window.__ML_UI_STYLE = {json.dumps(style)};"
                     f"window.__ML_IS_TOPBAR = true;</script>\n"
                 )
                 _discord_svg = (
@@ -5300,14 +5758,14 @@ def on_webview_will_set_content(web_content, context):
                     '</div>'
                     '</div>'
                 )
-                if "ml-menu-bar" not in (getattr(web_content, "body", "") or ""):
+                if style != "classic" and "ml-menu-bar" not in (getattr(web_content, "body", "") or ""):
                     web_content.body = menu_html + (getattr(web_content, "body", "") or "")
             except Exception:
                 pass
         css = css_for_context(context)
         if not css:
             return
-        mode = get_conf().get("theme_mode", "system")
+        mode = conf.get("theme_mode", "system")
         if mode not in ("system", "light", "dark"):
             mode = "system"
         dark_default = "true" if system_is_dark() else "false"
@@ -5318,6 +5776,7 @@ def on_webview_will_set_content(web_content, context):
             "<script>(function(){try{"
             "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
             "window.__ML_PY_VERSION=" + json.dumps(str(ADDON_VERSION)) + ";"
+            "window.__ML_UI_STYLE=" + json.dumps(style) + ";"
             + _safe_vars_js() + _layout_vars_js() +
             "var PAGE_CLS=" + json.dumps(page_cls) + ";"
             "var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');"
@@ -5331,7 +5790,7 @@ def on_webview_will_set_content(web_content, context):
             "else if(mq.addListener)mq.addListener(function(){window.__mlApplyTheme();});}}catch(e){}})();</script>\n"
         )
         is_hidden_bottom = name in ("DeckBrowserBottomBar", "OverviewBottomBar")
-        is_editor_ctx = name in ("Editor", "NewEditor")
+        is_editor_ctx = style != "classic" and name in ("Editor", "NewEditor")
         if is_editor_ctx:
             # Halaman Editor memakai CSP ketat (inline script diblokir);
             # pakai script eksternal dari /_addons/ yang diizinkan CSP.
@@ -5604,8 +6063,8 @@ class SettingsDialog(QDialog):
         vs.addLayout(seg_row)
         style_hint = QLabel(
             "iOS Style: kartu mobile, topbar custom, wallpaper & efek. "
-            "Klasik Anki: tampilan bawaan Anki (menu & daftar deck standar). "
-            "Bisa diganti kapan saja."
+            "Klasik Anki: tampilan klasik ala awal (menu & bar bawaan Anki, "
+            "daftar deck berkartu, wallpaper tetap jalan). Bisa diganti kapan saja."
         )
         style_hint.setWordWrap(True)
         style_hint.setObjectName("mlSetHint")
@@ -7027,11 +7486,10 @@ def _apply_ui_style():
             mw.moveToState("deckBrowser")
         except Exception:
             pass
-        if ios:
-            try:
-                _publish_safe_vars(True)
-            except Exception:
-                pass
+        try:
+            _publish_safe_vars(True)
+        except Exception:
+            pass
     except Exception:
         log_error("apply ui style")
 
@@ -7286,9 +7744,9 @@ def _on_main_web_loaded(ok=True):
 
 def on_state_did_change(new_state, old_state):
     try:
-        if not is_mobile_device() or not _use_ios_ui():
+        if not is_mobile_device() or not _style_active():
             return
-        if new_state in ("overview", "deckBrowser", "review") and old_state in ("overview", "deckBrowser", "review") and new_state != old_state:
+        if _use_ios_ui() and new_state in ("overview", "deckBrowser", "review") and old_state in ("overview", "deckBrowser", "review") and new_state != old_state:
             _start_page_transition()
         QTimer.singleShot(0, _update_topbar_for_state)
         QTimer.singleShot(120, _update_topbar_for_state)
@@ -7301,20 +7759,24 @@ def on_state_did_change(new_state, old_state):
 
 def _mobile_ui_tick():
     try:
-        if not _use_ios_ui():
+        if not _style_active():
             return
-        ov = getattr(mw, "_ml_trans_ov", None)
-        if ov is not None and ov.isVisible():
-            ov.setGeometry(mw.rect())
-            ov.raise_()
-    except Exception:
-        pass
-    _style_external_mobile_windows()
-    _update_topbar_for_state()
-    _publish_safe_vars()
-    try:
-        if getattr(mw, "_ml_global_qss_dark", None) != effective_dark():
-            _apply_global_qt_theme()
+        if _use_ios_ui():
+            try:
+                ov = getattr(mw, "_ml_trans_ov", None)
+                if ov is not None and ov.isVisible():
+                    ov.setGeometry(mw.rect())
+                    ov.raise_()
+            except Exception:
+                pass
+            _style_external_mobile_windows()
+            _update_topbar_for_state()
+            try:
+                if getattr(mw, "_ml_global_qss_dark", None) != effective_dark():
+                    _apply_global_qt_theme()
+            except Exception:
+                pass
+        _publish_safe_vars()
     except Exception:
         pass
 
@@ -7841,7 +8303,7 @@ def _style_addons_window(w):
 
 def _ml_deck_render_content(deck_browser, content):
     try:
-        if not is_mobile_device() or not _use_ios_ui():
+        if not is_mobile_device() or not _style_active():
             return
         rd = getattr(deck_browser, "_render_data", None)
         if rd is None:
