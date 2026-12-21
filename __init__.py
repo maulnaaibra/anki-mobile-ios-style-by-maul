@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 92
-DISPLAY_VERSION = "1.0.28"
+ADDON_VERSION = 94
+DISPLAY_VERSION = "1.0.29"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -2108,13 +2108,13 @@ html body {
 }
 .ml-menu-brand img.ml-anki-logo {
   display: block;
-  width: 11px;
-  height: 11px;
-  min-width: 11px;
-  max-width: 11px;
-  min-height: 11px;
-  max-height: 11px;
-  border-radius: 2.5px;
+  width: 13px;
+  height: 13px;
+  min-width: 13px;
+  max-width: 13px;
+  min-height: 13px;
+  max-height: 13px;
+  border-radius: 3px;
   object-fit: cover;
   flex: 0 0 auto;
 }
@@ -2713,16 +2713,6 @@ tr.deck td, tr.deck a, tr.deck span {
   translate: none !important;
   scale: none !important;
   transition: opacity .12s ease !important;
-}
-tr.deck.current,
-tr.deck.ml-subdeck.current,
-tr.deck.ml-subdeck[data-depth="2"].current {
-  background: #dbeafe !important;
-}
-html.ml-dark tr.deck.current,
-html.ml-dark tr.deck.ml-subdeck.current,
-html.ml-dark tr.deck.ml-subdeck[data-depth="2"].current {
-  background: #1e3a5f !important;
 }
 tr.deck td, tr.deck.current td, tr.deck:hover td {
   display: block !important;
@@ -3806,6 +3796,9 @@ html.ml-deckopt, html.ml-deckopt body {
   color: var(--ml-text) !important;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif !important;
   margin: 0 !important;
+  overflow-x: hidden !important;
+  touch-action: pan-y !important;
+  -webkit-text-size-adjust: 100% !important;
   -webkit-font-smoothing: antialiased;
 }
 html.ml-deckopt * { box-sizing: border-box; }
@@ -3842,7 +3835,7 @@ html.ml-deckopt .select-container .inner {
   border: 1px solid var(--ml-sep) !important;
   border-radius: 12px !important;
   padding: 9px 30px 9px 12px !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   font-weight: 600 !important;
   min-height: 40px !important;
   display: flex !important;
@@ -3983,7 +3976,7 @@ html.ml-deckopt select {
   padding: 8px 10px !important;
   min-height: 38px !important;
   font-family: inherit !important;
-  font-size: 15px !important;
+  font-size: 16px !important;
   font-weight: 500 !important;
   box-shadow: none !important;
   outline: none !important;
@@ -3994,12 +3987,32 @@ html.ml-deckopt select:focus {
   border-color: var(--ml-blue) !important;
   box-shadow: 0 0 0 3px rgba(10, 132, 255, .18) !important;
 }
+html.ml-deckopt .config-input {
+  padding-right: 32px !important;
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+html.ml-deckopt .config-input > .revert {
+  right: 0 !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 26px !important;
+  height: 26px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--ml-blue) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 2 !important;
+}
 html.ml-deckopt .spin-box {
   background: var(--ml-card2) !important;
   border: 1px solid var(--ml-sep) !important;
   border-radius: 10px !important;
   overflow: hidden !important;
-  display: inline-flex !important;
+  display: flex !important;
+  width: 100% !important;
   align-items: stretch !important;
   min-height: 38px !important;
   height: 38px !important;
@@ -4011,8 +4024,10 @@ html.ml-deckopt .spin-box input {
   box-shadow: none !important;
   min-height: 0 !important;
   height: 100% !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
   color: var(--ml-text) !important;
-  font-size: 15px !important;
+  font-size: 16px !important;
   font-weight: 600 !important;
   text-align: right !important;
   padding: 4px 8px !important;
@@ -4076,9 +4091,10 @@ html.ml-deckopt .btn-secondary {
   background: var(--ml-fill) !important;
   color: var(--ml-text) !important;
 }
-html.ml-deckopt .revert,
 html.ml-deckopt .icon-button,
 html.ml-deckopt .chevron { color: var(--ml-muted) !important; }
+html.ml-deckopt .revert { color: var(--ml-blue) !important; }
+html.ml-deckopt .revert svg { fill: currentColor !important; width: 22px !important; height: 22px !important; }
 html.ml-deckopt .modal-content {
   background: var(--ml-card) !important;
   color: var(--ml-text) !important;
@@ -4106,6 +4122,18 @@ DECK_OPTIONS_JS_TEMPLATE = r"""
       if (curMode === 'light') return false;
       return mq ? mq.matches : DARK_DEFAULT;
     }
+    function lockZoom(){
+      try {
+        var h = document.documentElement;
+        var mv = document.querySelector('meta[name="viewport"]');
+        if (!mv) {
+          mv = document.createElement('meta');
+          mv.setAttribute('name', 'viewport');
+          (document.head || h).appendChild(mv);
+        }
+        mv.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+      } catch (e) {}
+    }
     function applyTheme(){
       try {
         var h = document.documentElement;
@@ -4114,6 +4142,7 @@ DECK_OPTIONS_JS_TEMPLATE = r"""
         var d = isDark();
         h.classList.toggle('ml-dark', !!d);
         h.classList.toggle('ml-light', !d);
+        lockZoom();
         if (!document.getElementById('ml-deckopt-style')) {
           var st = document.createElement('style');
           st.id = 'ml-deckopt-style';
@@ -4122,6 +4151,11 @@ DECK_OPTIONS_JS_TEMPLATE = r"""
         }
       } catch (e) {}
     }
+    try {
+      document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, {passive:false});
+      document.addEventListener('gesturechange', function(e){ e.preventDefault(); }, {passive:false});
+      document.addEventListener('touchmove', function(e){ if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
+    } catch (e) {}
     window.__mlApplyThemeMode = function(m){ curMode = m || 'system'; applyTheme(); };
     applyTheme();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyTheme);
@@ -4178,24 +4212,31 @@ def on_webview_did_inject_style_into_page(webview):
         if not is_mobile_device():
             return
         conf = get_conf()
-        if not _use_ios_ui(conf):
-            return
         path = _webview_path_only(webview)
         if not path:
+            return
+        if "/deck-options/" in path:
+            if _style_active(conf):
+                try:
+                    webview.setZoomFactor(1.0)
+                except Exception:
+                    pass
+                webview.eval(deck_options_page_js())
+            return
+        if not _use_ios_ui(conf):
             return
         if path.rstrip("/").endswith("/graphs"):
             webview.eval(stats_page_js())
         elif path.rstrip("/").endswith("/editor"):
             webview.eval(editor_page_js())
-        elif "/deck-options/" in path:
-            webview.eval(deck_options_page_js())
     except Exception:
         log_error("svelte page style")
 
 
 def _push_theme_to_open_pages():
-    if not _use_ios_ui():
+    if not _style_active():
         return
+    ios = _use_ios_ui()
     mode = get_conf().get("theme_mode", "system")
     try:
         for w in QApplication.allWidgets():
@@ -4203,7 +4244,7 @@ def _push_theme_to_open_pages():
                 if not hasattr(w, "eval") or not hasattr(w, "url"):
                     continue
                 path = _webview_path_only(w)
-                if path.rstrip("/").endswith("/graphs") or path.rstrip("/").endswith("/editor") or "/deck-options/" in path or "legacyPageData" in path:
+                if "/deck-options/" in path or (ios and (path.rstrip("/").endswith("/graphs") or path.rstrip("/").endswith("/editor") or "legacyPageData" in path)):
                     w.eval("window.__mlApplyThemeMode && window.__mlApplyThemeMode(%s);" % json.dumps(mode))
             except Exception:
                 pass
@@ -5118,7 +5159,7 @@ def _browser_table_tap(browser, view, pos):
 
 def _style_deck_options_dialog(w):
     try:
-        if not is_mobile_device() or not _use_ios_ui() or w is None:
+        if not is_mobile_device() or not _style_active() or w is None:
             return
         if w.windowTitle() != "Options":
             w.setWindowTitle("Options")
@@ -5132,6 +5173,10 @@ def _style_deck_options_dialog(w):
             try:
                 from aqt.qt import QColor
                 web.page().setBackgroundColor(QColor(c["bg"]))
+            except Exception:
+                pass
+            try:
+                web.setZoomFactor(1.0)
             except Exception:
                 pass
     except Exception:
@@ -6899,7 +6944,7 @@ def on_webview_will_set_content(web_content, context):
                     '<button type="button" class="ml-menu-btn" data-ml-menu="Help">Help</button>'
                     '</div>'
                     '<div class="ml-menu-right">'
-                    '<span class="ml-menu-brand"><img class="ml-anki-logo" alt="Anki" src="data:image/png;base64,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"> iOS STYLE BY MAUL</span>'
+                    '<span class="ml-menu-brand"><img class="ml-anki-logo" alt="Philia" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBoaWxpYSBUcmFja2VyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGhpbGlhU2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMC4zNSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJmODBmNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiM0ZmM5ZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2ZmMGY1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGZpbHRlciBpZD0icGhpbGlhR2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+CiAgICAgIDxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjMuMiIgcmVzdWx0PSJiIi8+CiAgICAgIDxmZU1lcmdlPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iYiIvPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPgogICAgICA8L2ZlTWVyZ2U+CiAgICA8L2ZpbHRlcj4KICAgIDxjbGlwUGF0aCBpZD0icGhpbGlhQ2xpcCI+CiAgICAgIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgoKICA8ZyBjbGlwLXBhdGg9InVybCgjcGhpbGlhQ2xpcCkiPgogICAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjcGhpbGlhU2t5KSIvPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGtpcmkgYXRhcyAtLT4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjg1Ij4KICAgICAgPHBhdGggZD0iTS0zMCAxNTAgQyA2MCAxMzAsIDEyMCA4MCwgMTY1IDIwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDEyMCBDIDcwIDEwMCwgMTQwIDU1LCAxOTUgLTEwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDkyIEMgODAgNzIsIDE2MCAyOCwgMjI4IC0zMCIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTS0zMCAyMDUgQyA5MCAxODUsIDE2NSAxMzAsIDIxNSA2MCIgc3Ryb2tlLXdpZHRoPSIyLjYiIG9wYWNpdHk9IjAuNyIvPgogICAgPC9nPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGthbmFuIGJhd2FoIC0tPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuODUiPgogICAgICA8cGF0aCBkPSJNNTQyIDMzMCBDIDQ3MCAzNjAsIDQxMCA0MjAsIDM2MCA1MTIiIHN0cm9rZS13aWR0aD0iMi42Ii8+CiAgICAgIDxwYXRoIGQ9Ik01NDIgMzcwIEMgNDYwIDQwMCwgMzkwIDQ2NSwgMzQwIDU0MiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTTU0MiA0MTIgQyA0NTAgNDQyLCAzNzIgNTA1LCAzMTggNTQyIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNNTQyIDQ1NSBDIDQ0MCA0ODIsIDM2MCA1MzAsIDMwMCA1NDIiIHN0cm9rZS13aWR0aD0iMi42IiBvcGFjaXR5PSIwLjciLz4KICAgIDwvZz4KCiAgICA8IS0tIGthcmFrdGVyIHV0YW1hIC0tPgogICAgPGcgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9IidZdSBNaW5jaG8nLCAnTVMgTWluY2hvJywgJ0hpcmFnaW5vIE1pbmNobyBQcm9OJywgR2VvcmdpYSwgc2VyaWYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbHRlcj0idXJsKCNwaGlsaWFHbG93KSI+CiAgICAgIDx0ZXh0IHg9IjI1OCIgeT0iMjcyIiBmb250LXNpemU9IjE5NiI+5oSbPC90ZXh0PgogICAgICA8dGV4dCB4PSIyNTgiIHk9IjQzMCIgZm9udC1zaXplPSIxODIiPuWVjzwvdGV4dD4KICAgIDwvZz4KCiAgICA8IS0tIHNwYXJrbGUgLS0+CiAgICA8ZyBmaWxsPSIjZmZmZmZmIiBmaWx0ZXI9InVybCgjcGhpbGlhR2xvdykiPgogICAgICA8cGF0aCBkPSJNMzkyIDE2OCBDMzk0IDE5MCAzOTkgMTk1IDQyMSAxOTcgQzM5OSAxOTkgMzk0IDIwNCAzOTIgMjI2IEMzOTAgMjA0IDM4NSAxOTkgMzYzIDE5NyBDMzg1IDE5NSAzOTAgMTkwIDM5MiAxNjggWiIvPgogICAgICA8cGF0aCBkPSJNMzM4IDIzOCBDMzM5LjUgMjUyIDM0Mi41IDI1NSAzNTYgMjU2LjUgQzM0Mi41IDI1OCAzMzkuNSAyNjEgMzM4IDI3NSBDMzM2LjUgMjYxIDMzMy41IDI1OCAzMjAgMjU2LjUgQzMzMy41IDI1NSAzMzYuNSAyNTIgMzM4IDIzOCBaIiBvcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xNDAgMjgyIEMxNDIgMzAyIDE0Ni41IDMwNi41IDE2NiAzMDguNSBDMTQ2LjUgMzEwLjUgMTQyIDMxNSAxNDAgMzM1IEMxMzggMzE1IDEzMy41IDMxMC41IDExNCAzMDguNSBDMTMzLjUgMzA2LjUgMTM4IDMwMiAxNDAgMjgyIFoiLz4KICAgICAgPHBhdGggZD0iTTE2NiAzMTggQzE2NyAzMjggMTY5IDMzMCAxNzkgMzMxIEMxNjkgMzMyIDE2NyAzMzQgMTY2IDM0NCBDMTY1IDMzNCAxNjMgMzMyIDE1MyAzMzEgQzE2MyAzMzAgMTY1IDMyOCAxNjYgMzE4IFoiIG9wYWNpdHk9IjAuOSIvPgogICAgICA8cGF0aCBkPSJNMTIyIDM4NCBDMTIzLjUgMzk4IDEyNi41IDQwMSAxNDAgNDAyLjUgQzEyNi41IDQwNCAxMjMuNSA0MDcgMTIyIDQyMSBDMTIwLjUgNDA3IDExNy41IDQwNCAxMDQgNDAyLjUgQzExNy41IDQwMSAxMjAuNSAzOTggMTIyIDM4NCBaIiBvcGFjaXR5PSIwLjg1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDAgNDEyIEMxMDEgNDI0IDEwMyA0MjYgMTE1IDQyNyBDMTAzIDQyOCAxMDEgNDMwIDEwMCA0NDIgQzk5IDQzMCA5NyA0MjggODUgNDI3IEM5NyA0MjYgOTkgNDI0IDEwMCA0MTIgWiIgb3BhY2l0eT0iMC44Ii8+CiAgICAgIDxwYXRoIGQ9Ik03NiAzODYgQzc3IDM5NiA3OSAzOTggODkgMzk5IEM3OSA0MDAgNzcgNDAyIDc2IDQxMiBDNzUgNDAyIDczIDQwMCA2MyAzOTkgQzczIDM5OCA3NSAzOTYgNzYgMzg2IFoiIG9wYWNpdHk9IjAuNzUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=">Philia Space</span>'
                     '<button type="button" class="ml-discord-link" id="ml-discord-link" aria-label="Chat with us on Discord">'
                     + _discord_svg +
                     '<span>Chat with us on Discord</span></button>'
@@ -9696,7 +9741,7 @@ def on_main_window_ready():
                     try:
                         if ev.type() != QEvent.Type.Show or not isinstance(obj, QWidget) or not obj.isWindow():
                             return False
-                        if not _use_ios_ui():
+                        if not _use_ios_ui() and type(obj).__name__ != "DeckOptionsDialog":
                             return False
                         if True:
                             _hide_splitters_in(obj)
