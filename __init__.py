@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 72
-DISPLAY_VERSION = "1.0.9"
+ADDON_VERSION = 73
+DISPLAY_VERSION = "1.0.10"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -1726,6 +1726,9 @@ html body {
   padding-left: 4px;
 }
 .ml-menu-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-family: var(--ios-font) !important;
   font-size: 8px !important;
   font-weight: 800 !important;
@@ -1739,6 +1742,18 @@ html body {
   max-width: none !important;
   letter-spacing: -.1px;
   line-height: 1.1;
+}
+.ml-menu-brand img.ml-anki-logo {
+  display: block;
+  width: 11px;
+  height: 11px;
+  min-width: 11px;
+  max-width: 11px;
+  min-height: 11px;
+  max-height: 11px;
+  border-radius: 2.5px;
+  object-fit: cover;
+  flex: 0 0 auto;
 }
 .ml-discord-link {
   appearance: none !important;
@@ -4900,7 +4915,7 @@ def on_webview_will_set_content(web_content, context):
                     '<button type="button" class="ml-menu-btn" data-ml-menu="Help">Help</button>'
                     '</div>'
                     '<div class="ml-menu-right">'
-                    '<span class="ml-menu-brand">✦ iOS STYLE BY MAUL</span>'
+                    '<span class="ml-menu-brand"><img class="ml-anki-logo" alt="Anki" src="data:image/png;base64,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"> iOS STYLE BY MAUL</span>'
                     '<button type="button" class="ml-discord-link" id="ml-discord-link" aria-label="Chat with us on Discord">'
                     + _discord_svg +
                     '<span>Chat with us on Discord</span></button>'
