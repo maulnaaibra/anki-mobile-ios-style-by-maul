@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 94
-DISPLAY_VERSION = "1.0.29"
+ADDON_VERSION = 95
+DISPLAY_VERSION = "1.0.30"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -6826,6 +6826,31 @@ def on_js_message(handled, message, context):
                 try:
                     did = int(parts[2])
                 except Exception:
+                    return (True, None)
+                if action == "extract":
+                    def _extract_deck(d=did):
+                        try:
+                            name = mw.col.decks.name(d)
+                            if "::" not in name:
+                                return
+                            new_name = name.split("::")[-1].strip()
+                            if not new_name:
+                                return
+                            try:
+                                from aqt.operations.deck import rename_deck
+                                rename_deck(parent=mw, deck_id=d, new_name=new_name).run_in_background()
+                            except Exception:
+                                try:
+                                    mw.col.decks.rename(d, new_name)
+                                except Exception:
+                                    pass
+                                try:
+                                    mw.reset()
+                                except Exception:
+                                    pass
+                        except Exception:
+                            log_error("extract deck")
+                    QTimer.singleShot(0, _extract_deck)
                     return (True, None)
                 db = getattr(mw, "deckBrowser", None)
                 fn = None
