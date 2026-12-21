@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 109
-DISPLAY_VERSION = "1.0.42"
+ADDON_VERSION = 110
+DISPLAY_VERSION = "1.0.43"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -820,9 +820,26 @@ html body.card {
   background: transparent !important;
   background-image: none !important;
 }
+#ml-review-topbar-wrap {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 9998 !important;
+  width: 100% !important;
+  max-width: 780px !important;
+  margin: 0 auto 8px auto !important;
+  padding: 8px 0 6px 0 !important;
+  background: transparent !important;
+  transition: none !important;
+  box-sizing: border-box !important;
+}
+#ml-review-topbar-wrap.ml-stuck {
+  background: var(--ios-bg) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .22) !important;
+}
 #ml-review-topbar {
   position: static !important;
-  margin: 0 auto 10px auto !important;
+  margin: 0 auto !important;
+  flex: none !important;
 }
 #qa {
   max-width: 780px;
@@ -1517,10 +1534,8 @@ html.ml-dark .ml-ios-pillbar button { color: #6cb6ff !important; }
   top: 4px !important;
   z-index: 9997 !important;
 }
-#ml-review-topbar {
-  flex: 0 0 auto !important;
-  position: static !important;
-}
+#ml-review-topbar-wrap { animation: mlPageIn .16s ease-out both; }
+#ml-review-topbar { position: static !important; }
 @keyframes mlPageIn {
   from { opacity: 0; }
   to { opacity: 1; }
