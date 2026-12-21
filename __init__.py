@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 88
-DISPLAY_VERSION = "1.0.24"
+ADDON_VERSION = 89
+DISPLAY_VERSION = "1.0.25"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -592,7 +592,7 @@ html:not(.ml-dark) #ml-floating-bar img.ml-float-philia-logo { border-color: rgb
 """
 
 
-def wallpaper_layer_css(conf, wu):
+def wallpaper_layer_css(conf, wu, viewport=False):
     if not wu:
         return ""
     try:
@@ -609,7 +609,28 @@ def wallpaper_layer_css(conf, wu):
         photo_op = max(20, min(100, int(conf.get("opacity", 100)))) / 100.0
     except Exception:
         photo_op = 1.0
-    if blur > 0:
+    if viewport:
+        # Di deck browser topbar (dan bottom bar klasik) menutup bagian atas/bawah,
+        # jadi wallpaper cukup seukuran viewport webview supaya tidak ter-zoom.
+        if blur > 0:
+            pad = 30
+            box_css = (
+                f"top: -{pad}px !important; left: -{pad}px !important; "
+                f"right: auto !important; bottom: auto !important; "
+                f"width: calc(100vw + {pad * 2}px) !important; "
+                f"height: calc(100vh + {pad * 2}px) !important;"
+            )
+            transform = "scale(1.05) translateZ(0)"
+            filt = f"blur({blur}px)"
+        else:
+            box_css = (
+                "top: 0 !important; left: 0 !important; "
+                "right: auto !important; bottom: auto !important; "
+                "width: 100vw !important; height: 100vh !important;"
+            )
+            transform = "none"
+            filt = "none"
+    elif blur > 0:
         pad = 30
         box_css = (
             f"top: calc(-{pad}px - var(--ml-top-h, 0px)) !important; left: -{pad}px !important; "
@@ -1624,13 +1645,30 @@ tr.deck.ml-subdeck td.decktd {
 tr.deck td:nth-of-type(2), tr.deck td:nth-of-type(3), tr.deck td:nth-of-type(4) {
   display: none !important;
 }
-tr.deck td.opts { display: none !important; }
-tr.deck { grid-template-columns: 1fr !important; }
+tr.deck { grid-template-columns: minmax(0, 1fr) auto !important; }
+tr.deck td.opts {
+  display: flex !important;
+  grid-column: 2;
+  grid-row: 1;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 0 0 2px !important;
+  padding: 0 !important;
+  border-radius: 50%;
+  background: rgba(120, 120, 128, .14) !important;
+  box-sizing: border-box !important;
+  -webkit-tap-highlight-color: transparent;
+}
+html.ml-dark tr.deck td.opts { background: rgba(255, 255, 255, .08) !important; }
+tr.deck td.opts:active { background: rgba(120, 120, 128, .28) !important; }
 tr.deck .gears {
   visibility: visible !important;
   opacity: .55;
-  width: 16px !important;
-  height: 16px !important;
+  width: 18px !important;
+  height: 18px !important;
   padding: 0 !important;
   filter: none !important;
   pointer-events: none;
@@ -2863,7 +2901,7 @@ def css_for_context(context):
 
     layers = ""
     if wu and name in ("Reviewer", "ReviewerBottomBar", "DeckBrowser", "Overview"):
-        layers = wallpaper_layer_css(conf, wu)
+        layers = wallpaper_layer_css(conf, wu, viewport=(name == "DeckBrowser"))
 
     # Untuk reviewer + bottom bar: wallpaper digambar penuh satu layar lalu disambung antar webview.
     _preblur = "wallpaper_blur" in (wu or "")
