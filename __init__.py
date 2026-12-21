@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 68
-DISPLAY_VERSION = "1.0.6"
+ADDON_VERSION = 70
+DISPLAY_VERSION = "1.0.7"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -1714,6 +1714,16 @@ html body {
   line-height: 1 !important;
   min-width: 22px !important;
 }
+.ml-menu-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding-left: 4px;
+}
 .ml-menu-brand {
   font-family: var(--ios-font) !important;
   font-size: 8px !important;
@@ -1722,12 +1732,39 @@ html body {
   white-space: nowrap !important;
   overflow: visible !important;
   text-overflow: clip !important;
-  padding-left: 4px;
+  padding-left: 0;
   flex: 0 0 auto !important;
   text-align: right;
   max-width: none !important;
   letter-spacing: -.1px;
+  line-height: 1.1;
 }
+.ml-discord-link {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--ios-muted) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.1;
+  white-space: nowrap !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ml-discord-link svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+  flex: 0 0 auto;
+}
+.ml-discord-link:active { opacity: .6 !important; }
 .ml-switch {
   position: relative;
   display: inline-block;
@@ -1837,6 +1874,8 @@ html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
 .ml-menu-bar { padding: 4px 10px 0 8px !important; }
 .ml-ac-bar { padding: 1px 10px 2px 8px !important; }
 @media (max-width: 380px) {
+  .ml-discord-link { font-size: 7.5px !important; }
+  .ml-discord-link svg { width: 10px; height: 10px; }
   .toolbar { padding: 2px 10px 6px !important; }
   .toolbar .hitem.ml-nav-btn { width: 36px !important; height: 36px !important; min-width: 36px !important; }
   .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right { gap: 7px !important; }
@@ -4553,6 +4592,9 @@ def on_js_message(handled, message, context):
         if isinstance(message, str) and message == "ml_bottom_fit":
             QTimer.singleShot(0, _refit_bottom_bar)
             return (True, None)
+        if isinstance(message, str) and message == "ml_discord":
+            QTimer.singleShot(0, lambda: QDesktopServices.openUrl(QUrl("https://discord.gg/philiaspace")))
+            return (True, None)
         if isinstance(message, str) and message == "ml_philia":
             QTimer.singleShot(0, open_philia_tracker)
             return (True, None)
@@ -4698,6 +4740,11 @@ def on_webview_will_set_content(web_content, context):
                     f"window.__ML_HAS_LB = {'true' if has_lb else 'false'};"
                     f"window.__ML_IS_TOPBAR = true;</script>\n"
                 )
+                _discord_svg = (
+                    '<svg viewBox="0 0 127.14 96.36" aria-hidden="true" focusable="false">'
+                    '<path fill="#5865F2" d="M107.7 8.07A105.15 105.15 0 0 0 81.47 0a72.06 72.06 0 0 0-3.36 6.83 97.68 97.68 0 0 0-29.11 0A72.37 72.37 0 0 0 45.64 0a105.89 105.89 0 0 0-26.25 8.09C2.79 32.65-1.71 56.6.54 80.21a105.73 105.73 0 0 0 32.17 16.15 77.7 77.7 0 0 0 6.89-11.11 68.42 68.42 0 0 1-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0 0 64.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 0 1-10.87 5.19 77 77 0 0 0 6.89 11.1 105.25 105.25 0 0 0 32.19-16.14c2.64-27.38-4.51-51.11-18.9-72.15ZM42.45 65.69C36.18 65.69 31 60 31 53s5-12.74 11.43-12.74S54 46 53.89 53s-5.05 12.69-11.44 12.69Zm42.24 0C78.41 65.69 73.25 60 73.25 53s5-12.74 11.44-12.74S96.23 46 96.12 53s-5.04 12.69-11.43 12.69Z"/>'
+                    '</svg>'
+                )
                 menu_html = (
                     '<div class="ml-menu-bar" id="ml-menu-bar">'
                     '<div class="ml-menu-left">'
@@ -4707,7 +4754,12 @@ def on_webview_will_set_content(web_content, context):
                     '<button type="button" class="ml-menu-btn" data-ml-menu="Tools">Tools</button>'
                     '<button type="button" class="ml-menu-btn" data-ml-menu="Help">Help</button>'
                     '</div>'
+                    '<div class="ml-menu-right">'
                     '<span class="ml-menu-brand">✦ iOS STYLE BY MAUL</span>'
+                    '<button type="button" class="ml-discord-link" id="ml-discord-link" aria-label="Chat with us on Discord">'
+                    + _discord_svg +
+                    '<span>Chat with us on Discord</span></button>'
+                    '</div>'
                     '</div>'
                 )
                 if "ml-menu-bar" not in (getattr(web_content, "body", "") or ""):
