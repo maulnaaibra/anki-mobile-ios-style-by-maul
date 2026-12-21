@@ -58,7 +58,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 61
+ADDON_VERSION = 62
+DISPLAY_VERSION = "1.0.0"
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -4542,7 +4543,7 @@ def pick_from_photos_ios(on_result):
 class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Mobile Look - Wallpaper")
+        self.setWindowTitle(f"Mobile Look v{DISPLAY_VERSION} - Wallpaper")
         self.setMinimumWidth(340)
         self.conf = get_conf()
 
@@ -4815,7 +4816,7 @@ def _finish_update_message(ver):
         msg = QMessageBox(mw)
         msg.setWindowTitle("Update Mobile Look")
         msg.setIcon(QMessageBox.Icon.Information)
-        msg.setText(f"Update v{ver} terpasang.")
+        msg.setText(f"Update v{DISPLAY_VERSION} terpasang.")
         msg.setInformativeText(
             "Kioku akan ditutup otomatis. Buka lagi dari home screen untuk memuat versi baru."
         )
@@ -4854,7 +4855,7 @@ def _check_update_worker(manual=False):
         current_ver = max(ADDON_VERSION, _installed_version_marker())
         if remote_ver <= current_ver:
             if manual:
-                _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Sudah versi terbaru (v{ADDON_VERSION})."))
+                _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Sudah versi terbaru (v{DISPLAY_VERSION})."))
             return
         # Tanya dulu ke user sebelum update (biar kelihatan, bukan diam-diam)
         if not manual:
@@ -4866,7 +4867,7 @@ def _check_update_worker(manual=False):
                     r = QMessageBox.question(
                         mw,
                         "Update Mobile Look",
-                        f"Update Mobile Look v{remote_ver} tersedia (terpasang v{ADDON_VERSION}).\n\nUpdate sekarang?",
+                        f"Update Mobile Look v{DISPLAY_VERSION} tersedia.\n\nUpdate sekarang?",
                         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     )
                     ans["ok"] = (r == QMessageBox.StandardButton.Yes)
@@ -4907,12 +4908,12 @@ def _check_update_worker(manual=False):
         if is_mobile_device():
             _run_on_main(lambda v=remote_ver: _finish_update_message(v))
         elif manual:
-            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update v{remote_ver} terpasang. Tutup paksa Kioku lalu buka lagi."))
+            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update v{DISPLAY_VERSION} terpasang. Tutup paksa Kioku lalu buka lagi."))
         else:
             _run_on_main(lambda: QMessageBox.information(
                 mw,
                 "Update Mobile Look",
-                f"Update v{remote_ver} terpasang.\n\nTutup paksa Kioku (swipe up dari app switcher) lalu buka lagi untuk menerapkan.",
+                f"Update v{DISPLAY_VERSION} terpasang.\n\nTutup paksa Kioku (swipe up dari app switcher) lalu buka lagi untuk menerapkan.",
             ))
     except Exception:
         log_error("auto update")
