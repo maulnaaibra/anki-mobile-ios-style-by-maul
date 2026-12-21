@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 79
-DISPLAY_VERSION = "1.0.16"
+ADDON_VERSION = 80
+DISPLAY_VERSION = "1.0.17"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -4924,8 +4924,17 @@ def on_js_message(handled, message, context):
                         log_error("save collapse")
                 QTimer.singleShot(0, _save_collapse)
             return (True, None)
+        if isinstance(message, str) and message == "ml_page_ready":
+            if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
+                QTimer.singleShot(15, _finish_page_transition)
+            return (True, None)
+        if isinstance(message, str) and message == "ml_pre_trans":
+            QTimer.singleShot(0, _start_page_transition)
+            return (True, None)
         if isinstance(message, str) and message.startswith("ml_nav:"):
             action = message.split(":", 1)[1].strip()
+            if action == "decks":
+                QTimer.singleShot(0, _start_page_transition)
             def _nav_act(a=action):
                 try:
                     if a == "decks":
@@ -4943,6 +4952,7 @@ def on_js_message(handled, message, context):
             QTimer.singleShot(0, _nav_act)
             return (True, None)
         if isinstance(message, str) and message == "ml_back":
+            QTimer.singleShot(0, _start_page_transition)
             try:
                 mw.moveToState("deckBrowser")
             except Exception:
@@ -5020,6 +5030,8 @@ def on_js_message(handled, message, context):
                         log_error("open filtered deck dialog")
                 QTimer.singleShot(0, _open_filtered)
             return (True, None)
+        if isinstance(message, str) and message.startswith("open:"):
+            QTimer.singleShot(0, _start_page_transition)
     except Exception:
         log_error("js message")
     return handled
@@ -6705,25 +6717,36 @@ def _ml_transition_overlay():
                     self._bgc = bgc
                     self._dim = float(dim)
                     self._src = pix
-                    self._scaled = None
+                    self._frame = None
                     self._key = None
                     self.update()
+                def _build_frame(self):
+                    try:
+                        key = (self.width(), self.height(), id(self._src), self._dim, self._bgc)
+                        if self._key == key and self._frame is not None:
+                            return
+                        pm = QPixmap(max(1, self.width()), max(1, self.height()))
+                        pm.fill(QColor(self._bgc))
+                        if self._src is not None and not self._src.isNull() and self.width() > 1 and self.height() > 1:
+                            scaled = self._src.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
+                            p = QPainter(pm)
+                            x = (self.width() - scaled.width()) // 2
+                            y = (self.height() - scaled.height()) // 2
+                            p.drawPixmap(x, y, scaled)
+                            if self._dim > 0.001:
+                                p.fillRect(pm.rect(), QColor(0, 0, 0, int(max(0.0, min(1.0, self._dim)) * 255)))
+                            p.end()
+                        self._frame = pm
+                        self._key = key
+                    except Exception:
+                        self._frame = None
                 def paintEvent(self, ev):
                     try:
-                        p = QPainter(self)
-                        p.fillRect(self.rect(), QColor(self._bgc))
-                        if self._src is not None and not self._src.isNull() and self.width() > 1 and self.height() > 1:
-                            key = (self.width(), self.height(), id(self._src))
-                            if self._key != key or self._scaled is None:
-                                scaled = self._src.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
-                                self._scaled = scaled
-                                self._key = key
-                            pm = self._scaled
-                            x = (self.width() - pm.width()) // 2
-                            y = (self.height() - pm.height()) // 2
-                            p.drawPixmap(x, y, pm)
-                            if self._dim > 0.001:
-                                p.fillRect(self.rect(), QColor(0, 0, 0, int(max(0.0, min(1.0, self._dim)) * 255)))
+                        if self._frame is None:
+                            self._build_frame()
+                        if self._frame is not None:
+                            p = QPainter(self)
+                            p.drawPixmap(0, 0, self._frame)
                     except Exception:
                         pass
             ov = _MLPageOverlay(mw)
@@ -6748,6 +6771,13 @@ def _start_page_transition():
         ov = _ml_transition_overlay()
         if ov is None:
             return
+        if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False) and ov.isVisible():
+            try:
+                ov.setGeometry(mw.rect())
+                ov.raise_()
+            except Exception:
+                pass
+            return
         c = _qt_palette(effective_dark())
         try:
             dim = max(0, min(90, int(conf.get("dim", 35)))) / 100.0
@@ -6767,15 +6797,15 @@ def _start_page_transition():
         from aqt.qt import QPropertyAnimation, QEasingCurve
         eff = mw._ml_trans_eff
         anim = QPropertyAnimation(eff, b"opacity", ov)
-        anim.setDuration(80)
-        anim.setStartValue(0.80)
+        anim.setDuration(55)
+        anim.setStartValue(0.86)
         anim.setEndValue(1.0)
         anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         anim.start()
         mw._ml_trans_anim = anim
         mw._ml_trans_active = True
         mw._ml_trans_out = False
-        QTimer.singleShot(750, _finish_page_transition)
+        QTimer.singleShot(700, _finish_page_transition)
     except Exception:
         pass
 
@@ -6798,11 +6828,11 @@ def _finish_page_transition():
             except Exception:
                 pass
         anim = QPropertyAnimation(eff, b"opacity", ov)
-        anim.setDuration(170)
+        anim.setDuration(135)
         try:
             anim.setStartValue(float(eff.opacity()))
         except Exception:
-            anim.setStartValue(0.985)
+            anim.setStartValue(1.0)
         anim.setEndValue(0.0)
         anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         def _done():
@@ -6829,7 +6859,7 @@ def _finish_page_transition():
 def _on_main_web_loaded(ok=True):
     try:
         if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
-            QTimer.singleShot(70, _finish_page_transition)
+            QTimer.singleShot(15, _finish_page_transition)
     except Exception:
         pass
 
