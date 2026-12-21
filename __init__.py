@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 70
-DISPLAY_VERSION = "1.0.7"
+ADDON_VERSION = 71
+DISPLAY_VERSION = "1.0.8"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -3400,66 +3400,156 @@ def _get_drag_scroll_filter_cls():
     global _DRAG_SCROLL_FILTER_CLS
     if _DRAG_SCROLL_FILTER_CLS is not None:
         return _DRAG_SCROLL_FILTER_CLS
-    from aqt.qt import QObject, QEvent, Qt
+    from aqt.qt import QObject, QEvent, Qt, QPoint
 
     class DragScrollFilter(QObject):
-        def __init__(self, view):
+        def __init__(self, view, on_tap=None):
             super().__init__(view)
             self.view = view
             self.vp = view.viewport()
+            self.on_tap = on_tap
             self.pressed = False
             self.dragging = False
+            self.touch_active = False
+            self.last_touch = 0.0
             self.sy = 0
             self.start_val = 0
-            self.prev_row = -1
+            self.last_pos = QPoint(0, 0)
+            try:
+                self.vp.setAttribute(Qt.WidgetAttribute.WA_AcceptTouchEvents, True)
+            except Exception:
+                pass
             self.vp.installEventFilter(self)
+
+        def _begin(self, pos):
+            self.pressed = True
+            self.dragging = False
+            self.last_pos = QPoint(pos)
+            self.sy = int(pos.y())
+            try:
+                sb = self.view.verticalScrollBar()
+                self.start_val = sb.value() if sb is not None else 0
+            except Exception:
+                self.start_val = 0
+
+        def _move(self, pos):
+            self.last_pos = QPoint(pos)
+            if not self.pressed:
+                return False
+            dy = self.sy - int(pos.y())
+            if not self.dragging and abs(dy) >= 6:
+                self.dragging = True
+            if self.dragging:
+                try:
+                    sb = self.view.verticalScrollBar()
+                    if sb is not None:
+                        sb.setValue(int(self.start_val + dy))
+                except Exception:
+                    pass
+            return True
+
+        def _tap(self, pos):
+            try:
+                if self.on_tap is not None:
+                    self.on_tap(self.view, QPoint(pos))
+                    return
+                cn = type(self.view).__name__
+                if cn == "QTableView":
+                    idx = self.view.indexAt(pos)
+                    if idx is not None and idx.isValid():
+                        from aqt.qt import QItemSelectionModel
+                        sm = self.view.selectionModel()
+                        if sm is not None:
+                            sm.setCurrentIndex(
+                                idx,
+                                QItemSelectionModel.SelectionFlag.ClearAndSelect
+                                | QItemSelectionModel.SelectionFlag.Rows,
+                            )
+                elif hasattr(self.view, "itemAt"):
+                    it = self.view.itemAt(pos)
+                    if it is not None:
+                        self.view.setCurrentItem(it)
+                        it.setSelected(True)
+            except Exception:
+                pass
+
+        def _end(self, pos):
+            was_drag = self.dragging
+            self.pressed = False
+            self.dragging = False
+            if was_drag:
+                return True
+            self._tap(self.last_pos if pos is None else pos)
+            return True
 
         def eventFilter(self, obj, ev):
             try:
                 if obj is not self.vp:
                     return False
                 et = ev.type()
-                if et == QEvent.Type.MouseButtonPress and ev.button() == Qt.MouseButton.LeftButton:
-                    self.pressed = True
-                    self.dragging = False
-                    p = ev.position().toPoint()
-                    self.sy = p.y()
-                    sb = self.view.verticalScrollBar()
-                    self.start_val = sb.value() if sb is not None else 0
+                if et == QEvent.Type.TouchBegin:
                     try:
-                        idx = self.view.currentIndex()
-                        self.prev_row = idx.row() if idx is not None and idx.isValid() else -1
+                        pts = ev.points()
                     except Exception:
-                        self.prev_row = -1
-                    return False
-                if et == QEvent.Type.MouseMove and self.pressed:
-                    p = ev.position().toPoint()
-                    dy = self.sy - p.y()
-                    if not self.dragging and abs(dy) >= 6:
-                        self.dragging = True
-                        # Kembalikan baris terpilih semula saat mulai drag-scroll
+                        pts = []
+                    if len(pts) == 1:
+                        self.last_touch = time.time()
+                        self.touch_active = True
+                        self._begin(pts[0].position().toPoint())
                         try:
-                            if self.prev_row >= 0:
-                                cn = type(self.view).__name__
-                                if cn == "QTableView":
-                                    self.view.selectRow(self.prev_row)
-                                elif cn == "QListWidget":
-                                    self.view.setCurrentRow(self.prev_row)
+                            ev.accept()
                         except Exception:
                             pass
-                    if self.dragging:
-                        sb = self.view.verticalScrollBar()
-                        if sb is not None:
-                            sb.setValue(int(self.start_val + dy))
                         return True
                     return False
-                if et == QEvent.Type.MouseButtonRelease and ev.button() == Qt.MouseButton.LeftButton:
-                    was = self.dragging
-                    self.pressed = False
-                    self.dragging = False
-                    if was:
+                if et == QEvent.Type.TouchUpdate and self.touch_active:
+                    try:
+                        pts = ev.points()
+                        if pts:
+                            self._move(pts[0].position().toPoint())
+                    except Exception:
+                        pass
+                    try:
+                        ev.accept()
+                    except Exception:
+                        pass
+                    return True
+                if et in (QEvent.Type.TouchEnd, QEvent.Type.TouchCancel) and self.touch_active:
+                    self.touch_active = False
+                    self.last_touch = time.time()
+                    if et == QEvent.Type.TouchEnd:
+                        self._end(self.last_pos)
+                    else:
+                        self.pressed = False
+                        self.dragging = False
+                    try:
+                        ev.accept()
+                    except Exception:
+                        pass
+                    return True
+                if et == QEvent.Type.MouseButtonPress and ev.button() == Qt.MouseButton.LeftButton:
+                    if time.time() - self.last_touch < 0.45:
                         return True
-                    return False
+                    self._begin(ev.position().toPoint())
+                    try:
+                        self.vp.grabMouse()
+                    except Exception:
+                        pass
+                    return True
+                if et == QEvent.Type.MouseMove and self.pressed:
+                    if time.time() - self.last_touch < 0.45:
+                        return True
+                    self._move(ev.position().toPoint())
+                    return True
+                if et == QEvent.Type.MouseButtonRelease and ev.button() == Qt.MouseButton.LeftButton and self.pressed:
+                    if time.time() - self.last_touch < 0.45:
+                        return True
+                    self._end(ev.position().toPoint())
+                    try:
+                        self.vp.releaseMouse()
+                    except Exception:
+                        pass
+                    return True
             except Exception:
                 pass
             return False
@@ -3468,11 +3558,19 @@ def _get_drag_scroll_filter_cls():
     return _DRAG_SCROLL_FILTER_CLS
 
 
-def _install_drag_scroll(view):
+def _install_drag_scroll(view, on_tap=None):
     try:
-        if view is None or getattr(view, "_ml_drag_filter", None) is not None:
+        if view is None:
             return
-        view._ml_drag_filter = _get_drag_scroll_filter_cls()(view)
+        old = getattr(view, "_ml_drag_filter", None)
+        if old is not None:
+            try:
+                if on_tap is not None and old.on_tap is None:
+                    old.on_tap = on_tap
+            except Exception:
+                pass
+            return
+        view._ml_drag_filter = _get_drag_scroll_filter_cls()(view, on_tap=on_tap)
     except Exception:
         pass
 
@@ -3771,6 +3869,24 @@ def _ensure_browser_editor_bar(browser, c):
         pass
 
 
+def _browser_table_tap(browser, view, pos):
+    try:
+        idx = view.indexAt(pos)
+        if idx is None or not idx.isValid():
+            return
+        from aqt.qt import QItemSelectionModel
+        sm = view.selectionModel()
+        if sm is not None:
+            sm.setCurrentIndex(
+                idx,
+                QItemSelectionModel.SelectionFlag.ClearAndSelect
+                | QItemSelectionModel.SelectionFlag.Rows,
+            )
+        QTimer.singleShot(60, lambda: _open_browser_editor(browser))
+    except Exception:
+        log_error("browser tap")
+
+
 def _style_browser(browser):
     try:
         if not is_mobile_device():
@@ -3885,7 +4001,7 @@ def _style_browser(browser):
                     pass
             # Drag = scroll daftar kartu (bukan seleksi banyak baris).
             try:
-                _install_drag_scroll(view)
+                _install_drag_scroll(view, on_tap=lambda v, pos, b=browser: _browser_table_tap(b, v, pos))
                 try:
                     view.setDragEnabled(False)
                     view.setVerticalScrollMode(view.verticalScrollMode().__class__.ScrollPerPixel)
