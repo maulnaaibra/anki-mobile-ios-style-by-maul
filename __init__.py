@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 77
-DISPLAY_VERSION = "1.0.14"
+ADDON_VERSION = 78
+DISPLAY_VERSION = "1.0.15"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -4682,11 +4682,6 @@ def _popup_fade_in(w, duration=110):
     try:
         if w is None or not is_mobile_device():
             return
-        try:
-            if getattr(mw.pm, "reduce_motion", lambda: False)():
-                return
-        except Exception:
-            pass
         if getattr(w, "_ml_fade_running", False):
             return
         w._ml_fade_running = True
@@ -6648,10 +6643,184 @@ def _update_topbar_for_state():
         pass
 
 
+def _wallpaper_overlay_pixmap():
+    try:
+        conf = get_conf()
+        if not conf.get("wallpaper_enabled", True):
+            return None
+        name = conf.get("wallpaper") or ""
+        if not name:
+            return None
+        use = name
+        blur = int(conf.get("blur", 0) or 0)
+        if blur > 0:
+            bn = _ensure_wallpaper_blur(name, blur)
+            if bn:
+                use = bn
+        path = os.path.join(WEB_DIR, use)
+        if not os.path.isfile(path):
+            return None
+        from aqt.qt import QPixmap
+        pm = QPixmap(path)
+        if pm.isNull():
+            return None
+        return pm
+    except Exception:
+        return None
+
+
+def _ml_transition_overlay():
+    try:
+        ov = getattr(mw, "_ml_trans_ov", None)
+        if ov is None:
+            from aqt.qt import QWidget, QGraphicsOpacityEffect, QPainter, QColor, QPixmap
+            class _MLPageOverlay(QWidget):
+                def __init__(self, parent=None):
+                    super().__init__(parent)
+                    self._src = None
+                    self._scaled = None
+                    self._key = None
+                    self._dim = 0.25
+                    self._bgc = "#000000"
+                def set_overlay(self, pix, dim, bgc):
+                    self._bgc = bgc
+                    self._dim = float(dim)
+                    self._src = pix
+                    self._scaled = None
+                    self._key = None
+                    self.update()
+                def paintEvent(self, ev):
+                    try:
+                        p = QPainter(self)
+                        p.fillRect(self.rect(), QColor(self._bgc))
+                        if self._src is not None and not self._src.isNull() and self.width() > 1 and self.height() > 1:
+                            key = (self.width(), self.height(), id(self._src))
+                            if self._key != key or self._scaled is None:
+                                scaled = self._src.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
+                                self._scaled = scaled
+                                self._key = key
+                            pm = self._scaled
+                            x = (self.width() - pm.width()) // 2
+                            y = (self.height() - pm.height()) // 2
+                            p.drawPixmap(x, y, pm)
+                            if self._dim > 0.001:
+                                p.fillRect(self.rect(), QColor(0, 0, 0, int(max(0.0, min(1.0, self._dim)) * 255)))
+                    except Exception:
+                        pass
+            ov = _MLPageOverlay(mw)
+            ov.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            eff = QGraphicsOpacityEffect(ov)
+            ov.setGraphicsEffect(eff)
+            ov.hide()
+            mw._ml_trans_ov = ov
+            mw._ml_trans_eff = eff
+        return ov
+    except Exception:
+        return None
+
+
+def _start_page_transition():
+    try:
+        if not is_mobile_device():
+            return
+        conf = get_conf()
+        if not conf.get("enabled", True):
+            return
+        ov = _ml_transition_overlay()
+        if ov is None:
+            return
+        c = _qt_palette(effective_dark())
+        try:
+            dim = max(0, min(90, int(conf.get("dim", 35)))) / 100.0
+        except Exception:
+            dim = 0.35
+        pm = _wallpaper_overlay_pixmap()
+        ov.set_overlay(pm, dim, c["bg"])
+        ov.setGeometry(mw.rect())
+        ov.raise_()
+        ov.show()
+        old_anim = getattr(mw, "_ml_trans_anim", None)
+        if old_anim is not None:
+            try:
+                old_anim.stop()
+            except Exception:
+                pass
+        from aqt.qt import QPropertyAnimation, QEasingCurve
+        eff = mw._ml_trans_eff
+        anim = QPropertyAnimation(eff, b"opacity", ov)
+        anim.setDuration(80)
+        anim.setStartValue(0.80)
+        anim.setEndValue(1.0)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim.start()
+        mw._ml_trans_anim = anim
+        mw._ml_trans_active = True
+        mw._ml_trans_out = False
+        QTimer.singleShot(750, _finish_page_transition)
+    except Exception:
+        pass
+
+
+def _finish_page_transition():
+    try:
+        if not getattr(mw, "_ml_trans_active", False) or getattr(mw, "_ml_trans_out", False):
+            return
+        mw._ml_trans_out = True
+        ov = getattr(mw, "_ml_trans_ov", None)
+        eff = getattr(mw, "_ml_trans_eff", None)
+        if ov is None or eff is None:
+            mw._ml_trans_active = False
+            return
+        from aqt.qt import QPropertyAnimation, QEasingCurve
+        old_anim = getattr(mw, "_ml_trans_anim", None)
+        if old_anim is not None:
+            try:
+                old_anim.stop()
+            except Exception:
+                pass
+        anim = QPropertyAnimation(eff, b"opacity", ov)
+        anim.setDuration(170)
+        try:
+            anim.setStartValue(float(eff.opacity()))
+        except Exception:
+            anim.setStartValue(0.985)
+        anim.setEndValue(0.0)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        def _done():
+            try:
+                ov.hide()
+                mw._ml_trans_active = False
+                mw._ml_trans_out = False
+                mw._ml_trans_anim = None
+            except Exception:
+                pass
+        anim.finished.connect(_done)
+        anim.start()
+        mw._ml_trans_anim = anim
+    except Exception:
+        try:
+            ov = getattr(mw, "_ml_trans_ov", None)
+            if ov is not None:
+                ov.hide()
+            mw._ml_trans_active = False
+        except Exception:
+            pass
+
+
+def _on_main_web_loaded(ok=True):
+    try:
+        if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
+            QTimer.singleShot(70, _finish_page_transition)
+    except Exception:
+        pass
+
+
 def on_state_did_change(new_state, old_state):
     try:
         if not is_mobile_device():
             return
+        if new_state in ("overview", "deckBrowser") and old_state in ("overview", "deckBrowser") and new_state != old_state:
+            _start_page_transition()
         QTimer.singleShot(0, _update_topbar_for_state)
         QTimer.singleShot(120, _update_topbar_for_state)
         QTimer.singleShot(350, _update_topbar_for_state)
@@ -6662,6 +6831,13 @@ def on_state_did_change(new_state, old_state):
 
 
 def _mobile_ui_tick():
+    try:
+        ov = getattr(mw, "_ml_trans_ov", None)
+        if ov is not None and ov.isVisible():
+            ov.setGeometry(mw.rect())
+            ov.raise_()
+    except Exception:
+        pass
     _style_external_mobile_windows()
     _update_topbar_for_state()
     _publish_safe_vars()
@@ -7266,6 +7442,12 @@ def _ml_deck_render_content(deck_browser, content):
 def on_main_window_ready():
     add_menu()
     style_menubar()
+    try:
+        if is_mobile_device() and not getattr(mw, "_ml_load_hooked", False):
+            mw._ml_load_hooked = True
+            mw.web.loadFinished.connect(_on_main_web_loaded)
+    except Exception:
+        pass
     try:
         _apply_global_qt_theme(force=True)
     except Exception:
