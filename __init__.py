@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 108
-DISPLAY_VERSION = "1.0.41"
+ADDON_VERSION = 109
+DISPLAY_VERSION = "1.0.42"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -9042,12 +9042,9 @@ def _on_main_web_loaded(ok=True):
 
 
 def on_state_will_change(new_state, old_state):
-    try:
-        if not is_mobile_device() or not _style_active():
-            return
-        _update_topbar_for_state(new_state)
-    except Exception:
-        pass
+    # Sengaja tidak mengubah topbar di sini: kalau topbar disembunyikan sebelum
+    # webview diganti, daftar deck lama sempat melebar/melesat naik (teks terlihat gerak).
+    return
 
 
 def on_state_did_change(new_state, old_state):
@@ -9056,6 +9053,7 @@ def on_state_did_change(new_state, old_state):
             return
         if _use_ios_ui() and new_state in ("overview", "deckBrowser", "review") and old_state in ("overview", "deckBrowser", "review") and new_state != old_state:
             _start_page_transition()
+        _update_topbar_for_state()
         QTimer.singleShot(0, _update_topbar_for_state)
         QTimer.singleShot(120, _update_topbar_for_state)
         QTimer.singleShot(350, _update_topbar_for_state)
