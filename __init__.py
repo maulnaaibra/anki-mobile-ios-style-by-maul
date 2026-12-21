@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 71
-DISPLAY_VERSION = "1.0.8"
+ADDON_VERSION = 72
+DISPLAY_VERSION = "1.0.9"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -1187,6 +1187,7 @@ tr.deck + tr.deck::before {
   opacity: .75;
   pointer-events: none;
 }
+tr.deck[data-ml-hidden="1"] { display: none !important; }
 tr.deck.ml-subdeck {
   background: transparent !important;
   padding: 11px 10px 11px 36px !important;
@@ -4736,6 +4737,34 @@ def on_js_message(handled, message, context):
                     log_error("stats pick deck")
             QTimer.singleShot(0, _pick_stats_deck)
             return (True, None)
+        if isinstance(message, str) and message.startswith("ml_collapse:"):
+            parts = message.split(":")
+            if len(parts) >= 3:
+                try:
+                    did = int(parts[1])
+                    coll = parts[2].strip() == "1"
+                except Exception:
+                    return (True, None)
+                def _save_collapse(d=did, c=coll):
+                    try:
+                        from anki.decks import DeckId, DeckCollapseScope
+                        db = getattr(mw, "deckBrowser", None)
+                        try:
+                            rd = getattr(db, "_render_data", None)
+                            if rd is not None:
+                                node = mw.col.decks.find_deck_in_tree(rd.tree, DeckId(d))
+                                if node is not None:
+                                    node.collapsed = bool(c)
+                        except Exception:
+                            pass
+                        try:
+                            mw.col.decks.set_collapsed(deck_id=DeckId(d), collapsed=bool(c), scope=DeckCollapseScope.REVIEWER)
+                        except TypeError:
+                            mw.col.decks.set_collapsed(DeckId(d), bool(c), DeckCollapseScope.REVIEWER)
+                    except Exception:
+                        log_error("save collapse")
+                QTimer.singleShot(0, _save_collapse)
+            return (True, None)
         if isinstance(message, str) and message.startswith("ml_nav:"):
             action = message.split(":", 1)[1].strip()
             def _nav_act(a=action):
@@ -6580,6 +6609,77 @@ def open_philia_tracker():
         log_error("open philia")
 
 
+def _ml_deck_render_content(deck_browser, content):
+    try:
+        if not is_mobile_device() or not get_conf().get("enabled", True):
+            return
+        rd = getattr(deck_browser, "_render_data", None)
+        if rd is None:
+            return
+        tree = getattr(rd, "tree", None)
+        if tree is None:
+            return
+        import copy as _copy
+        meta = {}
+        collapsed_ids = []
+        def walk(node, depth, anc_collapsed):
+            try:
+                did = int(node.deck_id)
+            except Exception:
+                return
+            col = bool(getattr(node, "collapsed", False))
+            if col:
+                collapsed_ids.append(did)
+            meta[did] = (depth, col, bool(anc_collapsed))
+            for ch in getattr(node, "children", []) or []:
+                walk(ch, depth + 1, bool(anc_collapsed) or col)
+        try:
+            for ch in getattr(tree, "children", []) or []:
+                walk(ch, 0, False)
+        except Exception:
+            return
+        if not meta:
+            return
+        exp = _copy.deepcopy(tree)
+        def expand_all(node):
+            try:
+                node.collapsed = False
+            except Exception:
+                pass
+            for ch in getattr(node, "children", []) or []:
+                expand_all(ch)
+        expand_all(exp)
+        try:
+            html = deck_browser._renderDeckTree(exp)
+        except Exception:
+            return
+        def _repl(m):
+            try:
+                did = int(m.group(1))
+                info = meta.get(did)
+                if not info:
+                    return m.group(0)
+                depth, col, hid = info
+                return (
+                    m.group(0)[:-1]
+                    + f" data-ml-depth='{depth}' data-ml-collapsed='{1 if col else 0}' data-ml-hidden='{1 if hid else 0}'>"
+                )
+            except Exception:
+                return m.group(0)
+        html = re.sub(r"<tr\b[^>]*\bid=['\"](\d+)['\"][^>]*>", _repl, html)
+        content.tree = html
+        try:
+            content.stats = (content.stats or "") + (
+                '<div id="ml-collapsed-state" data-ids="'
+                + ",".join(str(x) for x in collapsed_ids)
+                + '" style="display:none"></div>'
+            )
+        except Exception:
+            pass
+    except Exception:
+        log_error("deck render content")
+
+
 def on_main_window_ready():
     add_menu()
     style_menubar()
@@ -6644,6 +6744,10 @@ gui_hooks.card_layout_will_show.append(on_card_layout_will_show)
 gui_hooks.webview_did_receive_js_message.append(on_js_message)
 gui_hooks.webview_did_inject_style_into_page.append(on_webview_did_inject_style_into_page)
 gui_hooks.stats_dialog_will_show.append(on_stats_dialog_will_show)
+try:
+    gui_hooks.deck_browser_will_render_content.append(_ml_deck_render_content)
+except Exception:
+    pass
 gui_hooks.browser_will_show.append(on_browser_will_show)
 gui_hooks.browser_did_change_row.append(on_browser_did_change_row)
 try:
