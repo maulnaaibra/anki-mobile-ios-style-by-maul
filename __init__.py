@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 74
-DISPLAY_VERSION = "1.0.11"
+ADDON_VERSION = 75
+DISPLAY_VERSION = "1.0.12"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -4153,6 +4153,11 @@ def _restyle_all_mobile_windows():
     try:
         if not is_mobile_device():
             return
+        try:
+            if getattr(mw, "_ml_global_qss_dark", None) != effective_dark():
+                _apply_global_qt_theme(force=True)
+        except Exception:
+            pass
         for w in QApplication.topLevelWidgets():
             try:
                 kind = getattr(w, "_ml_window_kind", None)
@@ -6589,6 +6594,11 @@ def _mobile_ui_tick():
     _style_external_mobile_windows()
     _update_topbar_for_state()
     _publish_safe_vars()
+    try:
+        if getattr(mw, "_ml_global_qss_dark", None) != effective_dark():
+            _apply_global_qt_theme()
+    except Exception:
+        pass
 
 
 def _hide_splitters_in(root):
@@ -6748,6 +6758,159 @@ def open_philia_tracker():
         QDesktopServices.openUrl(QUrl(f"http://127.0.0.1:{port}/"))
     except Exception:
         log_error("open philia")
+
+
+def _ensure_ui_icons():
+    try:
+        icons = {
+            "ml_check_white.svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 12.5l4.2 4.2L19 7' fill='none' stroke='#ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+            "ml_chev_dark.svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 9l6 6 6-6' fill='none' stroke='#ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+            "ml_chev_light.svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 9l6 6 6-6' fill='none' stroke='#8e8e93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+        }
+        for fn, data in icons.items():
+            fp = os.path.join(WEB_DIR, fn)
+            if not os.path.isfile(fp):
+                with open(fp, "w", encoding="utf-8") as f:
+                    f.write(data)
+    except Exception:
+        pass
+
+
+def _global_ios_qss(dark):
+    c = _qt_palette(dark)
+    _ensure_ui_icons()
+    check_path = os.path.join(WEB_DIR, "ml_check_white.svg").replace("\\", "/")
+    chev_path = os.path.join(WEB_DIR, "ml_chev_dark.svg" if dark else "ml_chev_light.svg").replace("\\", "/")
+    return _titlebar_qss(c) + f"""
+QDialog, QMainWindow, QMessageBox, QFileDialog {{
+  background: {c['bg']}; color: {c['text']};
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+}}
+QWidget#centralwidget {{ background: {c['bg']}; }}
+QLabel {{ color: {c['text']}; font-size: 14px; background: transparent; }}
+QLabel:disabled {{ color: {c['muted']}; }}
+QGroupBox {{
+  background: {c['card']}; border: 1px solid {c['sep']}; border-radius: 16px;
+  margin-top: 16px; padding: 20px 12px 12px 12px; font-size: 13px; font-weight: 700; color: {c['muted']};
+}}
+QGroupBox::title {{
+  subcontrol-origin: margin; subcontrol-position: top left; left: 12px; top: 4px;
+  padding: 0 4px; color: {c['muted']}; background: transparent;
+}}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
+  padding: 8px 14px; min-height: 36px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 14px; font-weight: 600;
+}}
+QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton:disabled {{ color: {c['muted']}; background: transparent; }}
+QPushButton:default {{ background: {c['blue']}; color: #ffffff; }}
+QToolButton {{
+  background: transparent; color: {c['text']}; border: none; border-radius: 9px; padding: 5px;
+}}
+QToolButton:pressed {{ background: {c['fill']}; }}
+QComboBox, QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit, QDateTimeEdit {{
+  background: {c['card2']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  padding: 6px 10px; min-height: 24px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 14px; selection-background-color: {c['blue']}; selection-color: #ffffff;
+}}
+QComboBox:focus, QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
+  border-color: {c['blue']};
+}}
+QComboBox::drop-down {{ border: none; background: transparent; width: 26px; }}
+QComboBox::down-arrow {{ image: url({chev_path}); width: 11px; height: 11px; }}
+QComboBox QAbstractItemView {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
+  selection-background-color: {c['blue']}; selection-color: #ffffff; outline: 0; padding: 4px;
+}}
+QCheckBox, QRadioButton {{
+  color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 2px 0;
+}}
+QCheckBox::indicator {{
+  width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 6px; background: {c['card2']};
+}}
+QCheckBox::indicator:checked {{
+  background: {c['blue']}; border-color: {c['blue']}; image: url({check_path});
+}}
+QCheckBox::indicator:disabled {{ background: {c['fill']}; border-color: {c['sep']}; }}
+QRadioButton::indicator {{
+  width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 10px; background: {c['card2']};
+}}
+QRadioButton::indicator:checked {{ background: #ffffff; border: 5px solid {c['blue']}; }}
+QTabWidget::pane {{ border: none; background: transparent; }}
+QTabWidget::tab-bar {{ left: 0; }}
+QTabBar {{ background: transparent; }}
+QTabBar::tab {{
+  background: {c['fill']}; color: {c['text']}; padding: 8px 12px; margin: 3px 4px 6px 0;
+  border-radius: 10px; min-height: 28px; font-size: 13px; font-weight: 600; border: none;
+}}
+QTabBar::tab:selected {{ background: {c['blue']}; color: #ffffff; }}
+QListWidget, QListView, QTreeView, QTreeWidget, QTableWidget, QTableView {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 14px;
+  outline: 0; font-size: 14px; alternate-background-color: {c['card']};
+}}
+QListWidget::item, QListView::item {{ padding: 8px 8px; border-bottom: 0.5px solid {c['sep']}; }}
+QListWidget::item:selected, QListView::item:selected, QTreeView::item:selected, QTableWidget::item:selected, QTableView::item:selected {{
+  background: rgba(10, 132, 255, .26); color: {c['text']};
+}}
+QTreeView::item, QTableWidget::item, QTableView::item {{ padding: 5px 4px; }}
+QHeaderView {{ background: transparent; }}
+QHeaderView::section {{
+  background: {c['bar']}; color: {c['muted']}; border: none; border-bottom: 0.5px solid {c['sep']};
+  padding: 7px 4px; font-size: 11px; font-weight: 700;
+}}
+QScrollArea {{ border: none; background: transparent; }}
+QAbstractScrollArea::corner {{ background: transparent; border: none; }}
+QScrollBar:vertical {{ width: 5px; background: transparent; margin: 2px 0; }}
+QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 2px; min-height: 24px; }}
+QScrollBar:horizontal {{ height: 5px; background: transparent; margin: 0 2px; }}
+QScrollBar::handle:horizontal {{ background: {c['sep']}; border-radius: 2px; min-width: 24px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; background: transparent; }}
+QSlider::groove:horizontal {{ height: 4px; background: {c['sep']}; border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: {c['blue']}; border-radius: 2px; }}
+QSlider::handle:horizontal {{
+  background: #ffffff; border: 1px solid rgba(0, 0, 0, .18); width: 20px; margin: -9px 0; border-radius: 10px;
+}}
+QProgressBar {{
+  background: {c['fill']}; border: none; border-radius: 6px; height: 8px; text-align: center; color: transparent;
+}}
+QProgressBar::chunk {{ background: {c['blue']}; border-radius: 6px; }}
+QToolTip {{ background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; padding: 5px 8px; }}
+QSplitter::handle {{ background: transparent; width: 4px; height: 4px; }}
+QStatusBar {{ background: {c['bar']}; color: {c['muted']}; }}
+QMenuBar {{
+  background: {c['bar']}; color: {c['blue']}; font-size: 14px; padding: 3px 6px; border-bottom: 0.5px solid {c['sep']};
+}}
+QMenuBar::item {{ padding: 5px 8px; border-radius: 8px; background: transparent; }}
+QMenuBar::item:selected {{ background: {c['fill']}; }}
+QMenu {{
+  background-color: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']};
+  border-radius: 14px; padding: 6px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 15px; outline: 0;
+}}
+QMenu::item {{ padding: 9px 28px 9px 12px; margin: 1px 2px; border-radius: 9px; background: transparent; color: {c['text']}; }}
+QMenu::item:selected {{ background: {c['blue']}; color: #ffffff; }}
+QMenu::item:disabled {{ color: {c['muted']}; }}
+QMenu::separator {{ height: 1px; background: {c['sep']}; margin: 5px 8px; }}
+QMenu::indicator {{ width: 0px; height: 0px; }}
+QDockWidget {{ color: {c['text']}; font-size: 14px; }}
+QDockWidget::title {{ background: {c['bar']}; padding: 6px; }}
+"""
+
+
+def _apply_global_qt_theme(force=False):
+    try:
+        if not is_mobile_device() or not get_conf().get("enabled", True):
+            return
+        dark = effective_dark()
+        if not force and getattr(mw, "_ml_global_qss_dark", None) == dark:
+            return
+        mw._ml_global_qss_dark = dark
+        app = QApplication.instance()
+        if app is not None:
+            app.setStyleSheet(_global_ios_qss(dark))
+    except Exception:
+        log_error("global qt theme")
 
 
 def _menu_qss(c):
@@ -6998,6 +7161,10 @@ def _ml_deck_render_content(deck_browser, content):
 def on_main_window_ready():
     add_menu()
     style_menubar()
+    try:
+        _apply_global_qt_theme(force=True)
+    except Exception:
+        pass
     try:
         if is_mobile_device() and not getattr(mw, "_ml_early_filter", None):
             from aqt.qt import QObject, QEvent
