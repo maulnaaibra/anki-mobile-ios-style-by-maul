@@ -58,8 +58,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 62
-DISPLAY_VERSION = "1.0.0"
+ADDON_VERSION = 63
+DISPLAY_VERSION = "1.0.1"
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -486,6 +486,7 @@ html::before {{ {bottom_pos} background-size: cover !important; background-posit
 html:not(.ml-dark) .ml-counts {{
   background: rgba(255, 255, 255, .86) !important;
   border-color: rgba(0, 0, 0, .08) !important;
+  color: #000000 !important;
 }}
 html:not(.ml-dark) .ml-counts .stattxt {{ color: rgba(60, 60, 67, .72) !important; }}
 html:not(.ml-dark) .ml-counts .new-count {{ color: #007aff !important; }}
@@ -722,7 +723,7 @@ html body { background-image: none !important; }
   line-height: 16px !important;
   margin: 0 0 5px 0 !important;
   padding: 0 !important;
-  color: var(--ios-muted) !important;
+  color: var(--ios-text) !important;
 }
 .ml-counts .stattxt {
   position: static !important;
@@ -2580,6 +2581,62 @@ def stats_page_js():
     )
 
 
+def _stats_early_js():
+    mode = get_conf().get("theme_mode", "system")
+    if mode not in ("system", "light", "dark"):
+        mode = "system"
+    return (
+        r"""
+(function(){
+  try {
+    if (window.__mlStatsEarly) return;
+    window.__mlStatsEarly = true;
+    var MODE = __MODE__;
+    var DARK_DEFAULT = __DARK_DEFAULT__;
+    var CSS = __CSS__;
+    function isDark(){
+      if (MODE === 'dark') return true;
+      if (MODE === 'light') return false;
+      try {
+        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        return mq ? mq.matches : DARK_DEFAULT;
+      } catch (e) { return DARK_DEFAULT; }
+    }
+    function apply(){
+      try {
+        var h = document.documentElement;
+        if (!h) return;
+        h.classList.add('ml-stats');
+        var d = isDark();
+        h.classList.toggle('ml-dark', !!d);
+        h.classList.toggle('ml-light', !d);
+        try { h.style.colorScheme = d ? 'dark' : 'light'; } catch (e) {}
+        if (!document.getElementById('ml-stats-style')) {
+          var st = document.createElement('style');
+          st.id = 'ml-stats-style';
+          st.textContent = CSS;
+          (document.head || h).appendChild(st);
+        }
+      } catch (e) {}
+    }
+    apply();
+    if (!document.documentElement || !document.head) {
+      try { document.addEventListener('readystatechange', apply, true); } catch (e) {}
+      try { document.addEventListener('DOMContentLoaded', apply, true); } catch (e) {}
+      try {
+        var mo = new MutationObserver(function(){ apply(); });
+        mo.observe(document, { childList: true, subtree: true });
+        setTimeout(function(){ try { mo.disconnect(); } catch (e) {} }, 4000);
+      } catch (e) {}
+    }
+  } catch (e) {}
+})();
+""".replace("__MODE__", json.dumps(mode))
+        .replace("__DARK_DEFAULT__", "true" if system_is_dark() else "false")
+        .replace("__CSS__", json.dumps(STATS_PAGE_CSS))
+    )
+
+
 # ============================================================
 # Editor page (SvelteKit /editor) - iOS style
 # ============================================================
@@ -2648,17 +2705,18 @@ html.ml-editor .note-editor {
 html.ml-editor .editor-toolbar {
   background: var(--ml-bar) !important;
   border-bottom: 0.5px solid var(--ml-sep) !important;
-  padding: 6px 8px 5px 8px !important;
+  padding: 4px 6px 4px 6px !important;
   margin: 0 !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
   width: 100% !important;
+  flex: 0 0 auto !important;
 }
 html.ml-editor .editor-toolbar .button-toolbar {
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 3px !important;
   padding-left: 0 !important;
   width: 100% !important;
   min-width: 0 !important;
@@ -2668,28 +2726,28 @@ html.ml-editor .editor-toolbar .button-group {
   display: inline-flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 3px !important;
   margin: 0 !important;
 }
 html.ml-editor .editor-toolbar button,
 html.ml-editor .editor-toolbar .icon-button,
 html.ml-editor .editor-toolbar [role="button"] {
-  min-height: 30px !important;
-  height: 30px !important;
-  padding: 0 7px !important;
-  border-radius: 8px !important;
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 5px !important;
+  border-radius: 7px !important;
   background: var(--ml-fill) !important;
   color: var(--ml-text) !important;
   border: none !important;
   box-shadow: none !important;
   font-family: inherit !important;
-  font-size: 11.5px !important;
+  font-size: 10.5px !important;
   font-weight: 600 !important;
   line-height: 1 !important;
   white-space: nowrap !important;
 }
 html.ml-editor .editor-toolbar .icon-button {
-  min-width: 30px !important;
+  min-width: 26px !important;
   padding: 0 !important;
 }
 html.ml-editor .editor-toolbar button:active,
@@ -2701,10 +2759,16 @@ html.ml-editor .editor-toolbar img {
   max-height: 16px !important;
   width: auto !important;
 }
+html.ml-editor .scroll-area-relative {
+  flex: 1 1 auto !important;
+  min-height: 90px !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
 html.ml-editor .fields {
-  margin-top: 10px !important;
-  padding: 0 12px 14px 12px !important;
-  gap: 12px !important;
+  margin-top: 6px !important;
+  padding: 0 8px 10px 8px !important;
+  gap: 8px !important;
   box-sizing: border-box !important;
 }
 html.ml-editor .field-container {
@@ -2716,7 +2780,7 @@ html.ml-editor .field-container {
 }
 html.ml-editor .label-container {
   background: var(--ml-card) !important;
-  padding: 10px 12px 7px 12px !important;
+  padding: 6px 10px 4px 10px !important;
   border-top-left-radius: 16px !important;
   border-top-right-radius: 16px !important;
   position: static !important;
@@ -2735,12 +2799,12 @@ html.ml-editor .label-container .collapse-label {
   color: var(--ml-muted) !important;
 }
 html.ml-editor .editor-field {
-  margin: 0 8px 8px 8px !important;
-  border-radius: 12px !important;
+  margin: 0 6px 6px 6px !important;
+  border-radius: 10px !important;
   border: 1px solid transparent !important;
   background: var(--ml-card2) !important;
   box-shadow: none !important;
-  min-height: 54px !important;
+  min-height: 44px !important;
   overflow: hidden !important;
 }
 html.ml-editor .editor-field:focus-within {
@@ -2768,11 +2832,22 @@ html.ml-editor .tag-editor,
 html.ml-editor .tags,
 html.ml-editor .tag-list {
   background: var(--ml-card) !important;
-  border-radius: 14px !important;
-  padding: 8px !important;
-  margin: 0 12px 12px 12px !important;
+  border-radius: 12px !important;
+  padding: 4px 8px !important;
+  margin: 0 8px 6px 8px !important;
   color: var(--ml-text) !important;
-  font-size: 14px !important;
+  font-size: 13px !important;
+  min-height: 34px !important;
+  box-sizing: border-box !important;
+}
+html.ml-editor .collapsible {
+  flex: 0 0 auto !important;
+}
+html.ml-editor .collapse-label {
+  padding: 2px 8px !important;
+  min-height: 0 !important;
+  line-height: 1.2 !important;
+  font-size: 12px !important;
 }
 html.ml-editor .badge {
   border-radius: 999px !important;
@@ -3058,6 +3133,31 @@ def _style_stats_dialog(dlg):
             if web is not None and hasattr(web, "page") and web.page() is not None:
                 from aqt.qt import QColor
                 web.page().setBackgroundColor(QColor(c["bg"]))
+                # Suntik CSS/tema sejak awal load supaya halaman Stats tidak
+                # sempat berkedip putih/gelap tiap ganti deck (reload halaman).
+                try:
+                    mode = get_conf().get("theme_mode", "system")
+                    if mode not in ("system", "light", "dark"):
+                        mode = "system"
+                    from PyQt6.QtWebEngineCore import QWebEngineScript
+                    scripts = web.page().scripts()
+                    old_sc = getattr(dlg, "_ml_stats_early_script", None)
+                    if old_sc is None or getattr(dlg, "_ml_stats_early_mode", None) != mode:
+                        if old_sc is not None:
+                            try:
+                                scripts.remove(old_sc)
+                            except Exception:
+                                pass
+                        sc = QWebEngineScript()
+                        sc.setName("ml-stats-early-theme")
+                        sc.setSourceCode(_stats_early_js())
+                        sc.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+                        sc.setRunsOnSubFrames(False)
+                        scripts.insert(sc)
+                        dlg._ml_stats_early_script = sc
+                        dlg._ml_stats_early_mode = mode
+                except Exception:
+                    pass
         except Exception:
             pass
     except Exception:
@@ -3277,6 +3377,7 @@ def _strip_menu_amp(mb):
 def _browser_qss(c):
     return _titlebar_qss(c) + f"""
 QMainWindow, QWidget#centralwidget {{ background: {c['bg']} !important; }}
+QWidget#verticalLayoutWidget, QWidget#fieldsArea {{ background: {c['bg']} !important; }}
 QMenuBar {{
   background: {c['bar']}; color: {c['blue']}; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
   font-size: 15px; font-weight: 600; padding: 4px 8px; border: none; border-bottom: 0.5px solid {c['sep']};
@@ -3450,6 +3551,29 @@ def _style_browser(browser):
         form = getattr(browser, "form", None)
         if form is None:
             return
+        # Judul pendek supaya tidak menabrak tombol Sidebar di title bar Kioku
+        try:
+            def _fix_title(b=browser):
+                try:
+                    if b.windowTitle() != "Browse":
+                        b.setWindowTitle("Browse")
+                except Exception:
+                    pass
+            _fix_title()
+            if not getattr(browser, "_ml_title_hooked", False):
+                browser._ml_title_hooked = True
+                browser.windowTitleChanged.connect(lambda _t, b=browser: QTimer.singleShot(0, lambda: _fix_title(b)))
+        except Exception:
+            pass
+        # Splitter selalu vertikal di HP: daftar kartu di atas, editor di bawah.
+        try:
+            sp = getattr(form, "splitter", None)
+            if sp is not None:
+                if sp.orientation() != Qt.Orientation.Vertical:
+                    sp.setOrientation(Qt.Orientation.Vertical)
+                sp.setChildrenCollapsible(False)
+        except Exception:
+            pass
         # menu bar
         mb = browser.menuBar() if hasattr(browser, "menuBar") else None
         if mb is not None:
@@ -3552,7 +3676,12 @@ def _style_browser(browser):
             ew = getattr(editor, "web", None) if editor is not None else None
             if ew is not None:
                 try:
-                    ew.page().setBackgroundColor(Qt.GlobalColor.transparent)
+                    from aqt.qt import QColor
+                    ew.page().setBackgroundColor(QColor(c["bg"]))
+                except Exception:
+                    pass
+                try:
+                    ew.setStyleSheet(f"background: {c['bg']};")
                 except Exception:
                     pass
         except Exception:
@@ -4811,12 +4940,15 @@ def _quit_app_for_update():
         pass
 
 
-def _finish_update_message(ver):
+def _finish_update_message(ver=None):
     try:
+        label = str(ver or f"v{DISPLAY_VERSION}")
+        if not label.lower().startswith("v"):
+            label = "v" + label
         msg = QMessageBox(mw)
         msg.setWindowTitle("Update Mobile Look")
         msg.setIcon(QMessageBox.Icon.Information)
-        msg.setText(f"Update v{DISPLAY_VERSION} terpasang.")
+        msg.setText(f"Update {label} terpasang.")
         msg.setInformativeText(
             "Kioku akan ditutup otomatis. Buka lagi dari home screen untuk memuat versi baru."
         )
@@ -4852,6 +4984,10 @@ def _check_update_worker(manual=False):
                 _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update (PC/Tailscale tidak terjangkau)."))
             return
         remote_ver = int(info.get("version", 0))
+        _remote_disp = str(info.get("display_version") or "").strip()
+        if not _remote_disp:
+            _remote_disp = f"{remote_ver}"
+        remote_label = _remote_disp if _remote_disp.lower().startswith("v") else ("v" + _remote_disp)
         current_ver = max(ADDON_VERSION, _installed_version_marker())
         if remote_ver <= current_ver:
             if manual:
@@ -4867,7 +5003,7 @@ def _check_update_worker(manual=False):
                     r = QMessageBox.question(
                         mw,
                         "Update Mobile Look",
-                        f"Update Mobile Look v{DISPLAY_VERSION} tersedia.\n\nUpdate sekarang?",
+                        f"Update Mobile Look {remote_label} tersedia.\n\nUpdate sekarang?",
                         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     )
                     ans["ok"] = (r == QMessageBox.StandardButton.Yes)
@@ -4906,14 +5042,14 @@ def _check_update_worker(manual=False):
         _write_installed_marker(remote_ver)
         _clean_pycache()
         if is_mobile_device():
-            _run_on_main(lambda v=remote_ver: _finish_update_message(v))
+            _run_on_main(lambda v=remote_label: _finish_update_message(v))
         elif manual:
-            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update v{DISPLAY_VERSION} terpasang. Tutup paksa Kioku lalu buka lagi."))
+            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update {remote_label} terpasang. Tutup paksa Kioku lalu buka lagi."))
         else:
             _run_on_main(lambda: QMessageBox.information(
                 mw,
                 "Update Mobile Look",
-                f"Update v{DISPLAY_VERSION} terpasang.\n\nTutup paksa Kioku (swipe up dari app switcher) lalu buka lagi untuk menerapkan.",
+                f"Update {remote_label} terpasang.\n\nTutup paksa Kioku (swipe up dari app switcher) lalu buka lagi untuk menerapkan.",
             ))
     except Exception:
         log_error("auto update")
@@ -5573,7 +5709,7 @@ def _style_studydeck_window(w):
         form = getattr(w, "form", None)
         if cls != "StudyDeck" and not (form is not None and hasattr(form, "list") and hasattr(form, "filter")):
             return
-        from aqt.qt import QListWidget, QListView, QLineEdit, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, QSize
+        from aqt.qt import QListWidget, QListView, QLineEdit, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, QSize, QScroller, QScrollerProperties, QAbstractItemView
         dark = effective_dark()
         c = _qt_palette(dark)
         try:
@@ -5609,10 +5745,26 @@ def _style_studydeck_window(w):
                 lst.setWordWrap(True)
                 lst.setTextElideMode(Qt.TextElideMode.ElideNone)
                 lst.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                lst.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
                 lst.setUniformItemSizes(False)
                 lst.setResizeMode(QListView.ResizeMode.Adjust)
                 lst.setMinimumWidth(0)
                 lst.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+            except Exception:
+                pass
+            try:
+                if not getattr(lst, "_ml_scroller", False):
+                    lst._ml_scroller = True
+                    vp = lst.viewport()
+                    QScroller.grabGesture(vp, QScroller.ScrollerGestureType.LeftMouseButtonGesture)
+                    try:
+                        sc = QScroller.scroller(vp)
+                        props = sc.scrollerProperties()
+                        props.setScrollMetric(QScrollerProperties.ScrollMetric.VerticalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
+                        props.setScrollMetric(QScrollerProperties.ScrollMetric.HorizontalOvershootPolicy, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
+                        sc.setScrollerProperties(props)
+                    except Exception:
+                        pass
             except Exception:
                 pass
             try:
