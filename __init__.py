@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 107
-DISPLAY_VERSION = "1.0.40"
+ADDON_VERSION = 108
+DISPLAY_VERSION = "1.0.41"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -1728,6 +1728,10 @@ html.ml-dark .ml-deck-meta .ml-review { color: #30d158 !important; }
 tr.deck.current, tr.deck.ml-subdeck.current, tr.deck.ml-subdeck[data-depth="2"].current {
   background: transparent !important;
 }
+tr.deck.ml-touch, tr.deck:active { background: #ececf2 !important; }
+html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: #2c2c2e !important; }
+tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #e2e2ea !important; }
+html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active { background: #303033 !important; }
 tr.deck.ml-selected {
   background: rgba(10, 132, 255, .18) !important;
   box-shadow: inset 3px 0 0 var(--ios-blue) !important;
@@ -2788,6 +2792,10 @@ tr.deck td.opts { display: none !important; }
   html body { padding: 10px 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important; }
   tr.deck { padding: 9px 13px !important; }
 }
+tr.deck.ml-touch, tr.deck:active { background: #ececf2 !important; }
+html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: #2c2c2e !important; }
+tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #e2e2ea !important; }
+html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active { background: #303033 !important; }
 tr.deck.ml-selected {
   background: #d7e8ff !important;
   box-shadow: inset 3px 0 0 var(--ios-blue) !important;
