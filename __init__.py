@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 52
+ADDON_VERSION = 53
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -1694,6 +1694,22 @@ html:not(.ml-dark) #ml-bottom-pills button.ml-bottom-pill { background: rgba(120
 html.ml-dark #ml-bottom-pills button.ml-bottom-pill { background: #2c2c2e !important; }
 #ml-bottom-pills button.ml-bottom-pill:active { opacity: .65 !important; }
 #ml-bottom-pills .ml-pill-icon { font-size: 16px !important; line-height: 1 !important; }
+#ml-bottom-pills button.ml-bottom-pill.ml-philia-pill { gap: 7px !important; padding: 0 16px !important; }
+#ml-bottom-pills img.ml-philia-logo {
+  display: block !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  max-width: 24px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  flex: 0 0 auto !important;
+  border: 1.5px solid rgba(255, 255, 255, .30) !important;
+  background: #2f80f7 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0, 0, .14) !important; }
 #ml-sheet-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -3685,6 +3701,9 @@ def on_js_message(handled, message, context):
         if isinstance(message, str) and message == "ml_theme_menu":
             QTimer.singleShot(0, _popup_theme_menu)
             return (True, None)
+        if isinstance(message, str) and message == "ml_philia":
+            QTimer.singleShot(0, open_philia_tracker)
+            return (True, None)
         if isinstance(message, str) and message == "ml_addsheet":
             QTimer.singleShot(0, _open_add_sheet)
             return (True, None)
@@ -4368,10 +4387,6 @@ def add_menu():
         upd.triggered.connect(lambda: check_for_updates(manual=True))
         mw.form.menuTools.addAction(upd)
         mw._mobilelook_update_action = upd
-        ph = QAction("Mobile Look: Buka Philia Tracker", mw)
-        ph.triggered.connect(open_philia_tracker)
-        mw.form.menuTools.addAction(ph)
-        mw._mobilelook_philia_action = ph
     except Exception as e:
         print("MobileLook menu error:", e)
 
