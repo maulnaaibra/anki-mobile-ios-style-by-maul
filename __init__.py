@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 51
+ADDON_VERSION = 52
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -241,6 +241,69 @@ input, textarea, [contenteditable="true"] {
   user-select: text !important;
 }
 ::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+
+#ml-sheet-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  background: rgba(0, 0, 0, .48) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 8px calc(10px + var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+  box-sizing: border-box !important;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: mlFadeIn .15s ease-out both !important;
+}
+#ml-sheet {
+  width: 100% !important;
+  max-width: 520px !important;
+  border-radius: 18px !important;
+  background: var(--ios-card) !important;
+  border: 1px solid var(--ios-sep) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .5) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  animation: mlDeckIn .18s ease-out both !important;
+}
+#ml-sheet .ml-sheet-title {
+  padding: 14px 16px 8px !important;
+  text-align: center !important;
+  font-family: var(--ios-font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--ios-muted) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#ml-sheet .ml-sheet-btn {
+  display: block !important;
+  width: 100% !important;
+  padding: 15px 16px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-top: 0.5px solid var(--ios-sep) !important;
+  background: transparent !important;
+  color: var(--ios-blue) !important;
+  font-family: var(--ios-font) !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+#ml-sheet .ml-sheet-btn:active { background: rgba(120, 120, 128, .18) !important; }
+#ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
+#ml-sheet .ml-sheet-cancel {
+  margin-top: 8px !important;
+  border-radius: 14px !important;
+  border: none !important;
+  border-top: 1px solid var(--ios-sep) !important;
+  background: var(--ios-card) !important;
+  font-weight: 700 !important;
+}
 """
 
 
@@ -3587,6 +3650,17 @@ def _popup_menu_by_name(name):
         log_error("popup menu")
 
 
+def _open_add_sheet():
+    try:
+        web = getattr(mw, "web", None)
+        if web is None:
+            web = getattr(getattr(mw, "deckBrowser", None), "web", None)
+        if web is not None:
+            web.eval("window.__mlOpenAddSheet && window.__mlOpenAddSheet();")
+    except Exception:
+        log_error("open add sheet")
+
+
 def on_js_message(handled, message, context):
     try:
         if isinstance(message, str) and message.startswith("ml_ac:"):
@@ -3610,6 +3684,9 @@ def on_js_message(handled, message, context):
             return (True, None)
         if isinstance(message, str) and message == "ml_theme_menu":
             QTimer.singleShot(0, _popup_theme_menu)
+            return (True, None)
+        if isinstance(message, str) and message == "ml_addsheet":
+            QTimer.singleShot(0, _open_add_sheet)
             return (True, None)
         if isinstance(message, str) and message == "ml_back":
             try:

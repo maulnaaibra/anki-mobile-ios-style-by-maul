@@ -288,10 +288,12 @@
       ov.id = "ml-sheet-overlay";
       var sheet = document.createElement("div");
       sheet.id = "ml-sheet";
-      var title = document.createElement("div");
-      title.className = "ml-sheet-title";
-      title.textContent = titleText || "";
-      sheet.appendChild(title);
+      if (titleText) {
+        var title = document.createElement("div");
+        title.className = "ml-sheet-title";
+        title.textContent = titleText;
+        sheet.appendChild(title);
+      }
       for (var i = 0; i < items.length; i++) {
         (function (item) {
           var b = document.createElement("button");
@@ -870,11 +872,7 @@
       addBtn.innerHTML = '<span class="ml-pill-icon">＋</span>Add/Export';
       addBtn.addEventListener("click", function (e) {
         stop(e);
-        openSimpleSheet("Add / Export", [
-          { label: "Create Deck", fn: function () { if (window.pycmd) pycmd("create"); } },
-          { label: "Import File", fn: function () { if (window.pycmd) pycmd("import"); } },
-          { label: "Get Shared Deck", fn: function () { if (window.pycmd) pycmd("shared"); } }
-        ]);
+        try { if (window.pycmd) pycmd("ml_addsheet"); } catch (err) {}
       });
       var syncBtn = document.createElement("button");
       syncBtn.type = "button";
@@ -993,6 +991,16 @@
       );
     } catch (err) {}
   }
+
+  window.__mlOpenAddSheet = function () {
+    try {
+      openSimpleSheet("", [
+        { label: "Get Decks", fn: function () { try { if (window.pycmd) pycmd("shared"); } catch (err) {} } },
+        { label: "Create Deck", fn: function () { try { if (window.pycmd) pycmd("create"); } catch (err) {} } },
+        { label: "Import File", fn: function () { try { if (window.pycmd) pycmd("import"); } catch (err) {} } }
+      ]);
+    } catch (err) {}
+  };
 
   function runAll() {
     markDepths();
