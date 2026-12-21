@@ -59,8 +59,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 75
-DISPLAY_VERSION = "1.0.12"
+ADDON_VERSION = 76
+DISPLAY_VERSION = "1.0.13"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -143,6 +143,42 @@ def save_conf(conf):
     mw.addonManager.writeConfig(__name__, conf)
 
 
+def _ensure_wallpaper_blur(name, blur):
+    try:
+        blur = int(blur)
+    except Exception:
+        blur = 0
+    if blur <= 0:
+        return ""
+    src = os.path.join(WEB_DIR, name)
+    if not os.path.isfile(src):
+        return ""
+    cache_name = f"wallpaper_blur_{blur}.jpg"
+    cache = os.path.join(WEB_DIR, cache_name)
+    try:
+        if os.path.isfile(cache) and os.path.getmtime(cache) >= os.path.getmtime(src):
+            return cache_name
+    except Exception:
+        pass
+    try:
+        img = QImage(src)
+        if img.isNull():
+            return ""
+        w, h = img.width(), img.height()
+        if w < 2 or h < 2:
+            return ""
+        factor = max(4, min(32, blur * 2))
+        sw = max(2, w // factor)
+        sh = max(2, h // factor)
+        small = img.scaled(sw, sh, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        out = small.scaled(w, h, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        if out.save(cache, "JPEG", 86):
+            return cache_name
+    except Exception:
+        pass
+    return ""
+
+
 def wallpaper_url(conf):
     if not conf.get("wallpaper_enabled", True):
         return ""
@@ -152,11 +188,18 @@ def wallpaper_url(conf):
     path = os.path.join(WEB_DIR, name)
     if not os.path.isfile(path):
         return ""
+    blur = int(conf.get("blur", 0) or 0)
+    use_name = name
+    if blur > 0:
+        bn = _ensure_wallpaper_blur(name, blur)
+        if bn:
+            use_name = bn
+    upath = os.path.join(WEB_DIR, use_name)
     try:
-        v = int(os.path.getmtime(path))
+        v = int(os.path.getmtime(upath))
     except Exception:
         v = 1
-    return f"/_addons/{PKG}/web/{name}?v={v}"
+    return f"/_addons/{PKG}/web/{use_name}?v={v}"
 
 
 # ============================================================
@@ -384,6 +427,8 @@ def wallpaper_layer_css(conf, wu):
         blur = max(0, min(30, int(conf.get("blur", 0))))
     except Exception:
         blur = 0
+    if "wallpaper_blur_" in (wu or ""):
+        blur = 0
     try:
         photo_op = max(20, min(100, int(conf.get("opacity", 100)))) / 100.0
     except Exception:
@@ -429,9 +474,9 @@ html::after {{
 }}
 """
 
-def _reviewer_wallpaper_css(conf, bottom=False):
+def _reviewer_wallpaper_css(conf, bottom=False, preblurred=False):
     try:
-        blur = max(0, min(30, int(conf.get("blur", 0))))
+        blur = 0 if preblurred else max(0, min(30, int(conf.get("blur", 0))))
     except Exception:
         blur = 0
     if blur > 0:
@@ -2121,10 +2166,11 @@ def css_for_context(context):
         layers = wallpaper_layer_css(conf, wu)
 
     # Untuk reviewer + bottom bar: wallpaper digambar penuh satu layar lalu disambung antar webview.
+    _preblur = "wallpaper_blur_" in (wu or "")
     if name == "Reviewer" and wu:
-        extra += _reviewer_wallpaper_css(conf, bottom=False)
+        extra += _reviewer_wallpaper_css(conf, bottom=False, preblurred=_preblur)
     if name == "ReviewerBottomBar" and wu:
-        extra += _reviewer_wallpaper_css(conf, bottom=True)
+        extra += _reviewer_wallpaper_css(conf, bottom=True, preblurred=_preblur)
     if name == "Overview" and wu:
         extra += _overview_wallpaper_readability_css()
     return base + layers + extra
@@ -4174,6 +4220,9 @@ def _restyle_all_mobile_windows():
                 elif kind == "addons":
                     w._ml_addons_qss = None
                     _style_addons_window(w)
+                else:
+                    w._ml_generic_qss = None
+                    _style_generic_window(w)
             except Exception:
                 pass
     except Exception:
@@ -5341,7 +5390,7 @@ class SettingsDialog(QDialog):
                     Qt.TransformationMode.SmoothTransformation,
                 )
             for f in os.listdir(WEB_DIR):
-                if f.startswith("wallpaper."):
+                if f.startswith("wallpaper.") or f.startswith("wallpaper_blur_"):
                     try:
                         os.remove(os.path.join(WEB_DIR, f))
                     except Exception:
@@ -5405,7 +5454,7 @@ class SettingsDialog(QDialog):
     def clear_wallpaper(self):
         try:
             for f in os.listdir(WEB_DIR):
-                if f.startswith("wallpaper."):
+                if f.startswith("wallpaper.") or f.startswith("wallpaper_blur_"):
                     try:
                         os.remove(os.path.join(WEB_DIR, f))
                     except Exception:
@@ -6898,6 +6947,30 @@ QDockWidget::title {{ background: {c['bar']}; padding: 6px; }}
 """
 
 
+_GENERIC_SKIP_CLASSES = ("Browser", "NewDeckStats", "StudyDeck", "SettingsDialog", "Preferences", "AddonsDialog", "Leaderboard")
+
+
+def _style_generic_window(w):
+    try:
+        if w is None or w is mw or not is_mobile_device():
+            return
+        if type(w).__name__ == "QMenu":
+            _style_popup_menu(w)
+            return
+        kind = getattr(w, "_ml_window_kind", None)
+        if kind in ("stats", "browser", "preferences", "addons", "leaderboard"):
+            return
+        if type(w).__name__ in _GENERIC_SKIP_CLASSES:
+            return
+        dark = effective_dark()
+        qss = _global_ios_qss(dark)
+        if getattr(w, "_ml_generic_qss", None) != qss:
+            w._ml_generic_qss = qss
+            w.setStyleSheet(qss)
+    except Exception:
+        pass
+
+
 def _apply_global_qt_theme(force=False):
     try:
         if not is_mobile_device() or not get_conf().get("enabled", True):
@@ -6908,7 +6981,17 @@ def _apply_global_qt_theme(force=False):
         mw._ml_global_qss_dark = dark
         app = QApplication.instance()
         if app is not None:
-            app.setStyleSheet(_global_ios_qss(dark))
+            try:
+                if app.styleSheet():
+                    app.setStyleSheet("")
+            except Exception:
+                pass
+        for w in QApplication.topLevelWidgets():
+            try:
+                if w.isVisible():
+                    _style_generic_window(w)
+            except Exception:
+                pass
     except Exception:
         log_error("global qt theme")
 
@@ -7194,6 +7277,10 @@ def on_main_window_ready():
                                 QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
                             elif cls == "SettingsDialog":
                                 QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
+                            else:
+                                _style_generic_window(obj)
+                                if isinstance(obj, QDialog):
+                                    QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 100))
                     except Exception:
                         pass
                     return False
