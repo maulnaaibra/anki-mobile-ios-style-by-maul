@@ -22,6 +22,7 @@ from aqt.qt import (
     QDesktopServices,
     QDialog,
     QDialogButtonBox,
+    QEvent,
     QFileDialog,
     QGuiApplication,
     QHBoxLayout,
@@ -29,8 +30,10 @@ from aqt.qt import (
     QLabel,
     QMenu,
     QMessageBox,
+    QObject,
     QPoint,
     QPushButton,
+    QSize,
     QSlider,
     QSplitter,
     QTimer,
@@ -59,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 90
-DISPLAY_VERSION = "1.0.26"
+ADDON_VERSION = 91
+DISPLAY_VERSION = "1.0.27"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -6088,6 +6091,393 @@ def _reflow_filtered_deck_grid(form, grid_name, search_name, btn_name, label_lim
         pass
 
 
+def _filtered_deck_qss(c):
+    try:
+        _ensure_ui_icons()
+        check_path = os.path.join(WEB_DIR, "ml_check_white.svg").replace("\\", "/")
+        chev_path = os.path.join(WEB_DIR, "ml_chev_dark.svg" if effective_dark() else "ml_chev_light.svg").replace("\\", "/")
+    except Exception:
+        check_path = ""
+        chev_path = ""
+    return _titlebar_qss(c) + f"""
+QDialog {{
+  background: {c['bg']}; color: {c['text']};
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+}}
+QScrollArea#mlFilterScroll {{ border: none; background: transparent; }}
+QWidget#mlFilterContent {{ background: transparent; }}
+QWidget#mlFilterButtons {{ background: transparent; }}
+QLabel {{ color: {c['text']}; font-size: 14px; background: transparent; }}
+QGroupBox {{
+  background: {c['card']}; border: 1px solid {c['sep']}; border-radius: 16px;
+  margin-top: 13px; padding: 14px 10px 10px 10px;
+  font-size: 12px; font-weight: 700; color: {c['muted']};
+}}
+QGroupBox::title {{
+  subcontrol-origin: margin; subcontrol-position: top left; left: 12px; top: 3px;
+  padding: 0 4px; color: {c['muted']}; background: transparent;
+}}
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
+  background: {c['card2']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  padding: 5px 8px; min-height: 22px; font-size: 14px;
+  selection-background-color: {c['blue']}; selection-color: #ffffff;
+}}
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{ border-color: {c['blue']}; }}
+QComboBox::drop-down {{ border: none; background: transparent; width: 22px; }}
+QComboBox::down-arrow {{ image: url({chev_path}); width: 11px; height: 11px; }}
+QComboBox QAbstractItemView {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  selection-background-color: {c['blue']}; selection-color: #ffffff; outline: 0; padding: 4px;
+}}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px;
+  padding: 7px 12px; min-height: 28px; font-size: 14px; font-weight: 600;
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+}}
+QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton:default {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton[label] {{ background: transparent; color: {c['blue']}; padding: 4px 6px; min-height: 0; border: none; font-weight: 500; }}
+QPushButton[label="hint"] {{ color: {c['muted']}; }}
+QCheckBox {{ color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 2px 0; }}
+QCheckBox::indicator {{ width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 6px; background: {c['card2']}; }}
+QCheckBox::indicator:checked {{ background: {c['blue']}; border-color: {c['blue']}; image: url({check_path}); }}
+QScrollBar:vertical {{ width: 4px; background: transparent; margin: 2px 0; }}
+QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 2px; min-height: 28px; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; width: 0; background: transparent; }}
+QListWidget#mlFilterSuggest {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
+  padding: 4px; font-size: 14px; outline: 0;
+}}
+QListWidget#mlFilterSuggest::item {{ padding: 9px 10px; border-radius: 8px; color: {c['text']}; }}
+QListWidget#mlFilterSuggest::item:selected, QListWidget#mlFilterSuggest::item:hover {{
+  background: {c['blue']}; color: #ffffff;
+}}
+QListWidget#mlFilterSuggest QScrollBar:vertical {{ width: 4px; background: transparent; margin: 2px 0; }}
+QListWidget#mlFilterSuggest QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 2px; min-height: 24px; }}
+"""
+
+
+def _filtered_deck_wrap_scroll(dlg):
+    try:
+        from aqt.qt import QScrollArea, QFrame, QAbstractScrollArea, QScroller
+        form = getattr(dlg, "form", None)
+        lay = dlg.layout()
+        if form is None or lay is None or getattr(dlg, "_ml_fd_wrapped", False):
+            return
+        dlg._ml_fd_wrapped = True
+        names = ("groupBox_3", "groupBox", "filter2group", "groupBox_2")
+        groups = [getattr(form, n, None) for n in names]
+        groups = [w for w in groups if w is not None]
+        hint_btn = getattr(form, "hint_button", None)
+        button_box = getattr(form, "buttonBox", None)
+        # remove hint button from its old nested layout
+        if hint_btn is not None:
+            try:
+                for l in dlg.findChildren(__import__("aqt.qt", fromlist=["QHBoxLayout"]).QHBoxLayout):
+                    if l.indexOf(hint_btn) >= 0:
+                        l.removeWidget(hint_btn)
+            except Exception:
+                pass
+        # clear top-level dialog layout
+        while lay.count():
+            lay.takeAt(0)
+        # scroll area
+        scroll = QScrollArea(dlg)
+        scroll.setObjectName("mlFilterScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        try:
+            scroll.setMinimumHeight(80)
+            scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
+        except Exception:
+            pass
+        content = QWidget()
+        content.setObjectName("mlFilterContent")
+        cl = QVBoxLayout(content)
+        cl.setContentsMargins(10, 4, 10, 6)
+        cl.setSpacing(8)
+        for w in groups:
+            cl.addWidget(w)
+        if hint_btn is not None:
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            row.addStretch(1)
+            row.addWidget(hint_btn)
+            cl.addLayout(row)
+        cl.addStretch(1)
+        scroll.setWidget(content)
+        try:
+            scroll.setVerticalScrollMode(QAbstractScrollArea.ScrollMode.ScrollPerPixel)
+        except Exception:
+            pass
+        try:
+            QScroller.grabGesture(scroll.viewport(), QScroller.ScrollerGestureType.TouchGesture)
+        except Exception:
+            pass
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        lay.addWidget(scroll, 1)
+        if button_box is not None:
+            bb_wrap = QWidget(dlg)
+            bb_wrap.setObjectName("mlFilterButtons")
+            bl = QHBoxLayout(bb_wrap)
+            bl.setContentsMargins(10, 6, 10, 10)
+            bl.addWidget(button_box)
+            lay.addWidget(bb_wrap)
+        dlg._ml_fd_scroll = scroll
+        try:
+            scroll.verticalScrollBar().valueChanged.connect(lambda _v: _hide_all_filter_suggest(dlg))
+        except Exception:
+            pass
+    except Exception:
+        log_error("filtered wrap scroll")
+
+
+def _suggest_values_for_op(op, query):
+    q = (query or "").strip().lower()
+    vals = []
+    try:
+        if op == "deck":
+            for d in mw.col.decks.all_names_and_ids():
+                try:
+                    dk = mw.col.decks.get(d.id)
+                    if dk and dk.get("dyn"):
+                        continue
+                except Exception:
+                    pass
+                vals.append(d.name)
+        elif op == "tag":
+            vals = list(mw.col.tags.all())
+        elif op == "note":
+            vals = [m.name for m in mw.col.models.all_names_and_ids()]
+        elif op == "card":
+            seen = set()
+            for m in mw.col.models.all():
+                for t in m.get("tmpls", []) or []:
+                    nm = t.get("name")
+                    if nm and nm not in seen:
+                        seen.add(nm)
+                        vals.append(nm)
+        elif op == "is":
+            vals = ["new", "learn", "review", "due", "suspended", "buried", "user_buried", "sched_buried"]
+        elif op == "flag":
+            vals = ["0", "1", "2", "3", "4", "5", "6", "7"]
+    except Exception:
+        vals = []
+    if q:
+        vals = [v for v in vals if q in str(v).lower()]
+    try:
+        vals.sort(key=lambda v: (0 if str(v).lower().startswith(q) else 1, str(v).lower()))
+    except Exception:
+        pass
+    return vals[:200]
+
+
+def _format_suggest_value(op, value):
+    value = str(value)
+    if op in ("deck", "tag", "note", "card"):
+        return '"' + value.replace('"', '\\"') + '"'
+    return value
+
+
+class _MLFilterSuggest(QObject):
+    def __init__(self, dlg, edit, popup):
+        super().__init__(dlg)
+        self.dlg = dlg
+        self.edit = edit
+        self.popup = popup
+        self.meta = None
+        self.edit.textEdited.connect(self._on_text)
+        self.popup.itemClicked.connect(self._pick)
+        self.popup.itemActivated.connect(self._pick)
+        try:
+            self.edit.installEventFilter(self)
+            self.dlg.installEventFilter(self)
+        except Exception:
+            pass
+        self.popup.hide()
+
+    def eventFilter(self, obj, ev):
+        try:
+            if obj is self.dlg and ev.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Hide, QEvent.Type.Close):
+                self.popup.hide()
+            elif obj is self.edit:
+                if ev.type() == QEvent.Type.FocusOut:
+                    QTimer.singleShot(180, self._maybe_hide)
+                elif ev.type() == QEvent.Type.KeyPress:
+                    if self.popup.isVisible():
+                        k = ev.key()
+                        if k in (Qt.Key.Key_Down, Qt.Key.Key_Up):
+                            row = self.popup.currentRow()
+                            cnt = self.popup.count()
+                            if cnt:
+                                if k == Qt.Key.Key_Down:
+                                    row = 0 if row < 0 else min(cnt - 1, row + 1)
+                                else:
+                                    row = cnt - 1 if row < 0 else max(0, row - 1)
+                                self.popup.setCurrentRow(row)
+                                self.popup.scrollToItem(self.popup.item(row))
+                            return True
+                        elif k in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                            it = self.popup.currentItem()
+                            if it is not None:
+                                self._pick(it)
+                                return True
+                        elif k == Qt.Key.Key_Escape:
+                            self.popup.hide()
+                            return True
+        except Exception:
+            pass
+        return False
+
+    def _maybe_hide(self):
+        try:
+            if not self.edit.hasFocus():
+                self.popup.hide()
+        except Exception:
+            pass
+
+    def _on_text(self, _text):
+        self.update_suggest()
+
+    def update_suggest(self):
+        try:
+            text = self.edit.text()
+            pos = self.edit.cursorPosition()
+            before = text[:pos]
+            import re as _re
+            m = _re.search(r'(?:^|\s)(-?)(deck|tag|note|is|flag|card):("?)([^"]*)$', before, _re.I)
+            if not m:
+                self.popup.hide()
+                return
+            sign = m.group(1) or ""
+            op = m.group(2).lower()
+            query = m.group(4) or ""
+            token_start = m.start(2) - len(sign)
+            vals = _suggest_values_for_op(op, query)
+            if not vals:
+                self.popup.hide()
+                return
+            self.meta = {"sign": sign, "op": op, "start": token_start, "end": pos}
+            try:
+                self.dlg._ml_fd_active_ctrl = self
+            except Exception:
+                pass
+            self.popup.clear()
+            from aqt.qt import QListWidgetItem
+            for v in vals:
+                it = QListWidgetItem(str(v))
+                it.setSizeHint(QSize(0, 40))
+                it.setData(Qt.ItemDataRole.UserRole, str(v))
+                self.popup.addItem(it)
+            self.popup.setCurrentRow(0)
+            self._place()
+            self.popup.show()
+            self.popup.raise_()
+        except Exception:
+            try:
+                self.popup.hide()
+            except Exception:
+                pass
+
+    def _place(self):
+        try:
+            dlg = self.dlg
+            edit = self.edit
+            if dlg.width() < 40 or dlg.height() < 40:
+                return
+            w = max(edit.width(), min(320, dlg.width() - 24))
+            w = min(w, dlg.width() - 16)
+            rows = min(self.popup.count(), 5)
+            h = min(220, max(44, rows * 40 + 10))
+            p = edit.mapTo(dlg, QPoint(0, edit.height() + 4))
+            x = p.x()
+            x = max(8, min(x, dlg.width() - w - 8))
+            y = p.y()
+            bottom = dlg.height() - 12
+            try:
+                bb = getattr(getattr(dlg, "form", None), "buttonBox", None)
+                if bb is not None and bb.isVisible():
+                    bottom = min(bottom, bb.mapTo(dlg, QPoint(0, 0)).y() - 6)
+            except Exception:
+                pass
+            if y + h > bottom:
+                top_pos = edit.mapTo(dlg, QPoint(0, 0)).y() - h - 4
+                if top_pos >= 8:
+                    y = top_pos
+                else:
+                    h = max(80, bottom - y)
+            self.popup.setGeometry(int(x), int(y), int(w), int(h))
+        except Exception:
+            pass
+
+    def _pick(self, item):
+        try:
+            if item is None or not self.meta:
+                return
+            if getattr(self.dlg, "_ml_fd_active_ctrl", None) is not self:
+                return
+            val = item.data(Qt.ItemDataRole.UserRole) or item.text()
+            meta = self.meta
+            text = self.edit.text()
+            repl = meta["sign"] + meta["op"] + ":" + _format_suggest_value(meta["op"], val) + " "
+            start = meta["start"]
+            end = meta["end"]
+            new_text = text[:start] + repl + text[end:]
+            self.meta = None
+            self.popup.hide()
+            self.edit.setText(new_text)
+            self.edit.setFocus()
+            self.edit.setCursorPosition(start + len(repl))
+        except Exception:
+            try:
+                self.popup.hide()
+            except Exception:
+                pass
+
+
+def _hide_all_filter_suggest(dlg):
+    try:
+        for ctrl in getattr(dlg, "_ml_fd_suggest", []) or []:
+            ctrl.popup.hide()
+    except Exception:
+        pass
+
+
+def _filtered_deck_setup_suggest(dlg):
+    try:
+        from aqt.qt import QListWidget, QAbstractItemView, QScroller
+        form = getattr(dlg, "form", None)
+        if form is None or getattr(dlg, "_ml_fd_suggest_done", False):
+            return
+        dlg._ml_fd_suggest_done = True
+        popup = QListWidget(dlg)
+        popup.setObjectName("mlFilterSuggest")
+        popup.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        popup.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        popup.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        popup.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        popup.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        popup.setUniformItemSizes(True)
+        popup.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        popup.setTextElideMode(Qt.TextElideMode.ElideRight)
+        try:
+            QScroller.grabGesture(popup.viewport(), QScroller.ScrollerGestureType.TouchGesture)
+        except Exception:
+            pass
+        ctrls = []
+        for nm in ("search", "search_2"):
+            ed = getattr(form, nm, None)
+            if ed is not None:
+                ctrls.append(_MLFilterSuggest(dlg, ed, popup))
+        dlg._ml_fd_suggest = ctrls
+        popup.hide()
+    except Exception:
+        log_error("filtered suggest setup")
+
+
 def _prepare_filtered_deck_dialog(dlg, search=None):
     try:
         dlg.setWindowTitle("Filtered Deck")
@@ -6105,13 +6495,26 @@ def _prepare_filtered_deck_dialog(dlg, search=None):
                     ww.setMinimumWidth(0)
                 except Exception:
                     pass
+        _filtered_deck_wrap_scroll(dlg)
+        try:
+            c = _qt_palette(effective_dark())
+            dlg.setStyleSheet(_filtered_deck_qss(c))
+        except Exception:
+            pass
+        _filtered_deck_setup_suggest(dlg)
         try:
             from aqt.qt import QApplication
             scr = QApplication.primaryScreen()
             sw = scr.availableGeometry().width() if scr is not None else 0
+            sh = scr.availableGeometry().height() if scr is not None else 0
             if sw and sw <= 600:
                 dlg.setMinimumWidth(0)
+                dlg.setMinimumHeight(0)
                 dlg.setMaximumWidth(sw)
+                try:
+                    dlg.resize(sw, min(620, max(380, sh - 140)))
+                except Exception:
+                    pass
         except Exception:
             pass
         def _clear_focus(_d=dlg):
@@ -6128,7 +6531,13 @@ def _prepare_filtered_deck_dialog(dlg, search=None):
         if search:
             done = {"done": False}
             def _on_loaded(dialog, deck, _d=dlg, _s=search, _done=done):
-                if _done["done"] or dialog is not _d:
+                if _done["done"]:
+                    return
+                if dialog is not _d:
+                    try:
+                        gui_hooks.filtered_deck_dialog_did_load_deck.remove(_on_loaded)
+                    except Exception:
+                        pass
                     return
                 _done["done"] = True
                 try:
@@ -7089,6 +7498,62 @@ def _finish_update_message(ver=None):
             _quit_app_for_update()
 
 
+def _ask_update_dialog(remote_label):
+    try:
+        dlg = QDialog(mw)
+        dlg.setWindowTitle("Update Mobile Look")
+        dlg.setModal(True)
+        c = _qt_palette(effective_dark())
+        dlg.setStyleSheet(_titlebar_qss(c) + f"""
+QDialog {{ background: {c['bg']}; }}
+QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; font-size: 16px; font-weight: 500; background: transparent; }}
+QPushButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
+  padding: 11px 16px; min-height: 44px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 16px; font-weight: 600;
+}}
+QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#mlUpdYes {{ background: {c['blue']}; color: #ffffff; }}
+""")
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(20, 18, 20, 16)
+        lay.setSpacing(16)
+        lbl = QLabel(f"Update Mobile Look {remote_label} tersedia.\n\nUpdate sekarang?")
+        lbl.setObjectName("mlUpdText")
+        lbl.setWordWrap(True)
+        lay.addWidget(lbl)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        btn_no = QPushButton("No")
+        btn_yes = QPushButton("Yes")
+        btn_yes.setObjectName("mlUpdYes")
+        btn_yes.setDefault(True)
+        btn_no.setMinimumHeight(44)
+        btn_yes.setMinimumHeight(44)
+        row.addWidget(btn_no, 1)
+        row.addWidget(btn_yes, 1)
+        lay.addLayout(row)
+        btn_no.clicked.connect(dlg.reject)
+        btn_yes.clicked.connect(dlg.accept)
+        dlg.setMinimumWidth(320)
+        try:
+            _popup_fade_in(dlg, 110)
+        except Exception:
+            pass
+        return dlg.exec() == QDialog.DialogCode.Accepted
+    except Exception:
+        try:
+            r = QMessageBox.question(
+                mw,
+                "Update Mobile Look",
+                f"Update Mobile Look {remote_label} tersedia.\n\nUpdate sekarang?",
+                QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes,
+            )
+            return r == QMessageBox.StandardButton.Yes
+        except Exception:
+            return False
+
+
 def _check_update_worker(manual=False):
     if not _update_lock.acquire(blocking=False):
         return
@@ -7126,13 +7591,7 @@ def _check_update_worker(manual=False):
 
             def _ask():
                 try:
-                    r = QMessageBox.question(
-                        mw,
-                        "Update Mobile Look",
-                        f"Update Mobile Look {remote_label} tersedia.\n\nUpdate sekarang?",
-                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    )
-                    ans["ok"] = (r == QMessageBox.StandardButton.Yes)
+                    ans["ok"] = bool(_ask_update_dialog(remote_label))
                 except Exception:
                     ans["ok"] = False
                 finally:
