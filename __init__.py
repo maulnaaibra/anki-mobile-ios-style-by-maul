@@ -58,7 +58,7 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 58
+ADDON_VERSION = 59
 UPDATE_BASES = [
     "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
@@ -5647,7 +5647,7 @@ def _update_topbar_for_state():
         state = getattr(mw, "state", "")
         show = True
         if conf.get("enabled", True):
-            show = (state == "deckBrowser")
+            show = state in ("deckBrowser", "overview")
         if show:
             try:
                 if not tb.isVisible() or getattr(tb, "hidden", False):
