@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 101
-DISPLAY_VERSION = "1.0.35"
+ADDON_VERSION = 102
+DISPLAY_VERSION = "1.0.36"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -9267,10 +9267,49 @@ def start_philia_server():
         return None
 
 
+def _philia_platform():
+    try:
+        envp = (os.environ.get("MOBILELOOK_FORCE_PLATFORM") or "").strip().lower()
+        if envp in ("ios", "android"):
+            return envp
+        sp = str(getattr(sys, "platform", "") or "").lower()
+        if sp in ("ios", "iphoneos", "ipados"):
+            return "ios"
+        if sp == "android":
+            return "android"
+        ps = str(platform.system() or "").lower()
+        if ps == "ios":
+            return "ios"
+        if ps == "android":
+            return "android"
+        home = os.path.expanduser("~").replace("\\", "/").lower()
+        if "/var/mobile" in home or "/containers/data/application" in home:
+            return "ios"
+        if "/data/user/" in home or "/storage/emulated/" in home:
+            return "android"
+        blob = (sys.executable + " " + " ".join(sys.argv) + " " + home).lower()
+        if "android" in blob:
+            return "android"
+        if "kioku" in blob and ("ios" in blob or "iphone" in blob or "ipad" in blob):
+            return "ios"
+    except Exception:
+        pass
+    return "other"
+
+
+def _philia_url():
+    try:
+        if _philia_platform() == "android":
+            return "https://philiatracker.my.id/"
+        port = start_philia_server() or _philia_port
+        return f"http://127.0.0.1:{port}/"
+    except Exception:
+        return "https://philiatracker.my.id/"
+
+
 def open_philia_tracker():
     try:
-        port = start_philia_server() or _philia_port
-        QDesktopServices.openUrl(QUrl(f"http://127.0.0.1:{port}/"))
+        QDesktopServices.openUrl(QUrl(_philia_url()))
     except Exception:
         log_error("open philia")
 
@@ -9769,7 +9808,7 @@ def on_main_window_ready():
     except Exception:
         pass
     try:
-        if is_mobile_device():
+        if is_mobile_device() and _philia_platform() != "android":
             start_philia_server()
     except Exception:
         pass
