@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 97
-DISPLAY_VERSION = "1.0.31"
+ADDON_VERSION = 98
+DISPLAY_VERSION = "1.0.32"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -2690,11 +2690,11 @@ tr.deck.ml-subdeck[data-depth="2"] { background: #e4e4ec !important; }
 html.ml-dark tr.deck.ml-subdeck[data-depth="2"] {
   background: #2a2a2d !important;
 }
-tr.deck.ml-touch, tr.deck:active { background: rgba(120, 120, 128, .16) !important; }
-tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: rgba(120, 120, 128, .16) !important; }
-html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active,
+tr.deck.ml-touch, tr.deck:active { background: #e5e5ea !important; }
+tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #e0e0e8 !important; }
+html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: #2c2c2e !important; }
 html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active {
-  background: rgba(255, 255, 255, .08) !important;
+  background: #303033 !important;
 }
 tr.deck td, tr.deck a, tr.deck span {
   transform: none !important;
@@ -7543,13 +7543,6 @@ def _ask_update_dialog(remote_label):
         dlg.setStyleSheet(_titlebar_qss(c) + f"""
 QDialog {{ background: {c['bg']}; }}
 QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; font-size: 16px; font-weight: 500; background: transparent; }}
-QPushButton {{
-  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
-  padding: 11px 16px; min-height: 44px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
-  font-size: 16px; font-weight: 600;
-}}
-QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
-QPushButton#mlUpdYes {{ background: {c['blue']}; color: #ffffff; }}
 """)
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(20, 18, 20, 16)
@@ -7562,10 +7555,27 @@ QPushButton#mlUpdYes {{ background: {c['blue']}; color: #ffffff; }}
         row.setSpacing(10)
         btn_no = QPushButton("No")
         btn_yes = QPushButton("Yes")
+        btn_no.setObjectName("mlUpdNo")
         btn_yes.setObjectName("mlUpdYes")
-        btn_yes.setDefault(True)
-        btn_no.setMinimumHeight(44)
-        btn_yes.setMinimumHeight(44)
+        _btn_base = (
+            "QPushButton { border: none; border-radius: 12px; padding: 11px 16px; min-height: 44px; "
+            "font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; font-size: 16px; font-weight: 600; } "
+        )
+        btn_no.setStyleSheet(_btn_base + f"QPushButton {{ background: {c['fill']}; color: {c['text']}; }} QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}")
+        btn_yes.setStyleSheet(_btn_base + f"QPushButton {{ background: {c['blue']}; color: #ffffff; }} QPushButton:pressed {{ background: {c['fill']}; color: {c['text']}; }}")
+        for _b in (btn_no, btn_yes):
+            try:
+                _b.setAutoDefault(False)
+                _b.setDefault(False)
+            except Exception:
+                pass
+            _b.setMinimumHeight(44)
+        try:
+            btn_no.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            btn_yes.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            btn_yes.setDefault(True)
+        except Exception:
+            pass
         row.addWidget(btn_no, 1)
         row.addWidget(btn_yes, 1)
         lay.addLayout(row)
@@ -7574,6 +7584,10 @@ QPushButton#mlUpdYes {{ background: {c['blue']}; color: #ffffff; }}
         dlg.setMinimumWidth(320)
         try:
             _popup_fade_in(dlg, 110)
+        except Exception:
+            pass
+        try:
+            QTimer.singleShot(0, btn_yes.setFocus)
         except Exception:
             pass
         return dlg.exec() == QDialog.DialogCode.Accepted
