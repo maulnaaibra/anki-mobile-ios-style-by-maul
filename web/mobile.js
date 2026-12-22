@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "113";
+  var ML_JS_VERSION = "114";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   var ML_UI_STYLE = window.__ML_UI_STYLE === "classic" ? "classic" : "ios";
   var ML_PHILIA_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBoaWxpYSBUcmFja2VyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGhpbGlhU2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMC4zNSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJmODBmNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiM0ZmM5ZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2ZmMGY1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGZpbHRlciBpZD0icGhpbGlhR2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+CiAgICAgIDxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjMuMiIgcmVzdWx0PSJiIi8+CiAgICAgIDxmZU1lcmdlPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iYiIvPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPgogICAgICA8L2ZlTWVyZ2U+CiAgICA8L2ZpbHRlcj4KICAgIDxjbGlwUGF0aCBpZD0icGhpbGlhQ2xpcCI+CiAgICAgIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgoKICA8ZyBjbGlwLXBhdGg9InVybCgjcGhpbGlhQ2xpcCkiPgogICAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjcGhpbGlhU2t5KSIvPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGtpcmkgYXRhcyAtLT4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjg1Ij4KICAgICAgPHBhdGggZD0iTS0zMCAxNTAgQyA2MCAxMzAsIDEyMCA4MCwgMTY1IDIwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDEyMCBDIDcwIDEwMCwgMTQwIDU1LCAxOTUgLTEwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDkyIEMgODAgNzIsIDE2MCAyOCwgMjI4IC0zMCIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTS0zMCAyMDUgQyA5MCAxODUsIDE2NSAxMzAsIDIxNSA2MCIgc3Ryb2tlLXdpZHRoPSIyLjYiIG9wYWNpdHk9IjAuNyIvPgogICAgPC9nPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGthbmFuIGJhd2FoIC0tPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuODUiPgogICAgICA8cGF0aCBkPSJNNTQyIDMzMCBDIDQ3MCAzNjAsIDQxMCA0MjAsIDM2MCA1MTIiIHN0cm9rZS13aWR0aD0iMi42Ii8+CiAgICAgIDxwYXRoIGQ9Ik01NDIgMzcwIEMgNDYwIDQwMCwgMzkwIDQ2NSwgMzQwIDU0MiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTTU0MiA0MTIgQyA0NTAgNDQyLCAzNzIgNTA1LCAzMTggNTQyIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNNTQyIDQ1NSBDIDQ0MCA0ODIsIDM2MCA1MzAsIDMwMCA1NDIiIHN0cm9rZS13aWR0aD0iMi42IiBvcGFjaXR5PSIwLjciLz4KICAgIDwvZz4KCiAgICA8IS0tIGthcmFrdGVyIHV0YW1hIC0tPgogICAgPGcgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9IidZdSBNaW5jaG8nLCAnTVMgTWluY2hvJywgJ0hpcmFnaW5vIE1pbmNobyBQcm9OJywgR2VvcmdpYSwgc2VyaWYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbHRlcj0idXJsKCNwaGlsaWFHbG93KSI+CiAgICAgIDx0ZXh0IHg9IjI1OCIgeT0iMjcyIiBmb250LXNpemU9IjE5NiI+5oSbPC90ZXh0PgogICAgICA8dGV4dCB4PSIyNTgiIHk9IjQzMCIgZm9udC1zaXplPSIxODIiPuWVjzwvdGV4dD4KICAgIDwvZz4KCiAgICA8IS0tIHNwYXJrbGUgLS0+CiAgICA8ZyBmaWxsPSIjZmZmZmZmIiBmaWx0ZXI9InVybCgjcGhpbGlhR2xvdykiPgogICAgICA8cGF0aCBkPSJNMzkyIDE2OCBDMzk0IDE5MCAzOTkgMTk1IDQyMSAxOTcgQzM5OSAxOTkgMzk0IDIwNCAzOTIgMjI2IEMzOTAgMjA0IDM4NSAxOTkgMzYzIDE5NyBDMzg1IDE5NSAzOTAgMTkwIDM5MiAxNjggWiIvPgogICAgICA8cGF0aCBkPSJNMzM4IDIzOCBDMzM5LjUgMjUyIDM0Mi41IDI1NSAzNTYgMjU2LjUgQzM0Mi41IDI1OCAzMzkuNSAyNjEgMzM4IDI3NSBDMzM2LjUgMjYxIDMzMy41IDI1OCAzMjAgMjU2LjUgQzMzMy41IDI1NSAzMzYuNSAyNTIgMzM4IDIzOCBaIiBvcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xNDAgMjgyIEMxNDIgMzAyIDE0Ni41IDMwNi41IDE2NiAzMDguNSBDMTQ2LjUgMzEwLjUgMTQyIDMxNSAxNDAgMzM1IEMxMzggMzE1IDEzMy41IDMxMC41IDExNCAzMDguNSBDMTMzLjUgMzA2LjUgMTM4IDMwMiAxNDAgMjgyIFoiLz4KICAgICAgPHBhdGggZD0iTTE2NiAzMTggQzE2NyAzMjggMTY5IDMzMCAxNzkgMzMxIEMxNjkgMzMyIDE2NyAzMzQgMTY2IDM0NCBDMTY1IDMzNCAxNjMgMzMyIDE1MyAzMzEgQzE2MyAzMzAgMTY1IDMyOCAxNjYgMzE4IFoiIG9wYWNpdHk9IjAuOSIvPgogICAgICA8cGF0aCBkPSJNMTIyIDM4NCBDMTIzLjUgMzk4IDEyNi41IDQwMSAxNDAgNDAyLjUgQzEyNi41IDQwNCAxMjMuNSA0MDcgMTIyIDQyMSBDMTIwLjUgNDA3IDExNy41IDQwNCAxMDQgNDAyLjUgQzExNy41IDQwMSAxMjAuNSAzOTggMTIyIDM4NCBaIiBvcGFjaXR5PSIwLjg1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDAgNDEyIEMxMDEgNDI0IDEwMyA0MjYgMTE1IDQyNyBDMTAzIDQyOCAxMDEgNDMwIDEwMCA0NDIgQzk5IDQzMCA5NyA0MjggODUgNDI3IEM5NyA0MjYgOTkgNDI0IDEwMCA0MTIgWiIgb3BhY2l0eT0iMC44Ii8+CiAgICAgIDxwYXRoIGQ9Ik03NiAzODYgQzc3IDM5NiA3OSAzOTggODkgMzk5IEM3OSA0MDAgNzcgNDAyIDc2IDQxMiBDNzUgNDAyIDczIDQwMCA2MyAzOTkgQzczIDM5OCA3NSAzOTYgNzYgMzg2IFoiIG9wYWNpdHk9IjAuNzUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=";
@@ -517,8 +517,96 @@
     true
   );
 
-  // Buka/tutup subdeck: animasi opacity ringan (GPU), tanpa reload & tanpa animasi height.
-  var mlCollapseTimers = {};
+  // Buka/tutup subdeck: animasi tinggi halus, teks tetap solid (tanpa fade bening).
+  function _mlSetImp(el, prop, val) {
+    try { el.style.setProperty(prop, val, "important"); } catch (err) {}
+  }
+  function _mlClrAnim(el) {
+    try {
+      var st = el._mlAnimState;
+      if (st && st.timer) clearTimeout(st.timer);
+      el._mlAnimState = null;
+      ["max-height", "margin-bottom", "padding-top", "padding-bottom", "overflow", "box-shadow", "transition"].forEach(function (p) {
+        try { el.style.removeProperty(p); } catch (err) {}
+      });
+    } catch (err) {}
+  }
+  function _mlRowMetrics(el) {
+    var cs = getComputedStyle(el);
+    var rect = el.getBoundingClientRect();
+    return {
+      height: rect.height,
+      marginBottom: cs.marginBottom,
+      paddingTop: cs.paddingTop,
+      paddingBottom: cs.paddingBottom
+    };
+  }
+  function _mlAnimateRow(el, expand, done) {
+    try {
+      var reversing = !!el._mlAnimState;
+      var prevH = 0, prevMb = "", prevPt = "", prevPb = "";
+      if (reversing) {
+        try {
+          var pcs = getComputedStyle(el);
+          prevH = el.getBoundingClientRect().height;
+          prevMb = pcs.marginBottom;
+          prevPt = pcs.paddingTop;
+          prevPb = pcs.paddingBottom;
+        } catch (err) {}
+      }
+      _mlClrAnim(el);
+      el.setAttribute("data-ml-hidden", "0");
+      var m = _mlRowMetrics(el);
+      if (!(m.height > 0)) {
+        if (done) done();
+        return;
+      }
+      var startH = expand ? 0 : m.height;
+      var startMb = expand ? "0px" : m.marginBottom;
+      var startPt = expand ? "0px" : m.paddingTop;
+      var startPb = expand ? "0px" : m.paddingBottom;
+      if (reversing && prevH > 0) {
+        startH = prevH;
+        startMb = prevMb;
+        startPt = prevPt;
+        startPb = prevPb;
+      }
+      _mlSetImp(el, "overflow", "hidden");
+      _mlSetImp(el, "box-shadow", "none");
+      _mlSetImp(el, "transition", "none");
+      _mlSetImp(el, "max-height", startH + "px");
+      _mlSetImp(el, "margin-bottom", startMb);
+      _mlSetImp(el, "padding-top", startPt);
+      _mlSetImp(el, "padding-bottom", startPb);
+      void el.offsetHeight;
+      _mlSetImp(el, "transition", "max-height .18s ease, margin-bottom .18s ease, padding-top .18s ease, padding-bottom .18s ease");
+      if (expand) {
+        _mlSetImp(el, "max-height", m.height + "px");
+        _mlSetImp(el, "margin-bottom", m.marginBottom);
+        _mlSetImp(el, "padding-top", m.paddingTop);
+        _mlSetImp(el, "padding-bottom", m.paddingBottom);
+      } else {
+        _mlSetImp(el, "max-height", "0px");
+        _mlSetImp(el, "margin-bottom", "0px");
+        _mlSetImp(el, "padding-top", "0px");
+        _mlSetImp(el, "padding-bottom", "0px");
+      }
+      var st = { timer: null };
+      el._mlAnimState = st;
+      st.timer = setTimeout(function () {
+        try {
+          if (el._mlAnimState !== st) return;
+          _mlClrAnim(el);
+          if (expand) el.setAttribute("data-ml-hidden", "0");
+          else el.setAttribute("data-ml-hidden", "1");
+          if (done) done();
+        } catch (err) {}
+      }, 200);
+    } catch (err) {
+      try { _mlClrAnim(el); } catch (e) {}
+      if (done) done();
+    }
+  }
   document.addEventListener(
     "click",
     function (e) {
@@ -553,7 +641,7 @@
         var reduce = false;
         try { reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) {}
         function colStateOf(r) {
-          if (r === tr) return willCollapse;
+          if (r === tr) return false;
           return r.getAttribute("data-ml-collapsed") === "1";
         }
         function visibleAfter(r, ri) {
@@ -568,71 +656,39 @@
           }
           return true;
         }
-        function applyFinal(el) {
-          if (!el) return;
-          var vis = visibleAfter(el, rows.indexOf(el));
-          el.classList.remove("ml-fading");
-          if (!vis) el.setAttribute("data-ml-hidden", "1");
-          else el.setAttribute("data-ml-hidden", "0");
-        }
-        if (mlCollapseTimers[did]) {
-          clearTimeout(mlCollapseTimers[did]);
-          delete mlCollapseTimers[did];
-        }
-        var affected = [];
+        var toCollapse = [];
+        var toExpand = [];
         for (var k = 0; k < desc.length; k++) {
           var r = desc[k];
           var vis = visibleAfter(r, idx + 1 + k);
+          var wasHidden = r.getAttribute("data-ml-hidden") === "1";
           if (willCollapse) {
-            if (vis && r.getAttribute("data-ml-hidden") !== "1") affected.push(r);
+            if (vis && !wasHidden) toCollapse.push(r);
             else {
-              r.classList.remove("ml-fading");
+              _mlClrAnim(r);
               r.setAttribute("data-ml-hidden", "1");
             }
           } else {
             if (vis) {
-              r.setAttribute("data-ml-hidden", "0");
-              if (!reduce) {
-                r.classList.add("ml-fading");
-                affected.push(r);
-              } else {
-                r.classList.remove("ml-fading");
-              }
+              if (wasHidden || r._mlAnimState) toExpand.push(r);
+              else r.setAttribute("data-ml-hidden", "0");
             } else {
-              r.classList.remove("ml-fading");
+              _mlClrAnim(r);
               r.setAttribute("data-ml-hidden", "1");
             }
           }
         }
-        if (!willCollapse) {
-          requestAnimationFrame(function () {
-            try {
-              desc.forEach(function (r) {
+        if (reduce) {
+          toCollapse.forEach(function (r) { _mlClrAnim(r); r.setAttribute("data-ml-hidden", "1"); });
+          toExpand.forEach(function (r) { _mlClrAnim(r); r.setAttribute("data-ml-hidden", "0"); });
+        } else {
+          toCollapse.forEach(function (r) { _mlAnimateRow(r, false); });
+          toExpand.forEach(function (r) {
+            _mlAnimateRow(r, true, function () {
+              try {
                 var m = r.querySelector(".ml-deck-meta");
                 if (m) fitDeckMeta(m);
-              });
-            } catch (err) {}
-          });
-        }
-        if (reduce) {
-          // langsung terapkan
-        } else if (willCollapse) {
-          affected.forEach(function (r) { r.classList.add("ml-fading"); });
-          mlCollapseTimers[did] = setTimeout(function () {
-            delete mlCollapseTimers[did];
-            affected.forEach(function (r) {
-              r.classList.remove("ml-fading");
-              r.setAttribute("data-ml-hidden", "1");
-            });
-          }, 130);
-        } else {
-          requestAnimationFrame(function () {
-            requestAnimationFrame(function () {
-              affected.forEach(function (r) {
-                if (r.getAttribute("data-ml-hidden") === "0") {
-                  r.classList.remove("ml-fading");
-                }
-              });
+              } catch (err) {}
             });
           });
         }
