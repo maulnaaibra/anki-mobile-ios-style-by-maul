@@ -46,5 +46,6 @@
   "deck_order": {},
   "wallpaper_slideshow": false,
   "wallpaper_interval": 60,
-  "wallpaper_list": []
+  "wallpaper_list": [],
+  "wallpaper_slots": {}
 }

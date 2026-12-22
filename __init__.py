@@ -59,12 +59,12 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 137
-DISPLAY_VERSION = "1.0.68"
+ADDON_VERSION = 138
+DISPLAY_VERSION = "1.0.69"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -204,7 +204,11 @@ def _ensure_wallpaper_blur(name, blur):
     src = os.path.join(WEB_DIR, name)
     if not os.path.isfile(src):
         return ""
-    cache_name = f"wallpaper_blur3_{blur}.jpg"
+    try:
+        _h = hashlib.md5(name.encode("utf-8", "ignore")).hexdigest()[:10]
+    except Exception:
+        _h = "img"
+    cache_name = f"wallpaper_blur3_{blur}_{_h}.jpg"
     cache = os.path.join(WEB_DIR, cache_name)
     try:
         if (
@@ -344,25 +348,89 @@ def _ensure_wallpaper_blur(name, blur):
                 Qt.TransformationMode.SmoothTransformation,
             )
         if out.save(cache, "JPEG", 90):
-            try:
-                for f in os.listdir(WEB_DIR):
-                    if f.startswith("wallpaper_blur") and f != cache_name:
-                        try:
-                            os.remove(os.path.join(WEB_DIR, f))
-                        except Exception:
-                            pass
-            except Exception:
-                pass
             return cache_name
     except Exception:
         pass
     return ""
 
 
-def wallpaper_url(conf):
+_WALLPAPER_SLOTS = ("home", "overview", "review")
+_WALLPAPER_SLOT_LABELS = {"home": "Beranda", "overview": "Overview", "review": "Review"}
+
+
+def _normalize_wallpaper_slots(conf):
+    raw = conf.get("wallpaper_slots")
+    if not isinstance(raw, dict):
+        raw = {}
+    out = {}
+    for key in _WALLPAPER_SLOTS:
+        entry = raw.get(key)
+        lst = []
+        active = ""
+        if isinstance(entry, dict):
+            rlist = entry.get("list")
+            if isinstance(rlist, list):
+                for n in rlist:
+                    if isinstance(n, str) and n and n not in lst and os.path.isfile(os.path.join(WEB_DIR, n)):
+                        lst.append(n)
+            a = entry.get("active") or ""
+            if isinstance(a, str) and a in lst:
+                active = a
+        if not active and lst:
+            active = lst[0]
+        out[key] = {"list": lst, "active": active}
+    if not out["home"]["list"]:
+        legacy = []
+        rlist = conf.get("wallpaper_list")
+        if isinstance(rlist, list):
+            for n in rlist:
+                if isinstance(n, str) and n and n not in legacy and os.path.isfile(os.path.join(WEB_DIR, n)):
+                    legacy.append(n)
+        cur = conf.get("wallpaper") or ""
+        if isinstance(cur, str) and cur and cur not in legacy and os.path.isfile(os.path.join(WEB_DIR, cur)):
+            legacy.append(cur)
+        if legacy:
+            active = cur if cur in legacy else legacy[0]
+            out["home"] = {"list": legacy, "active": active}
+    conf["wallpaper_slots"] = out
+    home = out["home"]
+    conf["wallpaper"] = home.get("active") or ""
+    conf["wallpaper_list"] = list(home.get("list") or [])
+    return out
+
+
+def _wallpaper_slot_for_context(context):
+    try:
+        name = type(context).__name__
+    except Exception:
+        name = ""
+    if name == "Overview":
+        return "overview"
+    if name in ("Reviewer", "ReviewerBottomBar"):
+        return "review"
+    return "home"
+
+
+def _wallpaper_active_for_slot(conf, slot="home"):
+    try:
+        slots = _normalize_wallpaper_slots(conf)
+        entry = slots.get(slot) or {}
+        name = entry.get("active") or ""
+        if name and os.path.isfile(os.path.join(WEB_DIR, name)):
+            return name
+        if slot != "home":
+            home = (slots.get("home") or {}).get("active") or ""
+            if home and os.path.isfile(os.path.join(WEB_DIR, home)):
+                return home
+    except Exception:
+        pass
+    return ""
+
+
+def wallpaper_url(conf, slot="home"):
     if not conf.get("wallpaper_enabled", True):
         return ""
-    name = conf.get("wallpaper") or ""
+    name = _wallpaper_active_for_slot(conf, slot)
     if not name:
         return ""
     path = os.path.join(WEB_DIR, name)
@@ -382,28 +450,25 @@ def wallpaper_url(conf):
     return f"/_addons/{PKG}/web/{use_name}?v={v}"
 
 
-def _wallpaper_rotation_list(conf):
-    out = []
+def _wallpaper_rotation_list(conf, slot="home"):
     try:
-        raw = conf.get("wallpaper_list")
-        if isinstance(raw, list):
-            for n in raw:
-                if isinstance(n, str) and n and n not in out and os.path.isfile(os.path.join(WEB_DIR, n)):
-                    out.append(n)
-        cur = conf.get("wallpaper") or ""
-        if cur and cur not in out and os.path.isfile(os.path.join(WEB_DIR, cur)):
-            out.insert(0, cur)
+        slots = _normalize_wallpaper_slots(conf)
+        return list((slots.get(slot) or {}).get("list") or [])
     except Exception:
-        pass
-    return out
+        return []
 
 
 _wallpaper_timer = None
 
 
-def _push_wallpaper_url(url):
+def _push_wallpaper_map(conf=None):
     try:
-        js = "(function(){try{if(window.__mlSetWallpaper)window.__mlSetWallpaper(%s);}catch(e){}})();" % json.dumps(url or "")
+        if conf is None:
+            conf = get_conf()
+        mapping = {}
+        for slot in _WALLPAPER_SLOTS:
+            mapping[slot] = wallpaper_url(conf, slot)
+        js = "(function(){try{if(window.__mlSetWallpaperMap)window.__mlSetWallpaperMap(%s);}catch(e){}})();" % json.dumps(mapping)
         seen = set()
         for w in QApplication.allWidgets():
             try:
@@ -431,21 +496,28 @@ def _wallpaper_slideshow_next():
         conf = get_conf()
         if not conf.get("wallpaper_enabled", True) or not conf.get("wallpaper_slideshow", False):
             return
-        files = _wallpaper_rotation_list(conf)
-        if len(files) < 2:
-            return
-        cur = conf.get("wallpaper") or ""
-        try:
-            idx = files.index(cur)
-        except ValueError:
-            idx = -1
-        nxt = files[(idx + 1) % len(files)]
-        if nxt == cur:
-            return
-        conf["wallpaper"] = nxt
-        conf["wallpaper_list"] = files
-        save_conf(conf)
-        _push_wallpaper_url(wallpaper_url(conf))
+        slots = _normalize_wallpaper_slots(conf)
+        changed = False
+        for slot in _WALLPAPER_SLOTS:
+            d = slots.get(slot) or {}
+            files = d.get("list") or []
+            if len(files) >= 2:
+                cur = d.get("active") or ""
+                try:
+                    idx = files.index(cur)
+                except ValueError:
+                    idx = -1
+                nxt = files[(idx + 1) % len(files)]
+                if nxt != cur:
+                    d["active"] = nxt
+                    changed = True
+        if changed:
+            conf["wallpaper_slots"] = slots
+            home = slots.get("home") or {}
+            conf["wallpaper"] = home.get("active") or ""
+            conf["wallpaper_list"] = list(home.get("list") or [])
+            save_conf(conf)
+            _push_wallpaper_map(conf)
     except Exception:
         log_error("wallpaper slideshow")
 
@@ -454,11 +526,12 @@ def _ensure_wallpaper_slideshow():
     global _wallpaper_timer
     try:
         conf = get_conf()
-        files = _wallpaper_rotation_list(conf)
+        slots = _normalize_wallpaper_slots(conf)
+        any_multi = any(len((slots.get(k) or {}).get("list") or []) >= 2 for k in _WALLPAPER_SLOTS)
         active = bool(
             conf.get("wallpaper_enabled", True)
             and conf.get("wallpaper_slideshow", False)
-            and len(files) >= 2
+            and any_multi
         )
         if not active:
             if _wallpaper_timer is not None:
@@ -2997,7 +3070,8 @@ def css_for_context(context):
     if not _style_active(conf):
         return ""
     style = _ui_style(conf)
-    wu = wallpaper_url(conf)
+    wp_slot = _wallpaper_slot_for_context(context)
+    wu = wallpaper_url(conf, wp_slot)
     base = IOS_VARS + NO_DRAG_CSS + IOS_PILLBAR_CSS
     extra = {
         "Reviewer": REVIEWER_CSS,
@@ -7009,6 +7083,9 @@ def on_js_message(handled, message, context):
         if isinstance(message, str) and message == "ml_philia":
             QTimer.singleShot(0, open_philia_tracker)
             return (True, None)
+        if isinstance(message, str) and message == "ml_wallpaper_settings":
+            QTimer.singleShot(0, open_settings)
+            return (True, None)
         if isinstance(message, str) and message == "ml_addsheet":
             QTimer.singleShot(0, _open_add_sheet)
             return (True, None)
@@ -7326,6 +7403,7 @@ def on_webview_will_set_content(web_content, context):
             "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
             "window.__ML_PY_VERSION=" + json.dumps(str(ADDON_VERSION)) + ";"
             "window.__ML_UI_STYLE=" + json.dumps(style) + ";"
+            "window.__ML_WP_SLOT=" + json.dumps(_wallpaper_slot_for_context(context)) + ";"
             "window.__ML_DECK_ORDER=" + json.dumps(conf.get("deck_order") if isinstance(conf.get("deck_order"), dict) else {}) + ";"
             + _safe_vars_js() + _layout_vars_js() +
             "var PAGE_CLS=" + json.dumps(page_cls) + ";"
@@ -7619,6 +7697,20 @@ class SettingsDialog(QDialog):
         sec = QLabel("WALLPAPER")
         sec.setObjectName("mlSetSection")
         v2.addWidget(sec)
+        self.wp_slot = "home"
+        slot_row = QHBoxLayout()
+        slot_row.setSpacing(6)
+        self.wp_slot_btns = {}
+        for key, label in [("home", "Beranda"), ("overview", "Overview"), ("review", "Review")]:
+            sb = QPushButton(label)
+            sb.setObjectName("mlSetSeg")
+            sb.setCheckable(True)
+            sb.setAutoExclusive(True)
+            sb.setChecked(key == "home")
+            sb.clicked.connect(lambda checked=False, k=key: self._select_wp_slot(k))
+            slot_row.addWidget(sb, 1)
+            self.wp_slot_btns[key] = sb
+        v2.addLayout(slot_row)
         self.wall_label = QLabel("")
         self.wall_label.setWordWrap(True)
         self.wall_label.setObjectName("mlSetValue")
@@ -7671,7 +7763,7 @@ class SettingsDialog(QDialog):
         self.slideshow_cb.toggled.connect(lambda on: (self.slideshow_interval.setEnabled(bool(on)), lbl_int.setEnabled(bool(on))))
         self.slideshow_interval.setEnabled(self.slideshow_cb.isChecked())
         lbl_int.setEnabled(self.slideshow_cb.isChecked())
-        clear_btn = QPushButton("Hapus Wallpaper")
+        clear_btn = QPushButton("Hapus Wallpaper Halaman Ini")
         clear_btn.setObjectName("mlSetDanger")
         clear_btn.clicked.connect(self.clear_wallpaper)
         v2.addWidget(clear_btn)
@@ -7727,31 +7819,49 @@ class SettingsDialog(QDialog):
         self.setStyleSheet(_settings_dialog_qss(c))
         QTimer.singleShot(0, lambda: _popup_fade_in(self, 110))
 
-    def _ui_wall_list(self):
+    def _wp_slots(self):
+        return _normalize_wallpaper_slots(self.conf)
+
+    def _ui_wall_list(self, slot=None):
         try:
-            raw = self.conf.get("wallpaper_list")
-            lst = []
-            if isinstance(raw, list):
-                for n in raw:
-                    if isinstance(n, str) and n and n not in lst and os.path.isfile(os.path.join(WEB_DIR, n)):
-                        lst.append(n)
-            cur = self.conf.get("wallpaper") or ""
-            if cur and cur not in lst and os.path.isfile(os.path.join(WEB_DIR, cur)):
-                lst.insert(0, cur)
-            return lst
+            slot = slot or getattr(self, "wp_slot", "home")
+            slots = self._wp_slots()
+            return list((slots.get(slot) or {}).get("list") or [])
         except Exception:
             return []
 
+    def _select_wp_slot(self, key):
+        try:
+            if key not in _WALLPAPER_SLOTS:
+                key = "home"
+            self.wp_slot = key
+            btn = getattr(self, "wp_slot_btns", {}).get(key)
+            if btn is not None:
+                btn.setChecked(True)
+            self._update_wall_label()
+        except Exception:
+            pass
+
     def _update_wall_label(self):
         try:
-            files = self._ui_wall_list()
-            cur = self.conf.get("wallpaper") or ""
+            slot = getattr(self, "wp_slot", "home")
+            label = _WALLPAPER_SLOT_LABELS.get(slot, "Beranda")
+            slots = self._wp_slots()
+            files = list((slots.get(slot) or {}).get("list") or [])
+            active = (slots.get(slot) or {}).get("active") or ""
             if not files:
-                self.wall_label.setText("(belum ada - pakai background iOS bawaan)")
+                if slot == "home":
+                    self.wall_label.setText(f"{label}: (belum ada - pakai background iOS bawaan)")
+                else:
+                    home_active = (slots.get("home") or {}).get("active") or ""
+                    if home_active:
+                        self.wall_label.setText(f"{label}: (ikut wallpaper Beranda)")
+                    else:
+                        self.wall_label.setText(f"{label}: (belum ada)")
             elif len(files) == 1:
-                self.wall_label.setText(f"1 gambar • aktif: {cur or files[0]}")
+                self.wall_label.setText(f"{label}: 1 gambar • aktif: {active or files[0]}")
             else:
-                self.wall_label.setText(f"{len(files)} gambar • aktif: {cur or files[0]}")
+                self.wall_label.setText(f"{label}: {len(files)} gambar • aktif: {active or files[0]}")
         except Exception:
             pass
 
@@ -7776,8 +7886,9 @@ class SettingsDialog(QDialog):
                 names = set(f for f in os.listdir(WEB_DIR) if f.startswith("wallpaper_slide_"))
             except Exception:
                 names = set()
-            for n in list(self.conf.get("wallpaper_list") or []):
-                if isinstance(n, str):
+            slots = self._wp_slots()
+            for k in _WALLPAPER_SLOTS:
+                for n in list((slots.get(k) or {}).get("list") or []):
                     names.add(n)
             max_i = 0
             for n in names:
@@ -7804,11 +7915,18 @@ class SettingsDialog(QDialog):
                         os.remove(os.path.join(WEB_DIR, f))
                     except Exception:
                         pass
-            lst = self._ui_wall_list()
+            slot = getattr(self, "wp_slot", "home")
+            entry = slots.get(slot) or {"list": [], "active": ""}
+            lst = list(entry.get("list") or [])
             if dst_name not in lst:
                 lst.append(dst_name)
-            self.conf["wallpaper_list"] = lst
-            self.conf["wallpaper"] = dst_name
+            entry["list"] = lst
+            entry["active"] = dst_name
+            slots[slot] = entry
+            self.conf["wallpaper_slots"] = slots
+            home = slots.get("home") or {}
+            self.conf["wallpaper"] = home.get("active") or ""
+            self.conf["wallpaper_list"] = list(home.get("list") or [])
             self._update_wall_label()
             return True
         except Exception as e:
@@ -7871,14 +7989,36 @@ class SettingsDialog(QDialog):
 
     def clear_wallpaper(self):
         try:
+            slot = getattr(self, "wp_slot", "home")
+            slots = self._wp_slots()
+            entry = slots.get(slot) or {"list": [], "active": ""}
+            old_files = list(entry.get("list") or [])
+            entry["list"] = []
+            entry["active"] = ""
+            slots[slot] = entry
+            used = set()
+            for k in _WALLPAPER_SLOTS:
+                for n in (slots.get(k) or {}).get("list") or []:
+                    used.add(n)
+            for n in old_files:
+                if n in used:
+                    continue
+                try:
+                    fp = os.path.join(WEB_DIR, n)
+                    if os.path.isfile(fp):
+                        os.remove(fp)
+                except Exception:
+                    pass
             for f in os.listdir(WEB_DIR):
-                if f.startswith("wallpaper.") or f.startswith("wallpaper_slide_") or f.startswith("wallpaper_blur"):
+                if f.startswith("wallpaper_blur"):
                     try:
                         os.remove(os.path.join(WEB_DIR, f))
                     except Exception:
                         pass
-            self.conf["wallpaper"] = ""
-            self.conf["wallpaper_list"] = []
+            self.conf["wallpaper_slots"] = slots
+            home = slots.get("home") or {}
+            self.conf["wallpaper"] = home.get("active") or ""
+            self.conf["wallpaper_list"] = list(home.get("list") or [])
             self._update_wall_label()
         except Exception as e:
             show_error(self, "menghapus wallpaper", e)
@@ -7895,13 +8035,11 @@ class SettingsDialog(QDialog):
                 self.conf["wallpaper_interval"] = int(self.slideshow_interval.currentData() or 60)
             except Exception:
                 self.conf["wallpaper_interval"] = 60
-            files = self._ui_wall_list()
-            self.conf["wallpaper_list"] = files
-            cur = self.conf.get("wallpaper") or ""
-            if files and cur not in files:
-                self.conf["wallpaper"] = files[0]
-            elif not files:
-                self.conf["wallpaper"] = ""
+            slots = self._wp_slots()
+            self.conf["wallpaper_slots"] = slots
+            home = slots.get("home") or {}
+            self.conf["wallpaper"] = home.get("active") or ""
+            self.conf["wallpaper_list"] = list(home.get("list") or [])
             save_conf(self.conf)
             self.accept()
         except Exception as e:
