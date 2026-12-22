@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 127
-DISPLAY_VERSION = "1.0.59"
+ADDON_VERSION = 128
+DISPLAY_VERSION = "1.0.60"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -481,6 +481,7 @@ input, textarea, [contenteditable="true"] {
   width: 100% !important;
   max-width: 520px !important;
   border-radius: 18px !important;
+  padding: 6px !important;
   background: var(--ios-card) !important;
   border: 1px solid var(--ios-sep) !important;
   box-shadow: 0 18px 50px rgba(0, 0, 0, .5) !important;
@@ -489,7 +490,7 @@ input, textarea, [contenteditable="true"] {
   animation: mlDeckIn .18s ease-out both !important;
 }
 #ml-sheet .ml-sheet-title {
-  padding: 14px 16px 8px !important;
+  padding: 10px 12px 6px !important;
   text-align: center !important;
   font-family: var(--ios-font) !important;
   font-size: 13px !important;
@@ -502,26 +503,37 @@ input, textarea, [contenteditable="true"] {
 #ml-sheet .ml-sheet-btn {
   display: block !important;
   width: 100% !important;
-  padding: 15px 16px !important;
-  margin: 0 !important;
+  padding: 13px 12px !important;
+  margin: 2px 0 !important;
   border: none !important;
-  border-top: 0.5px solid var(--ios-sep) !important;
+  border-radius: 10px !important;
   background: transparent !important;
   color: var(--ios-blue) !important;
   font-family: var(--ios-font) !important;
-  font-size: 18px !important;
+  font-size: 17px !important;
   font-weight: 500 !important;
   text-align: center !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
+  transition: background-color .08s ease, color .08s ease !important;
+  touch-action: none !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
-#ml-sheet .ml-sheet-btn:active { background: rgba(120, 120, 128, .18) !important; }
+#ml-sheet .ml-sheet-btn.ml-hot,
+#ml-sheet .ml-sheet-btn:active {
+  background: var(--ios-blue) !important;
+  color: #ffffff !important;
+}
 #ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
+#ml-sheet .ml-sheet-btn.ml-hot.ml-danger,
+#ml-sheet .ml-sheet-btn:active.ml-danger {
+  background: var(--ios-red) !important;
+  color: #ffffff !important;
+}
 #ml-sheet .ml-sheet-cancel {
-  margin-top: 8px !important;
-  border-radius: 14px !important;
+  margin-top: 4px !important;
+  border-radius: 10px !important;
   border: none !important;
-  border-top: 1px solid var(--ios-sep) !important;
   background: var(--ios-card) !important;
   font-weight: 700 !important;
 }
@@ -1799,6 +1811,7 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   width: 100% !important;
   max-width: 520px !important;
   border-radius: 18px !important;
+  padding: 6px !important;
   background: var(--ios-card) !important;
   border: 1px solid var(--ios-sep) !important;
   box-shadow: 0 18px 50px rgba(0, 0, 0, .5) !important;
@@ -1807,7 +1820,7 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   animation: mlDeckIn .18s ease-out both !important;
 }
 #ml-sheet .ml-sheet-title {
-  padding: 14px 16px 8px !important;
+  padding: 10px 12px 6px !important;
   text-align: center !important;
   font-family: var(--ios-font) !important;
   font-size: 13px !important;
@@ -1820,26 +1833,37 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
 #ml-sheet .ml-sheet-btn {
   display: block !important;
   width: 100% !important;
-  padding: 15px 16px !important;
-  margin: 0 !important;
+  padding: 13px 12px !important;
+  margin: 2px 0 !important;
   border: none !important;
-  border-top: 0.5px solid var(--ios-sep) !important;
+  border-radius: 10px !important;
   background: transparent !important;
   color: var(--ios-blue) !important;
   font-family: var(--ios-font) !important;
-  font-size: 18px !important;
+  font-size: 17px !important;
   font-weight: 500 !important;
   text-align: center !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
+  transition: background-color .08s ease, color .08s ease !important;
+  touch-action: none !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
-#ml-sheet .ml-sheet-btn:active { background: rgba(120, 120, 128, .18) !important; }
+#ml-sheet .ml-sheet-btn.ml-hot,
+#ml-sheet .ml-sheet-btn:active {
+  background: var(--ios-blue) !important;
+  color: #ffffff !important;
+}
 #ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
+#ml-sheet .ml-sheet-btn.ml-hot.ml-danger,
+#ml-sheet .ml-sheet-btn:active.ml-danger {
+  background: var(--ios-red) !important;
+  color: #ffffff !important;
+}
 #ml-sheet .ml-sheet-cancel {
-  margin-top: 8px !important;
-  border-radius: 14px !important;
+  margin-top: 4px !important;
+  border-radius: 10px !important;
   border: none !important;
-  border-top: 1px solid var(--ios-sep) !important;
   background: var(--ios-card) !important;
   font-weight: 700 !important;
 }
@@ -2388,6 +2412,7 @@ html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0
   width: 100% !important;
   max-width: 520px !important;
   border-radius: 18px !important;
+  padding: 6px !important;
   background: var(--ios-card) !important;
   border: 1px solid var(--ios-sep) !important;
   box-shadow: 0 18px 50px rgba(0, 0, 0, .5) !important;
@@ -2396,7 +2421,7 @@ html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0
   animation: mlDeckIn .18s ease-out both !important;
 }
 #ml-sheet .ml-sheet-title {
-  padding: 14px 16px 8px !important;
+  padding: 10px 12px 6px !important;
   text-align: center !important;
   font-family: var(--ios-font) !important;
   font-size: 13px !important;
@@ -2409,26 +2434,37 @@ html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0
 #ml-sheet .ml-sheet-btn {
   display: block !important;
   width: 100% !important;
-  padding: 15px 16px !important;
-  margin: 0 !important;
+  padding: 13px 12px !important;
+  margin: 2px 0 !important;
   border: none !important;
-  border-top: 0.5px solid var(--ios-sep) !important;
+  border-radius: 10px !important;
   background: transparent !important;
   color: var(--ios-blue) !important;
   font-family: var(--ios-font) !important;
-  font-size: 18px !important;
+  font-size: 17px !important;
   font-weight: 500 !important;
   text-align: center !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
+  transition: background-color .08s ease, color .08s ease !important;
+  touch-action: none !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
-#ml-sheet .ml-sheet-btn:active { background: rgba(120, 120, 128, .18) !important; }
+#ml-sheet .ml-sheet-btn.ml-hot,
+#ml-sheet .ml-sheet-btn:active {
+  background: var(--ios-blue) !important;
+  color: #ffffff !important;
+}
 #ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
+#ml-sheet .ml-sheet-btn.ml-hot.ml-danger,
+#ml-sheet .ml-sheet-btn:active.ml-danger {
+  background: var(--ios-red) !important;
+  color: #ffffff !important;
+}
 #ml-sheet .ml-sheet-cancel {
-  margin-top: 8px !important;
-  border-radius: 14px !important;
+  margin-top: 4px !important;
+  border-radius: 10px !important;
   border: none !important;
-  border-top: 1px solid var(--ios-sep) !important;
   background: var(--ios-card) !important;
   font-weight: 700 !important;
 }
