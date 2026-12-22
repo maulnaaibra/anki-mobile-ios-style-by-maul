@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 128
-DISPLAY_VERSION = "1.0.60"
+ADDON_VERSION = 129
+DISPLAY_VERSION = "1.0.61"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -519,14 +519,12 @@ input, textarea, [contenteditable="true"] {
   touch-action: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
-#ml-sheet .ml-sheet-btn.ml-hot,
-#ml-sheet .ml-sheet-btn:active {
+#ml-sheet .ml-sheet-btn.ml-hot {
   background: var(--ios-blue) !important;
   color: #ffffff !important;
 }
 #ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
-#ml-sheet .ml-sheet-btn.ml-hot.ml-danger,
-#ml-sheet .ml-sheet-btn:active.ml-danger {
+#ml-sheet .ml-sheet-btn.ml-hot.ml-danger {
   background: var(--ios-red) !important;
   color: #ffffff !important;
 }
@@ -1849,14 +1847,12 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   touch-action: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
-#ml-sheet .ml-sheet-btn.ml-hot,
-#ml-sheet .ml-sheet-btn:active {
+#ml-sheet .ml-sheet-btn.ml-hot {
   background: var(--ios-blue) !important;
   color: #ffffff !important;
 }
 #ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
-#ml-sheet .ml-sheet-btn.ml-hot.ml-danger,
-#ml-sheet .ml-sheet-btn:active.ml-danger {
+#ml-sheet .ml-sheet-btn.ml-hot.ml-danger {
   background: var(--ios-red) !important;
   color: #ffffff !important;
 }
@@ -2450,14 +2446,12 @@ html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0
   touch-action: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
-#ml-sheet .ml-sheet-btn.ml-hot,
-#ml-sheet .ml-sheet-btn:active {
+#ml-sheet .ml-sheet-btn.ml-hot {
   background: var(--ios-blue) !important;
   color: #ffffff !important;
 }
 #ml-sheet .ml-sheet-btn.ml-danger { color: var(--ios-red) !important; }
-#ml-sheet .ml-sheet-btn.ml-hot.ml-danger,
-#ml-sheet .ml-sheet-btn:active.ml-danger {
+#ml-sheet .ml-sheet-btn.ml-hot.ml-danger {
   background: var(--ios-red) !important;
   color: #ffffff !important;
 }
