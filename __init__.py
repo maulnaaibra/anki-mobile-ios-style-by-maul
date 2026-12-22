@@ -59,12 +59,12 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 120
-DISPLAY_VERSION = "1.0.53"
+ADDON_VERSION = 122
+DISPLAY_VERSION = "1.0.54"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -2093,9 +2093,9 @@ html body {
 .ml-menu-brand {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   font-family: var(--ios-font) !important;
-  font-size: 8px !important;
+  font-size: 11px !important;
   font-weight: 800 !important;
   color: var(--ios-muted) !important;
   white-space: nowrap !important;
@@ -2111,13 +2111,13 @@ html body {
 }
 .ml-menu-brand img.ml-anki-logo {
   display: block;
-  width: 13px;
-  height: 13px;
-  min-width: 13px;
-  max-width: 13px;
-  min-height: 13px;
-  max-height: 13px;
-  border-radius: 3px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  min-height: 16px;
+  max-height: 16px;
+  border-radius: 4px;
   object-fit: cover;
   flex: 0 0 auto;
 }
@@ -2822,10 +2822,25 @@ tr.deck td.opts { display: none !important; }
   html body { padding: calc(var(--ml-deck-top, var(--ml-top-h, 101px)) + 10px) 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important; }
   tr.deck { padding: 9px 13px !important; }
 }
-tr.deck.ml-touch, tr.deck:active { background: #ececf2 !important; }
-html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: #2c2c2e !important; }
-tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #e2e2ea !important; }
-html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active { background: #303033 !important; }
+tr.deck { position: relative !important; }
+tr.deck.ml-touch::before, tr.deck:active::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: 4px !important;
+  background: var(--ios-blue) !important;
+  border-radius: 12px 0 0 12px !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+tr.deck.ml-subdeck.ml-touch::before, tr.deck.ml-subdeck:active::before {
+  border-radius: 10px 0 0 10px !important;
+}
+tr.deck.ml-touch a.collapse, tr.deck:active a.collapse {
+  color: var(--ios-blue) !important;
+}
 tr.deck, tr.deck * { -webkit-tap-highlight-color: transparent !important; }
 tr.deck:active, tr.deck:hover {
   transform: none !important; translate: none !important; scale: none !important;
@@ -6741,6 +6756,21 @@ def on_js_message(handled, message, context):
                         log_error("save collapse")
                 QTimer.singleShot(0, _save_collapse)
             return (True, None)
+        if isinstance(message, str) and message.startswith("ml_deck_order:"):
+            try:
+                raw = message.split(":", 1)[1]
+                data = json.loads(urllib.parse.unquote(raw))
+                if isinstance(data, dict):
+                    clean = {}
+                    for k, v in data.items():
+                        if isinstance(v, list):
+                            clean[str(k)] = [str(x) for x in v][:5000]
+                    conf = get_conf()
+                    conf["deck_order"] = clean
+                    save_conf(conf)
+            except Exception:
+                log_error("deck order")
+            return (True, None)
         if isinstance(message, str) and message == "ml_page_ready":
             try:
                 cname = type(context).__name__ if context is not None else ""
@@ -6993,6 +7023,7 @@ def on_webview_will_set_content(web_content, context):
             "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
             "window.__ML_PY_VERSION=" + json.dumps(str(ADDON_VERSION)) + ";"
             "window.__ML_UI_STYLE=" + json.dumps(style) + ";"
+            "window.__ML_DECK_ORDER=" + json.dumps(conf.get("deck_order") if isinstance(conf.get("deck_order"), dict) else {}) + ";"
             + _safe_vars_js() + _layout_vars_js() +
             "var PAGE_CLS=" + json.dumps(page_cls) + ";"
             "var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');"

@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "120";
+  var ML_JS_VERSION = "122";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   var ML_UI_STYLE = window.__ML_UI_STYLE === "classic" ? "classic" : "ios";
   var ML_PHILIA_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBoaWxpYSBUcmFja2VyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGhpbGlhU2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMC4zNSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJmODBmNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiM0ZmM5ZjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2ZmMGY1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGZpbHRlciBpZD0icGhpbGlhR2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+CiAgICAgIDxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjMuMiIgcmVzdWx0PSJiIi8+CiAgICAgIDxmZU1lcmdlPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iYiIvPgogICAgICAgIDxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPgogICAgICA8L2ZlTWVyZ2U+CiAgICA8L2ZpbHRlcj4KICAgIDxjbGlwUGF0aCBpZD0icGhpbGlhQ2xpcCI+CiAgICAgIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgoKICA8ZyBjbGlwLXBhdGg9InVybCgjcGhpbGlhQ2xpcCkiPgogICAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjcGhpbGlhU2t5KSIvPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGtpcmkgYXRhcyAtLT4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjg1Ij4KICAgICAgPHBhdGggZD0iTS0zMCAxNTAgQyA2MCAxMzAsIDEyMCA4MCwgMTY1IDIwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDEyMCBDIDcwIDEwMCwgMTQwIDU1LCAxOTUgLTEwIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNLTMwIDkyIEMgODAgNzIsIDE2MCAyOCwgMjI4IC0zMCIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTS0zMCAyMDUgQyA5MCAxODUsIDE2NSAxMzAsIDIxNSA2MCIgc3Ryb2tlLXdpZHRoPSIyLjYiIG9wYWNpdHk9IjAuNyIvPgogICAgPC9nPgoKICAgIDwhLS0gZ2Vsb21iYW5nIGthbmFuIGJhd2FoIC0tPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuODUiPgogICAgICA8cGF0aCBkPSJNNTQyIDMzMCBDIDQ3MCAzNjAsIDQxMCA0MjAsIDM2MCA1MTIiIHN0cm9rZS13aWR0aD0iMi42Ii8+CiAgICAgIDxwYXRoIGQ9Ik01NDIgMzcwIEMgNDYwIDQwMCwgMzkwIDQ2NSwgMzQwIDU0MiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgICAgPHBhdGggZD0iTTU0MiA0MTIgQyA0NTAgNDQyLCAzNzIgNTA1LCAzMTggNTQyIiBzdHJva2Utd2lkdGg9IjIuNiIvPgogICAgICA8cGF0aCBkPSJNNTQyIDQ1NSBDIDQ0MCA0ODIsIDM2MCA1MzAsIDMwMCA1NDIiIHN0cm9rZS13aWR0aD0iMi42IiBvcGFjaXR5PSIwLjciLz4KICAgIDwvZz4KCiAgICA8IS0tIGthcmFrdGVyIHV0YW1hIC0tPgogICAgPGcgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9IidZdSBNaW5jaG8nLCAnTVMgTWluY2hvJywgJ0hpcmFnaW5vIE1pbmNobyBQcm9OJywgR2VvcmdpYSwgc2VyaWYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbHRlcj0idXJsKCNwaGlsaWFHbG93KSI+CiAgICAgIDx0ZXh0IHg9IjI1OCIgeT0iMjcyIiBmb250LXNpemU9IjE5NiI+5oSbPC90ZXh0PgogICAgICA8dGV4dCB4PSIyNTgiIHk9IjQzMCIgZm9udC1zaXplPSIxODIiPuWVjzwvdGV4dD4KICAgIDwvZz4KCiAgICA8IS0tIHNwYXJrbGUgLS0+CiAgICA8ZyBmaWxsPSIjZmZmZmZmIiBmaWx0ZXI9InVybCgjcGhpbGlhR2xvdykiPgogICAgICA8cGF0aCBkPSJNMzkyIDE2OCBDMzk0IDE5MCAzOTkgMTk1IDQyMSAxOTcgQzM5OSAxOTkgMzk0IDIwNCAzOTIgMjI2IEMzOTAgMjA0IDM4NSAxOTkgMzYzIDE5NyBDMzg1IDE5NSAzOTAgMTkwIDM5MiAxNjggWiIvPgogICAgICA8cGF0aCBkPSJNMzM4IDIzOCBDMzM5LjUgMjUyIDM0Mi41IDI1NSAzNTYgMjU2LjUgQzM0Mi41IDI1OCAzMzkuNSAyNjEgMzM4IDI3NSBDMzM2LjUgMjYxIDMzMy41IDI1OCAzMjAgMjU2LjUgQzMzMy41IDI1NSAzMzYuNSAyNTIgMzM4IDIzOCBaIiBvcGFjaXR5PSIwLjk1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xNDAgMjgyIEMxNDIgMzAyIDE0Ni41IDMwNi41IDE2NiAzMDguNSBDMTQ2LjUgMzEwLjUgMTQyIDMxNSAxNDAgMzM1IEMxMzggMzE1IDEzMy41IDMxMC41IDExNCAzMDguNSBDMTMzLjUgMzA2LjUgMTM4IDMwMiAxNDAgMjgyIFoiLz4KICAgICAgPHBhdGggZD0iTTE2NiAzMTggQzE2NyAzMjggMTY5IDMzMCAxNzkgMzMxIEMxNjkgMzMyIDE2NyAzMzQgMTY2IDM0NCBDMTY1IDMzNCAxNjMgMzMyIDE1MyAzMzEgQzE2MyAzMzAgMTY1IDMyOCAxNjYgMzE4IFoiIG9wYWNpdHk9IjAuOSIvPgogICAgICA8cGF0aCBkPSJNMTIyIDM4NCBDMTIzLjUgMzk4IDEyNi41IDQwMSAxNDAgNDAyLjUgQzEyNi41IDQwNCAxMjMuNSA0MDcgMTIyIDQyMSBDMTIwLjUgNDA3IDExNy41IDQwNCAxMDQgNDAyLjUgQzExNy41IDQwMSAxMjAuNSAzOTggMTIyIDM4NCBaIiBvcGFjaXR5PSIwLjg1Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xMDAgNDEyIEMxMDEgNDI0IDEwMyA0MjYgMTE1IDQyNyBDMTAzIDQyOCAxMDEgNDMwIDEwMCA0NDIgQzk5IDQzMCA5NyA0MjggODUgNDI3IEM5NyA0MjYgOTkgNDI0IDEwMCA0MTIgWiIgb3BhY2l0eT0iMC44Ii8+CiAgICAgIDxwYXRoIGQ9Ik03NiAzODYgQzc3IDM5NiA3OSAzOTggODkgMzk5IEM3OSA0MDAgNzcgNDAyIDc2IDQxMiBDNzUgNDAyIDczIDQwMCA2MyAzOTkgQzczIDM5OCA3NSAzOTYgNzYgMzg2IFoiIG9wYWNpdHk9IjAuNzUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=";
@@ -436,6 +436,15 @@
           if (window.pycmd) pycmd("open:" + id);
         });
       }
+      try {
+        var _mv = _mlDeckSiblingInfo(row);
+        if (_mv.index > 0) {
+          addBtn("Naikkan Deck", "", function () { _mlMoveDeck(row, -1); });
+        }
+        if (_mv.index >= 0 && _mv.index < _mv.siblings.length - 1) {
+          addBtn("Turunkan Deck", "", function () { _mlMoveDeck(row, 1); });
+        }
+      } catch (err) {}
       addBtn("Pilih Deck", "", function () {
         enterSelectMode(row);
       });
@@ -807,6 +816,149 @@
   document.addEventListener("touchstart", markTouch, { passive: true, capture: true });
   document.addEventListener("touchend", clearTouch, { passive: true, capture: true });
   document.addEventListener("touchcancel", clearTouch, { passive: true, capture: true });
+
+  // Urutan deck manual (naik/turun) - disimpan di config add-on.
+  function _mlDeckDepth(row) {
+    return parseInt(row.getAttribute("data-ml-depth") || row.getAttribute("data-depth") || "0", 10) || 0;
+  }
+  function _mlDeckParentId(row, rows) {
+    try {
+      var idx = rows.indexOf(row);
+      if (idx <= 0) return "";
+      var d = _mlDeckDepth(row);
+      for (var i = idx - 1; i >= 0; i--) {
+        var dd = _mlDeckDepth(rows[i]);
+        if (dd < d) return dd === d - 1 ? rows[i].id : "";
+      }
+    } catch (err) {}
+    return "";
+  }
+  function _mlDeckOrderMap() {
+    var m = window.__ML_DECK_ORDER;
+    if (!m || typeof m !== "object" || Object.prototype.toString.call(m) === "[object Array]") {
+      m = {};
+      window.__ML_DECK_ORDER = m;
+    }
+    return m;
+  }
+  function _mlOrderListFor(parentKey, siblingIds) {
+    var map = _mlDeckOrderMap();
+    var saved = map[parentKey];
+    if (!Array.isArray(saved)) saved = [];
+    var res = [];
+    for (var i = 0; i < saved.length; i++) {
+      var id = String(saved[i]);
+      if (siblingIds.indexOf(id) >= 0 && res.indexOf(id) < 0) res.push(id);
+    }
+    for (var j = 0; j < siblingIds.length; j++) {
+      if (res.indexOf(siblingIds[j]) < 0) res.push(siblingIds[j]);
+    }
+    return res;
+  }
+  function _mlSortLevel(rows, parentId, parentDepth) {
+    try {
+      var childDepth = parentDepth + 1;
+      var children = [];
+      for (var i = 0; i < rows.length; i++) {
+        if (_mlDeckDepth(rows[i]) === childDepth && _mlDeckParentId(rows[i], rows) === parentId) children.push(i);
+      }
+      if (!children.length) return;
+      var blocks = [];
+      for (var c = 0; c < children.length; c++) {
+        var start = children[c];
+        var block = [];
+        for (var j = start; j < rows.length; j++) {
+          if (j > start && _mlDeckDepth(rows[j]) <= childDepth) break;
+          block.push(rows[j]);
+        }
+        blocks.push({ id: rows[start].id, rows: block });
+      }
+      if (blocks.length > 1) {
+        var ids = blocks.map(function (b) { return b.id; });
+        var order = _mlOrderListFor(parentId || "root", ids);
+        blocks.sort(function (a, b) { return order.indexOf(a.id) - order.indexOf(b.id); });
+        var parentNode = blocks[0].rows[0].parentNode;
+        if (parentNode) {
+          var marker = document.createComment("ml-order");
+          parentNode.insertBefore(marker, blocks[0].rows[0]);
+          for (var bi = 0; bi < blocks.length; bi++) {
+            for (var ri = 0; ri < blocks[bi].rows.length; ri++) {
+              parentNode.insertBefore(blocks[bi].rows[ri], marker);
+            }
+          }
+          parentNode.removeChild(marker);
+        }
+      }
+      for (var k = 0; k < blocks.length; k++) {
+        _mlSortLevel(blocks[k].rows, blocks[k].id, childDepth);
+      }
+    } catch (err) {}
+  }
+  function applyDeckOrder() {
+    try {
+      var allRows = Array.prototype.slice.call(document.querySelectorAll("tr.deck"));
+      if (!allRows.length) return;
+      if (ML_UI_STYLE === "ios") {
+        var list = document.getElementById("ml-deck-list");
+        var groups = list ? Array.prototype.slice.call(list.children).filter(function (el) { return el.classList && el.classList.contains("ml-deck-group"); }) : [];
+        if (groups.length) {
+          if (groups.length > 1) {
+            var ids = groups.map(function (g) { var r = g.querySelector("tr.deck"); return r ? r.id : ""; });
+            var order = _mlOrderListFor("root", ids);
+            var sorted = groups.slice().sort(function (a, b) {
+              var ra = a.querySelector("tr.deck"), rb = b.querySelector("tr.deck");
+              return order.indexOf(ra ? ra.id : "") - order.indexOf(rb ? rb.id : "");
+            });
+            for (var gi = 0; gi < sorted.length; gi++) list.appendChild(sorted[gi]);
+          }
+          for (var g = 0; g < groups.length; g++) {
+            var grp = groups[g];
+            var rows = Array.prototype.slice.call(grp.querySelectorAll("tr.deck"));
+            if (rows.length > 1) _mlSortLevel(rows, rows[0].id, 0);
+          }
+          return;
+        }
+      }
+      _mlSortLevel(allRows, "", -1);
+    } catch (err) {}
+  }
+  function _mlDeckSiblingInfo(row) {
+    try {
+      var allRows = Array.prototype.slice.call(document.querySelectorAll("tr.deck"));
+      var depth = _mlDeckDepth(row);
+      var parentId = _mlDeckParentId(row, allRows);
+      var sibs = [];
+      for (var i = 0; i < allRows.length; i++) {
+        if (_mlDeckDepth(allRows[i]) === depth && _mlDeckParentId(allRows[i], allRows) === parentId) sibs.push(allRows[i]);
+      }
+      return { siblings: sibs, index: sibs.indexOf(row), parentId: parentId };
+    } catch (err) {
+      return { siblings: [], index: -1, parentId: "" };
+    }
+  }
+  function _mlMoveDeck(row, dir) {
+    try {
+      if (!row) return;
+      var info = _mlDeckSiblingInfo(row);
+      var sibs = info.siblings;
+      var idx = info.index;
+      var target = idx + dir;
+      if (idx < 0 || target < 0 || target >= sibs.length) return;
+      var key = info.parentId || "root";
+      var ids = sibs.map(function (r) { return r.id; });
+      var list = _mlOrderListFor(key, ids);
+      var a = row.id, b = sibs[target].id;
+      var ia = list.indexOf(a), ib = list.indexOf(b);
+      if (ia < 0 || ib < 0) return;
+      list[ia] = b;
+      list[ib] = a;
+      var map = _mlDeckOrderMap();
+      map[key] = list;
+      window.__ML_DECK_ORDER = map;
+      applyDeckOrder();
+      try { if (window.pycmd) pycmd("ml_deck_order:" + encodeURIComponent(JSON.stringify(map))); } catch (err) {}
+    } catch (err) {}
+  }
 
   // Kedalaman subdeck
   function markDepths() {
@@ -1663,6 +1815,7 @@
       }
     } catch (err) {}
     markDepths();
+    applyDeckOrder();
     syncDeckTopPad();
     try {
       if (!window.__mlDeckTopObs && document.documentElement) {
@@ -1749,6 +1902,7 @@
       clearTimeout(window.__mlDepthTimer);
       window.__mlDepthTimer = setTimeout(function () {
         markDepths();
+        applyDeckOrder();
         if (ML_UI_STYLE === "classic") {
           syncClassicDeckIcons();
         } else {
