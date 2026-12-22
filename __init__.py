@@ -59,12 +59,12 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 136
-DISPLAY_VERSION = "1.0.67"
+ADDON_VERSION = 137
+DISPLAY_VERSION = "1.0.68"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -380,6 +380,111 @@ def wallpaper_url(conf):
     except Exception:
         v = 1
     return f"/_addons/{PKG}/web/{use_name}?v={v}"
+
+
+def _wallpaper_rotation_list(conf):
+    out = []
+    try:
+        raw = conf.get("wallpaper_list")
+        if isinstance(raw, list):
+            for n in raw:
+                if isinstance(n, str) and n and n not in out and os.path.isfile(os.path.join(WEB_DIR, n)):
+                    out.append(n)
+        cur = conf.get("wallpaper") or ""
+        if cur and cur not in out and os.path.isfile(os.path.join(WEB_DIR, cur)):
+            out.insert(0, cur)
+    except Exception:
+        pass
+    return out
+
+
+_wallpaper_timer = None
+
+
+def _push_wallpaper_url(url):
+    try:
+        js = "(function(){try{if(window.__mlSetWallpaper)window.__mlSetWallpaper(%s);}catch(e){}})();" % json.dumps(url or "")
+        seen = set()
+        for w in QApplication.allWidgets():
+            try:
+                if not hasattr(w, "eval") or not hasattr(w, "url"):
+                    continue
+                if id(w) in seen:
+                    continue
+                seen.add(id(w))
+                w.eval(js)
+            except Exception:
+                pass
+        for attr in ("web", "bottomWeb", "toolbarWeb"):
+            ww = getattr(mw, attr, None)
+            if ww is not None:
+                try:
+                    ww.eval(js)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+
+def _wallpaper_slideshow_next():
+    try:
+        conf = get_conf()
+        if not conf.get("wallpaper_enabled", True) or not conf.get("wallpaper_slideshow", False):
+            return
+        files = _wallpaper_rotation_list(conf)
+        if len(files) < 2:
+            return
+        cur = conf.get("wallpaper") or ""
+        try:
+            idx = files.index(cur)
+        except ValueError:
+            idx = -1
+        nxt = files[(idx + 1) % len(files)]
+        if nxt == cur:
+            return
+        conf["wallpaper"] = nxt
+        conf["wallpaper_list"] = files
+        save_conf(conf)
+        _push_wallpaper_url(wallpaper_url(conf))
+    except Exception:
+        log_error("wallpaper slideshow")
+
+
+def _ensure_wallpaper_slideshow():
+    global _wallpaper_timer
+    try:
+        conf = get_conf()
+        files = _wallpaper_rotation_list(conf)
+        active = bool(
+            conf.get("wallpaper_enabled", True)
+            and conf.get("wallpaper_slideshow", False)
+            and len(files) >= 2
+        )
+        if not active:
+            if _wallpaper_timer is not None:
+                try:
+                    _wallpaper_timer.stop()
+                except Exception:
+                    pass
+            return
+        try:
+            interval = int(conf.get("wallpaper_interval", 60) or 60)
+        except Exception:
+            interval = 60
+        interval = max(5, min(86400, interval))
+        if _wallpaper_timer is None:
+            t = QTimer(mw)
+            t.timeout.connect(_wallpaper_slideshow_next)
+            _wallpaper_timer = t
+            mw._ml_wallpaper_timer = t
+        ms = interval * 1000
+        if getattr(mw, "_ml_wallpaper_interval_ms", None) != ms:
+            mw._ml_wallpaper_interval_ms = ms
+            _wallpaper_timer.setInterval(ms)
+        if not _wallpaper_timer.isActive():
+            _wallpaper_timer.start()
+    except Exception:
+        pass
 
 
 # ============================================================
@@ -2263,7 +2368,7 @@ html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
   grid-column: 2;
   justify-self: center;
   font-family: var(--ios-font) !important;
-  font-size: 18px !important;
+  font-size: 26px !important;
   font-weight: 700 !important;
   color: var(--ios-text) !important;
   padding: 6px 12px !important;
@@ -2292,7 +2397,7 @@ html.ml-topbar-collapsed .toolbar { padding-top: 4px !important; }
   .toolbar { padding: 2px 10px 6px !important; }
   .toolbar .hitem.ml-nav-btn { width: 36px !important; height: 36px !important; min-width: 36px !important; }
   .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right { gap: 7px !important; }
-  .toolbar .hitem.ml-nav-title { font-size: 17px !important; }
+  .toolbar .hitem.ml-nav-title { font-size: 24px !important; }
   .ml-ac-bar { gap: 6px !important; font-size: 10px !important; }
 }
 """
@@ -7285,6 +7390,10 @@ def refresh_ui():
         mw.reset()
     except Exception:
         pass
+    try:
+        _ensure_wallpaper_slideshow()
+    except Exception:
+        pass
 
 
 def log_error(where):
@@ -7451,6 +7560,15 @@ QPushButton#mlSetSeg {{
   padding: 9px 10px; min-height: 36px; font-size: 14px; font-weight: 600;
 }}
 QPushButton#mlSetSeg:checked {{ background: {c['blue']}; color: #ffffff; }}
+QComboBox {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px;
+  padding: 8px 10px; min-height: 36px; font-size: 14px; font-weight: 600;
+}}
+QComboBox::drop-down {{ border: none; width: 22px; background: transparent; }}
+QComboBox QAbstractItemView {{
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']};
+  selection-background-color: {c['blue']}; selection-color: #ffffff; outline: 0; padding: 4px;
+}}
 QSlider::groove:horizontal {{ height: 4px; background: {c['sep']}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {c['blue']}; border-radius: 2px; }}
 QSlider::handle:horizontal {{
@@ -7501,13 +7619,13 @@ class SettingsDialog(QDialog):
         sec = QLabel("WALLPAPER")
         sec.setObjectName("mlSetSection")
         v2.addWidget(sec)
-        self.wall_label = QLabel(self.conf.get("wallpaper") or "(belum ada - pakai background iOS bawaan)")
+        self.wall_label = QLabel("")
         self.wall_label.setWordWrap(True)
         self.wall_label.setObjectName("mlSetValue")
         v2.addWidget(self.wall_label)
         row = QHBoxLayout()
         row.setSpacing(8)
-        pick_btn = QPushButton("Pilih Gambar")
+        pick_btn = QPushButton("Tambah Gambar")
         pick_btn.clicked.connect(self.pick_wallpaper)
         row.addWidget(pick_btn, 1)
         if is_mobile_device():
@@ -7515,10 +7633,49 @@ class SettingsDialog(QDialog):
             photos_btn.clicked.connect(self.pick_photos)
             row.addWidget(photos_btn, 1)
         v2.addLayout(row)
+        from aqt.qt import QComboBox
+        self.slideshow_cb = QCheckBox("Slideshow wallpaper otomatis")
+        self.slideshow_cb.setChecked(bool(self.conf.get("wallpaper_slideshow", False)))
+        v2.addWidget(self.slideshow_cb)
+        row_int = QHBoxLayout()
+        row_int.setSpacing(8)
+        lbl_int = QLabel("Ganti tiap")
+        row_int.addWidget(lbl_int)
+        self.slideshow_interval = QComboBox()
+        for label, secs in [
+            ("15 detik", 15),
+            ("30 detik", 30),
+            ("1 menit", 60),
+            ("2 menit", 120),
+            ("5 menit", 300),
+            ("10 menit", 600),
+            ("15 menit", 900),
+            ("30 menit", 1800),
+            ("1 jam", 3600),
+        ]:
+            self.slideshow_interval.addItem(label, secs)
+        try:
+            cur_int = int(self.conf.get("wallpaper_interval", 60) or 60)
+        except Exception:
+            cur_int = 60
+        best_i = 0
+        best_d = 1 << 30
+        for i in range(self.slideshow_interval.count()):
+            d = abs(int(self.slideshow_interval.itemData(i)) - cur_int)
+            if d < best_d:
+                best_d = d
+                best_i = i
+        self.slideshow_interval.setCurrentIndex(best_i)
+        row_int.addWidget(self.slideshow_interval, 1)
+        v2.addLayout(row_int)
+        self.slideshow_cb.toggled.connect(lambda on: (self.slideshow_interval.setEnabled(bool(on)), lbl_int.setEnabled(bool(on))))
+        self.slideshow_interval.setEnabled(self.slideshow_cb.isChecked())
+        lbl_int.setEnabled(self.slideshow_cb.isChecked())
         clear_btn = QPushButton("Hapus Wallpaper")
         clear_btn.setObjectName("mlSetDanger")
         clear_btn.clicked.connect(self.clear_wallpaper)
         v2.addWidget(clear_btn)
+        self._update_wall_label()
         layout.addWidget(card2)
 
         # Card 3: slider
@@ -7570,6 +7727,34 @@ class SettingsDialog(QDialog):
         self.setStyleSheet(_settings_dialog_qss(c))
         QTimer.singleShot(0, lambda: _popup_fade_in(self, 110))
 
+    def _ui_wall_list(self):
+        try:
+            raw = self.conf.get("wallpaper_list")
+            lst = []
+            if isinstance(raw, list):
+                for n in raw:
+                    if isinstance(n, str) and n and n not in lst and os.path.isfile(os.path.join(WEB_DIR, n)):
+                        lst.append(n)
+            cur = self.conf.get("wallpaper") or ""
+            if cur and cur not in lst and os.path.isfile(os.path.join(WEB_DIR, cur)):
+                lst.insert(0, cur)
+            return lst
+        except Exception:
+            return []
+
+    def _update_wall_label(self):
+        try:
+            files = self._ui_wall_list()
+            cur = self.conf.get("wallpaper") or ""
+            if not files:
+                self.wall_label.setText("(belum ada - pakai background iOS bawaan)")
+            elif len(files) == 1:
+                self.wall_label.setText(f"1 gambar • aktif: {cur or files[0]}")
+            else:
+                self.wall_label.setText(f"{len(files)} gambar • aktif: {cur or files[0]}")
+        except Exception:
+            pass
+
     def _apply_image(self, img):
         try:
             if img is None or img.isNull():
@@ -7587,24 +7772,44 @@ class SettingsDialog(QDialog):
                     Qt.AspectRatioMode.KeepAspectRatio,
                     Qt.TransformationMode.SmoothTransformation,
                 )
-            for f in os.listdir(WEB_DIR):
-                if f.startswith("wallpaper.") or f.startswith("wallpaper_blur"):
+            try:
+                names = set(f for f in os.listdir(WEB_DIR) if f.startswith("wallpaper_slide_"))
+            except Exception:
+                names = set()
+            for n in list(self.conf.get("wallpaper_list") or []):
+                if isinstance(n, str):
+                    names.add(n)
+            max_i = 0
+            for n in names:
+                m = re.match(r"wallpaper_slide_(\d+)\.", n)
+                if m:
                     try:
-                        os.remove(os.path.join(WEB_DIR, f))
+                        max_i = max(max_i, int(m.group(1)))
                     except Exception:
                         pass
-            dst_name = "wallpaper.jpg"
+            idx = max_i + 1
+            dst_name = f"wallpaper_slide_{idx}.jpg"
             dst = os.path.join(WEB_DIR, dst_name)
             ok = img.save(dst, "JPEG", 92)
             if not ok:
-                dst_name = "wallpaper.png"
+                dst_name = f"wallpaper_slide_{idx}.png"
                 dst = os.path.join(WEB_DIR, dst_name)
                 ok = img.save(dst, "PNG")
             if not ok:
                 QMessageBox.warning(self, "Mobile Look", "Gagal menyimpan wallpaper.")
                 return False
+            for f in os.listdir(WEB_DIR):
+                if f.startswith("wallpaper_blur"):
+                    try:
+                        os.remove(os.path.join(WEB_DIR, f))
+                    except Exception:
+                        pass
+            lst = self._ui_wall_list()
+            if dst_name not in lst:
+                lst.append(dst_name)
+            self.conf["wallpaper_list"] = lst
             self.conf["wallpaper"] = dst_name
-            self.wall_label.setText(dst_name)
+            self._update_wall_label()
             return True
         except Exception as e:
             show_error(self, "menyimpan wallpaper", e)
@@ -7612,16 +7817,31 @@ class SettingsDialog(QDialog):
 
     def pick_wallpaper(self):
         try:
-            path, _ = QFileDialog.getOpenFileName(
-                self,
-                "Pilih wallpaper",
-                os.path.expanduser("~"),
-                "Gambar (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.heic *.heif)",
-            )
-            if not path:
+            paths = []
+            try:
+                paths, _ = QFileDialog.getOpenFileNames(
+                    self,
+                    "Tambah wallpaper",
+                    os.path.expanduser("~"),
+                    "Gambar (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.heic *.heif)",
+                )
+            except Exception:
+                paths = []
+            if not paths:
+                path, _ = QFileDialog.getOpenFileName(
+                    self,
+                    "Tambah wallpaper",
+                    os.path.expanduser("~"),
+                    "Gambar (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.heic *.heif)",
+                )
+                if path:
+                    paths = [path]
+            if not paths:
                 return
-            img = _load_wallpaper_image(path)
-            self._apply_image(img)
+            for path in paths:
+                img = _load_wallpaper_image(path)
+                if not self._apply_image(img):
+                    break
         except Exception as e:
             show_error(self, "memilih wallpaper", e)
 
@@ -7652,13 +7872,14 @@ class SettingsDialog(QDialog):
     def clear_wallpaper(self):
         try:
             for f in os.listdir(WEB_DIR):
-                if f.startswith("wallpaper.") or f.startswith("wallpaper_blur"):
+                if f.startswith("wallpaper.") or f.startswith("wallpaper_slide_") or f.startswith("wallpaper_blur"):
                     try:
                         os.remove(os.path.join(WEB_DIR, f))
                     except Exception:
                         pass
             self.conf["wallpaper"] = ""
-            self.wall_label.setText("(belum ada - pakai background iOS bawaan)")
+            self.conf["wallpaper_list"] = []
+            self._update_wall_label()
         except Exception as e:
             show_error(self, "menghapus wallpaper", e)
 
@@ -7669,6 +7890,18 @@ class SettingsDialog(QDialog):
             self.conf["dim"] = int(self.dim_slider.value())
             self.conf["blur"] = int(self.blur_slider.value())
             self.conf["opacity"] = int(self.opacity_slider.value())
+            self.conf["wallpaper_slideshow"] = bool(self.slideshow_cb.isChecked())
+            try:
+                self.conf["wallpaper_interval"] = int(self.slideshow_interval.currentData() or 60)
+            except Exception:
+                self.conf["wallpaper_interval"] = 60
+            files = self._ui_wall_list()
+            self.conf["wallpaper_list"] = files
+            cur = self.conf.get("wallpaper") or ""
+            if files and cur not in files:
+                self.conf["wallpaper"] = files[0]
+            elif not files:
+                self.conf["wallpaper"] = ""
             save_conf(self.conf)
             self.accept()
         except Exception as e:
@@ -11381,6 +11614,10 @@ def on_main_window_ready():
             try:
                 _pref_watch_keyboard()
                 _ensure_ios_keyboard_scroll_guard()
+            except Exception:
+                pass
+            try:
+                _ensure_wallpaper_slideshow()
             except Exception:
                 pass
             t = QTimer(mw)

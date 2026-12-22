@@ -43,5 +43,8 @@
   "theme_mode": "system",
   "ui_style": "ios",
   "discord_presence": true,
-  "deck_order": {}
+  "deck_order": {},
+  "wallpaper_slideshow": false,
+  "wallpaper_interval": 60,
+  "wallpaper_list": []
 }
