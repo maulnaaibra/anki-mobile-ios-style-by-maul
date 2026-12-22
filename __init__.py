@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 125
-DISPLAY_VERSION = "1.0.57"
+ADDON_VERSION = 126
+DISPLAY_VERSION = "1.0.58"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -2832,6 +2832,10 @@ tr.deck td.opts { display: none !important; }
   html body { padding: calc(var(--ml-deck-top, var(--ml-top-h, 101px)) + 10px) 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important; }
   tr.deck { padding: 9px 13px !important; }
 }
+tr.deck.ml-touch, tr.deck:active { background: #ececf2 !important; }
+html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: #2c2c2e !important; }
+tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #e2e2ea !important; }
+html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active { background: #303033 !important; }
 tr.deck, tr.deck * { -webkit-tap-highlight-color: transparent !important; }
 tr.deck:active, tr.deck:hover {
   transform: none !important; translate: none !important; scale: none !important;
