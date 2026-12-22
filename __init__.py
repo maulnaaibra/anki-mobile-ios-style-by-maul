@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 130
-DISPLAY_VERSION = "1.0.62"
+ADDON_VERSION = 131
+DISPLAY_VERSION = "1.0.63"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -10325,6 +10325,11 @@ class _PrefKeyboardGuard(QObject):
         def run():
             self._pending = False
             _pref_restore_geometry(w)
+            try:
+                if _pref_keyboard_active():
+                    _ios_reset_root_scroll()
+            except Exception:
+                pass
             _pref_scroll_focus(w)
             try:
                 rect = _pref_target_rect(w)
@@ -10360,19 +10365,52 @@ class _PrefKeyboardGuard(QObject):
         return False
 
 
+def _is_ios_runtime():
+    try:
+        if _philia_platform() == "ios":
+            return True
+    except Exception:
+        pass
+    try:
+        if str(getattr(sys, "platform", "") or "").lower() in ("ios", "iphoneos", "ipados"):
+            return True
+    except Exception:
+        pass
+    try:
+        if str(platform.system() or "").lower() == "ios":
+            return True
+    except Exception:
+        pass
+    try:
+        import kioku_platform
+        if hasattr(kioku_platform, "keyboard_frame") or hasattr(kioku_platform, "watch_keyboard"):
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def _pref_keyboard_active():
     try:
         import kioku_platform
         frame = getattr(kioku_platform, "keyboard_frame", None)
-        if frame is not None:
-            return frame() is not None
+        if frame is not None and frame() is not None:
+            return True
     except Exception:
         pass
     try:
         im = QGuiApplication.inputMethod()
-        return bool(im is not None and im.isVisible())
+        if im is not None:
+            if im.isVisible():
+                return True
+            try:
+                if not im.keyboardRectangle().isEmpty():
+                    return True
+            except Exception:
+                pass
     except Exception:
-        return False
+        pass
+    return False
 
 
 _ios_scroll_reset_err_logged = False
@@ -10382,11 +10420,12 @@ def _ios_reset_root_scroll():
     """Qt iOS scrolls the whole app's root view up to reveal a focused native
     text field (QIOSInputContext::scrollToCursor), while Kioku already keeps
     the window's contents above the keyboard (windows.keyboard_overlap).
-    That double shift pushed dialogs off the top of the screen. Undo Qt's
-    root-view transform and window level raising here."""
+    That double shift pushed dialogs off the top of the screen and left
+    selection handles floating in the wrong place. Undo Qt's root-view
+    transform and window-level raising here."""
     global _ios_scroll_reset_err_logged
     try:
-        if _philia_platform() != "ios":
+        if not _is_ios_runtime():
             return
         from rubicon.objc import ObjCClass
         from rubicon.objc.api import ObjCBoundMethod
@@ -10409,10 +10448,41 @@ def _ios_reset_root_scroll():
         app = _p(ObjCClass("UIApplication"), "sharedApplication")
         if app is None:
             return
-        wins = _p(app, "windows")
-        if wins is None:
+        wins = []
+        try:
+            arr = _p(app, "windows")
+            if arr is not None:
+                for i in range(int(_p(arr, "count"))):
+                    w2 = arr.objectAtIndex_(i)
+                    if w2 is not None:
+                        wins.append(w2)
+        except Exception:
+            pass
+        try:
+            scenes = _p(app, "connectedScenes")
+            if scenes is not None:
+                sarr = _p(scenes, "allObjects")
+                if sarr is not None:
+                    for i in range(int(_p(sarr, "count"))):
+                        sc = sarr.objectAtIndex_(i)
+                        if sc is None:
+                            continue
+                        sw = _p(sc, "windows")
+                        if sw is not None:
+                            for j in range(int(_p(sw, "count"))):
+                                w2 = sw.objectAtIndex_(j)
+                                if w2 is not None:
+                                    wins.append(w2)
+        except Exception:
+            pass
+        try:
+            kw = _p(app, "keyWindow")
+            if kw is not None:
+                wins.append(kw)
+        except Exception:
+            pass
+        if not wins:
             return
-        count = int(_p(wins, "count"))
         CATransaction = None
         try:
             CATransaction = ObjCClass("CATransaction")
@@ -10430,34 +10500,68 @@ def _ios_reset_root_scroll():
             except Exception:
                 tx = False
         try:
-            for i in range(count):
+            for win in wins:
                 try:
-                    win = wins.objectAtIndex_(i)
-                    if win is None:
-                        continue
                     vc = _p(win, "rootViewController")
-                    if vc is None:
-                        continue
-                    view = _p(vc, "view")
+                    view = None
+                    if vc is not None:
+                        view = _p(vc, "view")
+                    if view is None:
+                        try:
+                            subs = _p(win, "subviews")
+                            if subs is not None and int(_p(subs, "count")) > 0:
+                                view = subs.objectAtIndex_(0)
+                        except Exception:
+                            view = None
                     if view is None:
                         continue
                     layer = _p(view, "layer")
                     if layer is not None:
+                        ident = (
+                            1.0, 0.0, 0.0, 0.0,
+                            0.0, 1.0, 0.0, 0.0,
+                            0.0, 0.0, 1.0, 0.0,
+                            0.0, 0.0, 0.0, 1.0,
+                        )
+                        anim = None
                         try:
-                            layer.removeAnimationForKey_("AnimateSubLayerTransform")
+                            anim = layer.animationForKey_("AnimateSubLayerTransform")
                         except Exception:
-                            pass
+                            anim = None
+                        is_ident = False
                         try:
-                            layer.setSublayerTransform_(
-                                (
-                                    1.0, 0.0, 0.0, 0.0,
-                                    0.0, 1.0, 0.0, 0.0,
-                                    0.0, 0.0, 1.0, 0.0,
-                                    0.0, 0.0, 0.0, 1.0,
-                                )
-                            )
+                            cur = _p(layer, "sublayerTransform")
+                            fields = [f[0] for f in type(cur)._fields_]
+                            vals = tuple(float(getattr(cur, n)) for n in fields)
+                            is_ident = vals == ident
                         except Exception:
-                            pass
+                            is_ident = False
+                        if anim is not None or not is_ident:
+                            if anim is not None:
+                                try:
+                                    layer.removeAnimationForKey_("AnimateSubLayerTransform")
+                                except Exception:
+                                    pass
+                            try:
+                                layer.setSublayerTransform_(ident)
+                            except Exception:
+                                try:
+                                    import ctypes
+                                    from rubicon.objc.runtime import send_message
+
+                                    class _T3D(ctypes.Structure):
+                                        _fields_ = [("m%d" % k, ctypes.c_double) for k in range(16)]
+
+                                    t = _T3D(*ident)
+                                    send_message(
+                                        layer,
+                                        "setSublayerTransform:",
+                                        t,
+                                        restype=None,
+                                        argtypes=[_T3D],
+                                    )
+                                except Exception:
+                                    pass
                     try:
                         if float(_p(win, "windowLevel")) >= 1000.0:
                             win.setWindowLevel_(0.0)
@@ -10486,8 +10590,6 @@ _ios_focus_hooked = False
 
 def _ios_keyboard_scroll_tick():
     try:
-        if not _pref_keyboard_active():
-            return
         need_reset = False
         prefs_visible = []
         try:
@@ -10496,28 +10598,31 @@ def _ios_keyboard_scroll_tick():
                     prefs_visible.append(w)
         except Exception:
             pass
-        if prefs_visible:
+        native_focus = False
+        try:
+            from aqt.qt import (
+                QLineEdit,
+                QTextEdit,
+                QPlainTextEdit,
+                QAbstractSpinBox,
+                QComboBox,
+            )
+            fw = QApplication.focusWidget()
+            if fw is not None and isinstance(
+                fw, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)
+            ):
+                win = fw.window()
+                if win is not None and win is not mw:
+                    native_focus = True
+        except Exception:
+            pass
+        kb = _pref_keyboard_active()
+        if prefs_visible and (native_focus or kb):
             need_reset = True
             for w in prefs_visible:
                 _pref_restore_geometry(w)
-        if not need_reset:
-            try:
-                from aqt.qt import (
-                    QLineEdit,
-                    QTextEdit,
-                    QPlainTextEdit,
-                    QAbstractSpinBox,
-                    QComboBox,
-                )
-                fw = QApplication.focusWidget()
-                if fw is not None and isinstance(
-                    fw, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)
-                ):
-                    win = fw.window()
-                    if win is not None and win is not mw:
-                        need_reset = True
-            except Exception:
-                pass
+        if native_focus:
+            need_reset = True
         if need_reset:
             _ios_reset_root_scroll()
     except Exception:
@@ -10533,16 +10638,34 @@ def _pref_scroll_focus_all():
         pass
 
 
+def _on_ios_kbd_event(*_a):
+    try:
+        for delay in (0, 20, 50, 100, 180, 320, 550, 800):
+            QTimer.singleShot(delay, _ios_keyboard_scroll_tick)
+        for delay in (80, 200, 400):
+            QTimer.singleShot(delay, _pref_scroll_focus_all)
+    except Exception:
+        pass
+
+
+def _on_ios_focus_changed(*_a):
+    try:
+        for delay in (0, 20, 50, 100, 180, 320):
+            QTimer.singleShot(delay, _ios_keyboard_scroll_tick)
+        for delay in (80, 200):
+            QTimer.singleShot(delay, _pref_scroll_focus_all)
+    except Exception:
+        pass
+
+
 def _ensure_ios_keyboard_scroll_guard():
     global _ios_kbd_guard_timer, _ios_focus_hooked
     try:
-        if _philia_platform() != "ios":
-            return
-        if _kioku_windows_mod() is None:
+        if not _is_ios_runtime():
             return
         if _ios_kbd_guard_timer is None:
             t = QTimer(mw)
-            t.setInterval(80)
+            t.setInterval(30)
             t.timeout.connect(_ios_keyboard_scroll_tick)
             t.start()
             _ios_kbd_guard_timer = t
@@ -10552,17 +10675,20 @@ def _ensure_ios_keyboard_scroll_guard():
                 app = QGuiApplication.instance()
                 sig = getattr(app, "focusObjectChanged", None)
                 if sig is not None:
-                    def _on_focus_changed(*_a):
-                        try:
-                            if not _pref_keyboard_active():
-                                return
-                            for delay in (0, 40, 120, 250):
-                                QTimer.singleShot(delay, _ios_keyboard_scroll_tick)
-                            for delay in (80, 200):
-                                QTimer.singleShot(delay, _pref_scroll_focus_all)
-                        except Exception:
-                            pass
-                    sig.connect(_on_focus_changed)
+                    sig.connect(_on_ios_focus_changed)
+            except Exception:
+                pass
+            try:
+                im = QGuiApplication.inputMethod()
+                if im is not None:
+                    for name in ("visibleChanged", "keyboardRectangleChanged"):
+                        sig = getattr(im, name, None)
+                        if sig is not None:
+                            sig.connect(_on_ios_kbd_event)
+            except Exception:
+                pass
+            try:
+                _pref_watch_keyboard()
             except Exception:
                 pass
     except Exception:
@@ -10602,7 +10728,6 @@ def _pref_watch_keyboard():
 
         watch(_on_kbd)
         _pref_kbd_watching = True
-        _ensure_ios_keyboard_scroll_guard()
     except Exception:
         pass
 
@@ -10827,14 +10952,17 @@ def _style_preferences_window(w):
             w._ml_pref_qss = qss
             w.setStyleSheet(qss)
         _fix_preferences_layout(w)
+        try:
+            _pref_watch_keyboard()
+            _ensure_ios_keyboard_scroll_guard()
+        except Exception:
+            pass
         kw = _kioku_windows_mod()
         if kw is not None and getattr(kw, "_manager", None) is not None:
             try:
                 if getattr(w, "_ml_pref_guard", None) is None:
                     w._ml_pref_guard = _PrefKeyboardGuard(w)
                     w.installEventFilter(w._ml_pref_guard)
-                _pref_watch_keyboard()
-                _ensure_ios_keyboard_scroll_guard()
             except Exception:
                 pass
             try:
@@ -11071,6 +11199,7 @@ def on_main_window_ready():
             _update_topbar_for_state()
             _hide_all_splitters()
             try:
+                _pref_watch_keyboard()
                 _ensure_ios_keyboard_scroll_guard()
             except Exception:
                 pass
