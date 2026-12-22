@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 134
-DISPLAY_VERSION = "1.0.66"
+ADDON_VERSION = 136
+DISPLAY_VERSION = "1.0.67"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -834,7 +834,7 @@ html body.card {
 }
 #ml-review-topbar-wrap {
   position: sticky !important;
-  top: 0 !important;
+  top: 10px !important;
   z-index: 9998 !important;
   width: 100% !important;
   max-width: 780px !important;
@@ -867,6 +867,7 @@ html body.card {
 }
 @media (max-width: 600px) {
   html body { padding: 8px 10px 12px !important; }
+  #ml-review-topbar-wrap { top: 8px !important; }
 }
 """
 
@@ -4471,10 +4472,120 @@ def _style_stats_dialog(dlg):
         log_error("stats dialog style")
 
 
+_STATS_REUSE_PATCHED = False
+
+
+def _stats_sig():
+    try:
+        did = None
+        try:
+            cur = mw.col.decks.current()
+            did = cur.get("id") if cur else None
+        except Exception:
+            did = None
+        return (str(did), time.strftime("%Y-%m-%d"))
+    except Exception:
+        return ("", "")
+
+
+def _stats_cleanup_cached(*_a):
+    try:
+        import aqt
+        ent = getattr(aqt.dialogs, "_dialogs", {}).get("NewDeckStats")
+        inst = ent[1] if ent else None
+        if inst is None:
+            return
+        inst._ml_stats_keep = False
+        orig = getattr(type(inst), "_ml_stats_orig_reject", None)
+        if orig is not None:
+            try:
+                orig(inst)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _stats_reopen(self, *args, **kwargs):
+    try:
+        form = getattr(self, "form", None)
+        web = getattr(form, "web", None) if form is not None else None
+        if web is None:
+            return
+        self.show()
+        try:
+            self.raise_()
+            self.activateWindow()
+        except Exception:
+            pass
+        try:
+            _style_stats_dialog(self)
+        except Exception:
+            pass
+        sig = _stats_sig()
+        last = getattr(self, "_ml_stats_sig", None)
+        if last is not None and last != sig:
+            try:
+                self.refresh()
+            except Exception:
+                log_error("stats reopen refresh")
+        self._ml_stats_sig = sig
+        try:
+            mode = get_conf().get("theme_mode", "system")
+            if mode not in ("system", "light", "dark"):
+                mode = "system"
+            web.eval("window.__mlApplyThemeMode && window.__mlApplyThemeMode(%s);" % json.dumps(mode))
+        except Exception:
+            pass
+    except Exception:
+        log_error("stats reopen")
+
+
+def _patch_stats_reuse():
+    global _STATS_REUSE_PATCHED
+    if _STATS_REUSE_PATCHED:
+        return
+    try:
+        from aqt.stats import NewDeckStats
+        if not hasattr(NewDeckStats, "_ml_stats_orig_reject"):
+            orig_reject = NewDeckStats.reject
+            NewDeckStats._ml_stats_orig_reject = orig_reject
+
+            def _stats_reject(self):
+                if getattr(self, "_ml_stats_keep", False):
+                    try:
+                        self.hide()
+                        return
+                    except Exception:
+                        pass
+                return orig_reject(self)
+
+            NewDeckStats.reject = _stats_reject
+        if not hasattr(NewDeckStats, "reopen"):
+            NewDeckStats.reopen = _stats_reopen
+        _STATS_REUSE_PATCHED = True
+        try:
+            gui_hooks.profile_will_close.append(_stats_cleanup_cached)
+        except Exception:
+            pass
+        try:
+            QApplication.instance().aboutToQuit.connect(_stats_cleanup_cached)
+        except Exception:
+            pass
+    except Exception:
+        log_error("patch stats reuse")
+
+
 def on_stats_dialog_will_show(dialog):
     try:
         if not is_mobile_device() or not _use_ios_ui():
             return
+        try:
+            _patch_stats_reuse()
+            dialog._ml_stats_keep = True
+            dialog._ml_stats_sig = _stats_sig()
+        except Exception:
+            pass
         # Penting: panggil langsung SEBELUM dialog.refresh() memulai load /graphs,
         # supaya background gelap + script DocumentCreation sudah terpasang dan
         # halaman tidak berkedip putih saat dibuka.
@@ -4482,6 +4593,16 @@ def on_stats_dialog_will_show(dialog):
             _style_stats_dialog(dialog)
         except Exception:
             log_error("stats dialog style early")
+        def _show_stats_web(d=dialog):
+            try:
+                w = getattr(getattr(d, "form", None), "web", None)
+                if w is not None and not w.isVisible():
+                    w.show()
+            except Exception:
+                pass
+
+        QTimer.singleShot(0, _show_stats_web)
+        QTimer.singleShot(60, _show_stats_web)
         if not getattr(dialog, "_ml_stats_hooked", False):
             dialog._ml_stats_hooked = True
             QTimer.singleShot(0, lambda d=dialog: _style_stats_dialog(d))
