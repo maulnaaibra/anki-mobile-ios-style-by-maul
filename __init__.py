@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 116
-DISPLAY_VERSION = "1.0.49"
+ADDON_VERSION = 117
+DISPLAY_VERSION = "1.0.50"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -2965,10 +2965,10 @@ html.ml-stats .range-box {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  gap: 8px !important;
+  gap: 6px !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  padding: 10px 12px 10px !important;
+  padding: 8px 12px 8px !important;
   background: var(--ml-bg) !important;
   color: var(--ml-text) !important;
   border-bottom: 0.5px solid var(--ml-sep) !important;
@@ -2979,7 +2979,7 @@ html.ml-stats .range-box > div:not(.spin):not(.ml-deck-row) {
   flex-wrap: wrap !important;
   justify-content: stretch !important;
   align-items: center !important;
-  gap: 8px !important;
+  gap: 6px !important;
   width: 100% !important;
   box-sizing: border-box !important;
 }
@@ -2992,7 +2992,7 @@ html.ml-stats .range-box .ml-deck-row {
   order: 0 !important;
   display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 8px !important;
   width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -3002,7 +3002,7 @@ html.ml-stats .range-box .ml-deck-label {
   flex: 0 0 auto !important;
   color: var(--ml-text) !important;
   font-family: inherit !important;
-  font-size: 15px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;
@@ -3010,18 +3010,18 @@ html.ml-stats .range-box .ml-deck-label {
 html.ml-stats .range-box .ml-deck-btn {
   flex: 1 1 auto !important;
   min-width: 0 !important;
-  height: 44px !important;
+  height: 34px !important;
   display: block !important;
   box-sizing: border-box !important;
-  padding: 0 14px !important;
-  border-radius: 12px !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
   border: 1px solid var(--ml-sep) !important;
   background: var(--ml-card) !important;
   color: var(--ml-text) !important;
   font-family: inherit !important;
-  font-size: 15px !important;
+  font-size: 13.5px !important;
   font-weight: 500 !important;
-  line-height: 44px !important;
+  line-height: 34px !important;
   text-align: left !important;
   white-space: nowrap !important;
   overflow: hidden !important;
@@ -3038,12 +3038,12 @@ html.ml-stats .range-box label {
   justify-content: center !important;
   flex: 1 1 0 !important;
   min-width: 0 !important;
-  min-height: 38px !important;
-  padding: 6px 8px !important;
-  border-radius: 11px !important;
+  min-height: 32px !important;
+  padding: 4px 6px !important;
+  border-radius: 9px !important;
   background: var(--ml-card) !important;
   color: var(--ml-text) !important;
-  font-size: 14px !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
   line-height: 1.15 !important;
   box-sizing: border-box !important;
@@ -3061,7 +3061,7 @@ html.ml-stats .range-box label.ml-on {
   background: var(--ml-blue) !important;
   border-color: var(--ml-blue) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 10px rgba(10, 132, 255, .30) !important;
+  box-shadow: 0 1px 4px rgba(10, 132, 255, .20) !important;
 }
 html.ml-stats .range-box #statisticsSearchText {
   order: 9;
