@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 114
-DISPLAY_VERSION = "1.0.47"
+ADDON_VERSION = 115
+DISPLAY_VERSION = "1.0.48"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -3819,6 +3819,23 @@ html.ml-deckopt .button-bar .label-button,
 html.ml-deckopt .button-bar .icon-button.chevron {
   flex: 0 0 auto !important;
 }
+html.ml-deckopt .button-bar .d-flex {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+html.ml-deckopt .button-bar .label-button .save,
+html.ml-deckopt .button-bar .save {
+  margin: 0 !important;
+}
+html.ml-deckopt .button-bar .label-button,
+html.ml-deckopt .button-bar .icon-button.chevron {
+  height: 40px !important;
+  min-height: 40px !important;
+  border-radius: 12px !important;
+}
 html.ml-deckopt .button-bar .label-button,
 html.ml-deckopt .button-bar .save button,
 html.ml-deckopt button.btn-primary {
@@ -4252,14 +4269,14 @@ QDialog {{ background: {c['bg']} !important; }}
 QWidget#mlStatsBottom {{ background: {c['bar']} !important; border-top: 0.5px solid {c['sep']}; }}
 QLabel {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; font-size: 14px; font-weight: 600; }}
 QPushButton {{
-  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
-  padding: 10px 14px; min-height: 44px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
-  font-size: 15px; font-weight: 600;
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px;
+  padding: 6px 12px; min-height: 28px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 14px; font-weight: 600;
 }}
 QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
 QPushButton#mlStatsDeckBtn {{
-  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
-  padding: 8px 12px; min-height: 42px; text-align: left; font-weight: 500; font-size: 15px;
+  background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
+  padding: 6px 12px; min-height: 28px; text-align: left; font-weight: 500; font-size: 14px;
 }}
 QPushButton#mlStatsSave {{ background: {c['blue']}; color: #ffffff; }}
 QPushButton#mlStatsSave:pressed {{ opacity: .7; }}
@@ -4310,8 +4327,8 @@ def _style_stats_dialog(dlg):
                     bottom = QWidget(dlg)
                     bottom.setObjectName("mlStatsBottom")
                     v = QVBoxLayout(bottom)
-                    v.setContentsMargins(12, 8, 12, 10)
-                    v.setSpacing(8)
+                    v.setContentsMargins(12, 6, 12, 8)
+                    v.setSpacing(6)
                     if deck_area is not None:
                         try:
                             deck_area.setParent(dlg)
@@ -4330,7 +4347,8 @@ def _style_stats_dialog(dlg):
                             except Exception:
                                 pass
                             b.setParent(bottom)
-                            b.setMinimumHeight(44)
+                            b.setMinimumHeight(36)
+                            b.setMaximumHeight(42)
                             from aqt.qt import QSizePolicy
                             b.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
                             if "pdf" in (b.text() or "").lower():
@@ -5746,7 +5764,7 @@ def _layout_metrics():
             bh = 0
         overlay = bool(getattr(tv, "_ml_overlay", False)) if tv is not None else False
         th = 0
-        if tv is not None and tv.isVisible() and not getattr(tv, "hidden", False):
+        if tv is not None and getattr(mw, "state", "") == "deckBrowser" and tv.isVisible() and not getattr(tv, "hidden", False):
             try:
                 th = max(0, int(tv.height()))
             except Exception:
@@ -6711,6 +6729,12 @@ def on_js_message(handled, message, context):
             if cname == "DeckBrowser" and getattr(mw, "_ml_mode_active", False) and not getattr(mw, "_ml_mode_out", False):
                 QTimer.singleShot(30, _finish_mode_switch)
             if cname in ("DeckBrowser", "Overview", "Reviewer"):
+                if cname != "DeckBrowser":
+                    try:
+                        mw._ml_topbar_hold_until = 0
+                        _update_topbar_for_state(getattr(mw, "state", ""))
+                    except Exception:
+                        pass
                 if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
                     QTimer.singleShot(15, _finish_page_transition)
             return (True, None)
@@ -8929,6 +8953,18 @@ def _update_topbar_for_state(state=None):
         show = (state == "deckBrowser")
         if show:
             try:
+                mw._ml_topbar_hold_until = 0
+            except Exception:
+                pass
+        else:
+            try:
+                hold = float(getattr(mw, "_ml_topbar_hold_until", 0) or 0)
+            except Exception:
+                hold = 0
+            if hold and time.time() < hold:
+                return
+        if show:
+            try:
                 if not tb.isVisible() or getattr(tb, "hidden", False):
                     try:
                         tb.show()
@@ -9302,6 +9338,13 @@ def _on_main_web_loaded(ok=True):
     try:
         if not _use_ios_ui():
             return
+        try:
+            st = getattr(mw, "state", "")
+            if st and st != "deckBrowser":
+                mw._ml_topbar_hold_until = 0
+                _update_topbar_for_state(st)
+        except Exception:
+            pass
         if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
             QTimer.singleShot(15, _finish_page_transition)
     except Exception:
@@ -9313,7 +9356,19 @@ def on_state_will_change(new_state, old_state):
         if not is_mobile_device() or not _style_active():
             return
         if _use_ios_ui():
-            _update_topbar_for_state(new_state)
+            if old_state == "deckBrowser" and new_state != "deckBrowser":
+                try:
+                    mw._ml_topbar_hold_until = time.time() + 2.0
+                except Exception:
+                    pass
+            elif new_state == "deckBrowser":
+                try:
+                    mw._ml_topbar_hold_until = 0
+                except Exception:
+                    pass
+                _update_topbar_for_state("deckBrowser")
+            else:
+                _update_topbar_for_state(new_state)
     except Exception:
         pass
 
