@@ -59,12 +59,12 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 118
-DISPLAY_VERSION = "1.0.51"
+ADDON_VERSION = 119
+DISPLAY_VERSION = "1.0.52"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7877,6 +7877,199 @@ def check_for_updates(manual=False):
     t.start()
 
 
+# ---------- Discord Rich Presence (Ankicord-compatible, via PC bridge) ----------
+PRESENCE_BASES = [
+    "http://100.92.3.88:8092",
+    "http://ibrauhuy-1.tailabb513.ts.net:8092",
+    "http://192.168.1.5:8092",
+]
+_presence_mode = "menu"
+_presence_start_ts = int(time.time())
+_presence_payload = None
+_presence_event = threading.Event()
+
+
+def _presence_enabled():
+    try:
+        return bool(is_mobile_device() and _style_active() and get_conf().get("discord_presence", True))
+    except Exception:
+        return False
+
+
+def _presence_due_count():
+    try:
+        col = getattr(mw, "col", None)
+        if col is None:
+            return 0
+        node = col.sched.deck_due_tree()
+        if node is None:
+            return 0
+        children = getattr(node, "children", None)
+        if children:
+            total = 0
+            for ch in children:
+                total += int(getattr(ch, "new_count", 0) or 0)
+                total += int(getattr(ch, "learn_count", 0) or 0)
+                total += int(getattr(ch, "review_count", 0) or 0)
+            return total
+        return (
+            int(getattr(node, "new_count", 0) or 0)
+            + int(getattr(node, "learn_count", 0) or 0)
+            + int(getattr(node, "review_count", 0) or 0)
+        )
+    except Exception:
+        return 0
+
+
+def _presence_deck_name():
+    try:
+        card = getattr(getattr(mw, "reviewer", None), "card", None)
+        if card is None:
+            return ""
+        d = mw.col.decks.get(card.did)
+        if isinstance(d, dict):
+            return str(d.get("name") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def _presence_build_payload():
+    mode = _presence_mode
+    due = _presence_due_count()
+    if mode == "review":
+        details = "Daily reviews"
+        name = _presence_deck_name()
+        if name:
+            details += " [" + name + "]"
+    elif mode == "browse":
+        details = "Browsing decks"
+    elif mode == "edit":
+        details = "Adding cards"
+    else:
+        details = "Feeling good" if due == 0 else "Slacking off"
+    if due == 0:
+        state_txt = "No cards left"
+    elif due == 1:
+        state_txt = "(1 card left)"
+    else:
+        state_txt = "(" + str(due) + " cards left)"
+    return {
+        "details": details,
+        "state": state_txt,
+        "start": int(_presence_start_ts),
+        "large_image": "anki",
+        "large_text": "Anki",
+    }
+
+
+def _presence_update():
+    try:
+        if not _presence_enabled() or not getattr(mw, "_ml_presence_started", False):
+            return
+        global _presence_payload
+        _presence_payload = _presence_build_payload()
+        _presence_event.set()
+    except Exception:
+        pass
+
+
+def _presence_set_mode(mode):
+    try:
+        global _presence_mode
+        _presence_mode = mode
+        _presence_update()
+    except Exception:
+        pass
+
+
+def _presence_worker():
+    last_payload = None
+    last_sent = 0.0
+    while True:
+        try:
+            _presence_event.wait(5.0)
+            _presence_event.clear()
+            payload = _presence_payload
+            if payload is None:
+                continue
+            if payload == last_payload and time.time() - last_sent < 5.0:
+                continue
+            data = json.dumps(payload).encode("utf-8")
+            sent = False
+            for base in PRESENCE_BASES:
+                try:
+                    req = urllib.request.Request(
+                        base.rstrip("/") + "/presence",
+                        data=data,
+                        headers={
+                            "Content-Type": "application/json",
+                            "User-Agent": "MobileLookPresence",
+                        },
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=1.5) as r:
+                        if 200 <= getattr(r, "status", 200) < 300:
+                            sent = True
+                            break
+                except Exception:
+                    continue
+            if sent:
+                last_payload = payload
+                last_sent = time.time()
+        except Exception:
+            time.sleep(1)
+
+
+def _presence_start():
+    try:
+        if getattr(mw, "_ml_presence_started", False):
+            return
+        if not _presence_enabled():
+            return
+        global _presence_payload, _presence_start_ts
+        mw._ml_presence_started = True
+        _presence_start_ts = int(time.time())
+        _presence_payload = _presence_build_payload()
+        _presence_event.set()
+        th = threading.Thread(target=_presence_worker, daemon=True)
+        th.start()
+        mw._ml_presence_thread = th
+        timer = QTimer(mw)
+        timer.setInterval(15000)
+        timer.timeout.connect(_presence_update)
+        timer.start()
+        mw._ml_presence_timer = timer
+    except Exception:
+        pass
+
+
+def _presence_on_state(new_state, old_state):
+    try:
+        if not is_mobile_device():
+            return
+        if new_state == "review":
+            _presence_set_mode("review")
+        elif new_state == "deckBrowser":
+            _presence_set_mode("menu")
+        elif new_state == "overview":
+            _presence_set_mode("browse")
+    except Exception:
+        pass
+
+
+def _presence_on_reviewer(*args, **kwargs):
+    _presence_set_mode("review")
+
+
+def _presence_on_browser(*args, **kwargs):
+    _presence_set_mode("browse")
+
+
+def _presence_on_editor(*args, **kwargs):
+    _presence_set_mode("edit")
+
+
 def add_menu():
     try:
         action = QAction("Mobile Look / Ganti Wallpaper...", mw)
@@ -10153,6 +10346,8 @@ def on_main_window_ready():
             t.timeout.connect(_mobile_ui_tick)
             t.start()
             mw._mobilelook_splitter_timer = t
+        if is_mobile_device() and get_conf().get("discord_presence", True):
+            _presence_start()
     except Exception:
         pass
     try:
@@ -10183,5 +10378,29 @@ except Exception:
     pass
 try:
     gui_hooks.state_did_change.append(on_state_did_change)
+except Exception:
+    pass
+try:
+    gui_hooks.state_did_change.append(_presence_on_state)
+except Exception:
+    pass
+try:
+    gui_hooks.reviewer_did_show_answer.append(_presence_on_reviewer)
+except Exception:
+    pass
+try:
+    gui_hooks.reviewer_did_show_question.append(_presence_on_reviewer)
+except Exception:
+    pass
+try:
+    gui_hooks.browser_will_show.append(_presence_on_browser)
+except Exception:
+    pass
+try:
+    gui_hooks.browser_menus_did_init.append(_presence_on_browser)
+except Exception:
+    pass
+try:
+    gui_hooks.editor_did_init_shortcuts.append(_presence_on_editor)
 except Exception:
     pass

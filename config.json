@@ -41,5 +41,6 @@
   "ignoreOriginList": [],
   "wallpaper_enabled": true,
   "theme_mode": "system",
-  "ui_style": "ios"
+  "ui_style": "ios",
+  "discord_presence": true
 }
