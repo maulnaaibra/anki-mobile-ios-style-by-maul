@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 131
-DISPLAY_VERSION = "1.0.63"
+ADDON_VERSION = 132
+DISPLAY_VERSION = "1.0.64"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1561,6 +1561,25 @@ body > center { animation: mlPageIn .16s ease-out both; }
 
 DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
+html body > center::before {
+  content: "Decks";
+  order: 0 !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto 8px auto !important;
+  padding: 0 2px !important;
+  box-sizing: border-box !important;
+  font-family: var(--ios-font) !important;
+  font-size: 30px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -.6px !important;
+  color: var(--ios-text) !important;
+  text-align: left !important;
+  -webkit-text-align: left !important;
+}
 html body {
   margin: 0 !important;
   padding: calc(var(--ml-deck-top, var(--ml-top-h, 101px)) + 10px) 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important;
@@ -2271,6 +2290,7 @@ html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
   text-decoration: none !important;
   white-space: nowrap !important;
   letter-spacing: -.2px;
+  visibility: hidden !important;
 }
 /* menu bar + switch bar tampil rapi di atas navbar */
 .ml-menu-bar { padding: 4px 10px 0 8px !important; }
@@ -2686,6 +2706,25 @@ html body { background-image: none !important; }
 
 CLASSIC_DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
+html body > center::before {
+  content: "Decks";
+  order: 0 !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto 8px auto !important;
+  padding: 0 2px !important;
+  box-sizing: border-box !important;
+  font-family: var(--ios-font) !important;
+  font-size: 30px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -.6px !important;
+  color: var(--ios-text) !important;
+  text-align: left !important;
+  -webkit-text-align: left !important;
+}
 html body {
   margin: 0 !important;
   padding: calc(var(--ml-deck-top, var(--ml-top-h, 101px)) + 12px) 16px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 16px !important;
@@ -10842,6 +10881,11 @@ def _pref_lock_horizontal(scroll):
         if not isinstance(scroll, QScrollArea):
             return
         try:
+            if scroll.objectName() == "kiokuTabStrip":
+                return
+        except Exception:
+            pass
+        try:
             scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         except Exception:
             pass
@@ -10920,6 +10964,8 @@ def _fix_preferences_layout(w):
                 pass
         for sc in w.findChildren(QScrollArea):
             try:
+                if sc.objectName() == "kiokuTabStrip":
+                    continue
                 _pref_lock_horizontal(sc)
             except Exception:
                 pass
