@@ -62,8 +62,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 110
-DISPLAY_VERSION = "1.0.43"
+ADDON_VERSION = 111
+DISPLAY_VERSION = "1.0.44"
 UPDATE_BASES = [
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
@@ -1551,7 +1551,7 @@ DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
-  padding: 10px 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important;
+  padding: calc(var(--ml-deck-top, var(--ml-top-h, 101px)) + 10px) 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
@@ -2648,7 +2648,7 @@ CLASSIC_DECKBROWSER_CSS = """
 html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
-  padding: 12px 16px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 16px !important;
+  padding: calc(var(--ml-deck-top, var(--ml-top-h, 101px)) + 12px) 16px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 16px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
@@ -2804,7 +2804,7 @@ tr.deck td.opts { display: none !important; }
   box-sizing: border-box;
 }
 @media (max-width: 600px) {
-  html body { padding: 10px 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important; }
+  html body { padding: calc(var(--ml-deck-top, var(--ml-top-h, 101px)) + 10px) 14px calc(102px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 14px !important; }
   tr.deck { padding: 9px 13px !important; }
 }
 tr.deck.ml-touch, tr.deck:active { background: #ececf2 !important; }
@@ -5741,6 +5741,7 @@ def _layout_metrics():
                 bh = 0
         if bh <= 1:
             bh = 0
+        overlay = bool(getattr(tv, "_ml_overlay", False)) if tv is not None else False
         th = 0
         if tv is not None and tv.isVisible() and not getattr(tv, "hidden", False):
             try:
@@ -5749,7 +5750,8 @@ def _layout_metrics():
                 th = 0
         if th <= 1:
             th = 0
-        return (wh, bh, max(1, wh + bh + th), th)
+        full = wh + bh if overlay else wh + bh + th
+        return (wh, bh, max(1, full), th)
     except Exception:
         return (0, 0, 1, 0)
 
@@ -6952,6 +6954,25 @@ def on_webview_will_set_content(web_content, context):
             "window.__mlApplyTheme();if(mq){if(mq.addEventListener)mq.addEventListener('change',function(){window.__mlApplyTheme();});"
             "else if(mq.addListener)mq.addListener(function(){window.__mlApplyTheme();});}}catch(e){}})();</script>\n"
         )
+        if name == "DeckBrowser":
+            try:
+                if _use_ios_ui():
+                    _ensure_topbar_overlay()
+                    tb = getattr(mw, "toolbarWeb", None)
+                    th = 0
+                    if tb is not None:
+                        try:
+                            if tb.height() > 1:
+                                th = int(tb.height())
+                        except Exception:
+                            th = 0
+                        if th <= 1:
+                            th = int(getattr(tb, "_ml_overlay_height", 0) or 0)
+                    if th <= 1:
+                        th = 101
+                    web_content.head += f"\n<style>:root{{--ml-deck-top:{th}px;}}</style>\n"
+            except Exception:
+                pass
         is_hidden_bottom = name in ("DeckBrowserBottomBar", "OverviewBottomBar")
         is_editor_ctx = name in ("Editor", "NewEditor")
         if is_editor_ctx:
@@ -8548,6 +8569,7 @@ def _restore_native_toolbar():
         tb = getattr(mw, "toolbarWeb", None)
         if tb is None:
             return
+        _teardown_topbar_overlay()
         try:
             tb.hidden = False
         except Exception:
@@ -8657,6 +8679,10 @@ def _apply_ui_style():
             pass
         if ios:
             try:
+                _ensure_topbar_overlay()
+            except Exception:
+                pass
+            try:
                 _update_topbar_for_state()
             except Exception:
                 pass
@@ -8687,6 +8713,111 @@ def _apply_ui_style():
         log_error("apply ui style")
 
 
+def _topbar_overlay_ready():
+    try:
+        if not is_mobile_device() or not _style_active():
+            return False
+        tb = getattr(mw, "toolbarWeb", None)
+        cw = mw.centralWidget() if hasattr(mw, "centralWidget") else None
+        return tb is not None and cw is not None
+    except Exception:
+        return False
+
+
+def _position_topbar_overlay():
+    try:
+        tb = getattr(mw, "toolbarWeb", None)
+        if tb is None or not getattr(tb, "_ml_overlay", False):
+            return
+        cw = mw.centralWidget()
+        if cw is None:
+            return
+        try:
+            h = int(tb.height())
+        except Exception:
+            h = 0
+        if h > 1:
+            tb._ml_overlay_height = h
+        else:
+            h = int(getattr(tb, "_ml_overlay_height", 0) or 0)
+        if h <= 1:
+            h = 101
+        tb.setGeometry(0, 0, int(cw.width()), int(h))
+        if tb.isVisible():
+            tb.raise_()
+    except Exception:
+        pass
+
+
+def _ensure_topbar_overlay():
+    try:
+        if not _topbar_overlay_ready():
+            return
+        tb = mw.toolbarWeb
+        cw = mw.centralWidget()
+        lay = cw.layout() if cw is not None else None
+        if lay is None:
+            return
+        try:
+            idx = lay.indexOf(tb)
+        except Exception:
+            idx = -1
+        if not getattr(tb, "_ml_overlay", False) or idx >= 0:
+            if idx >= 0:
+                try:
+                    lay.removeWidget(tb)
+                except Exception:
+                    pass
+            try:
+                if tb.parent() is not cw:
+                    tb.setParent(cw)
+            except Exception:
+                pass
+            tb._ml_overlay = True
+            try:
+                tb._ml_overlay_height = int(tb.height()) if tb.height() > 1 else 101
+            except Exception:
+                pass
+        try:
+            from aqt.qt import QObject, QEvent
+            if getattr(mw, "_ml_topbar_geom_filter", None) is None:
+                class _MLTopbarGeomFilter(QObject):
+                    def eventFilter(self, obj, ev):
+                        try:
+                            if ev.type() in (QEvent.Type.Resize, QEvent.Type.Show, QEvent.Type.LayoutRequest):
+                                _position_topbar_overlay()
+                        except Exception:
+                            pass
+                        return False
+                flt = _MLTopbarGeomFilter(mw)
+                cw.installEventFilter(flt)
+                mw._ml_topbar_geom_filter = flt
+        except Exception:
+            pass
+        _position_topbar_overlay()
+    except Exception:
+        pass
+
+
+def _teardown_topbar_overlay():
+    try:
+        tb = getattr(mw, "toolbarWeb", None)
+        if tb is None or not getattr(tb, "_ml_overlay", False):
+            return
+        cw = mw.centralWidget() if hasattr(mw, "centralWidget") else None
+        lay = cw.layout() if cw is not None else None
+        if lay is not None and lay.indexOf(tb) < 0:
+            lay.insertWidget(0, tb)
+        tb._ml_overlay = False
+        try:
+            tb.setMinimumHeight(0)
+            tb.setMaximumHeight(16777215)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
 def _update_topbar_for_state(state=None):
     try:
         if not is_mobile_device():
@@ -8696,6 +8827,8 @@ def _update_topbar_for_state(state=None):
             return
         if not _style_active():
             return
+        _ensure_topbar_overlay()
+        overlay = bool(getattr(tb, "_ml_overlay", False))
         if state is None:
             state = getattr(mw, "state", "")
         show = (state == "deckBrowser")
@@ -8710,34 +8843,58 @@ def _update_topbar_for_state(state=None):
                         tb.setVisible(True)
                     except Exception:
                         pass
-                    try:
-                        tb.setMaximumHeight(16777215)
-                        tb.setMinimumHeight(0)
-                    except Exception:
-                        pass
+                    if not overlay:
+                        try:
+                            tb.setMaximumHeight(16777215)
+                            tb.setMinimumHeight(0)
+                        except Exception:
+                            pass
                     try:
                         tb.adjustHeightToFit()
                     except Exception:
                         pass
             except Exception:
                 pass
+            if overlay:
+                try:
+                    tb.raise_()
+                except Exception:
+                    pass
         else:
             try:
                 if tb.isVisible() or tb.maximumHeight() != 0:
-                    try:
-                        tb.hide()
-                    except Exception:
-                        pass
-                    try:
-                        tb.setVisible(False)
-                    except Exception:
-                        pass
-                    try:
-                        tb.setFixedHeight(0)
-                    except Exception:
-                        pass
+                    if overlay:
+                        try:
+                            h = int(tb.height())
+                            if h > 1:
+                                tb._ml_overlay_height = h
+                        except Exception:
+                            pass
+                        try:
+                            tb.hide()
+                        except Exception:
+                            pass
+                        try:
+                            tb.setVisible(False)
+                        except Exception:
+                            pass
+                    else:
+                        try:
+                            tb.hide()
+                        except Exception:
+                            pass
+                        try:
+                            tb.setVisible(False)
+                        except Exception:
+                            pass
+                        try:
+                            tb.setFixedHeight(0)
+                        except Exception:
+                            pass
             except Exception:
                 pass
+        if overlay:
+            _position_topbar_overlay()
     except Exception:
         pass
 
@@ -9057,9 +9214,13 @@ def _on_main_web_loaded(ok=True):
 
 
 def on_state_will_change(new_state, old_state):
-    # Sengaja tidak mengubah topbar di sini: kalau topbar disembunyikan sebelum
-    # webview diganti, daftar deck lama sempat melebar/melesat naik (teks terlihat gerak).
-    return
+    try:
+        if not is_mobile_device() or not _style_active():
+            return
+        if _use_ios_ui():
+            _update_topbar_for_state(new_state)
+    except Exception:
+        pass
 
 
 def on_state_did_change(new_state, old_state):
@@ -9095,6 +9256,8 @@ def _mobile_ui_tick():
             except Exception:
                 pass
             _style_external_mobile_windows()
+            _ensure_topbar_overlay()
+            _position_topbar_overlay()
             _update_topbar_for_state()
             try:
                 if getattr(mw, "_ml_global_qss_dark", None) != effective_dark():
@@ -9810,6 +9973,7 @@ def on_main_window_ready():
     try:
         if is_mobile_device():
             _mobile_ui_tick()
+            _ensure_topbar_overlay()
             _update_topbar_for_state()
             _hide_all_splitters()
             t = QTimer(mw)
