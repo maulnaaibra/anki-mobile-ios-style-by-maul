@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 117
-DISPLAY_VERSION = "1.0.50"
+ADDON_VERSION = 118
+DISPLAY_VERSION = "1.0.51"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -433,9 +433,8 @@ html, body {
   -webkit-user-drag: none !important;
   overscroll-behavior: none !important;
   touch-action: pan-y !important;
+  overflow-anchor: none !important;
   -webkit-tap-highlight-color: transparent !important;
-  -webkit-overflow-scrolling: touch !important;
-  scroll-behavior: smooth !important;
 }
 body { overscroll-behavior-y: contain !important; }
 @keyframes mlFadeIn {
@@ -8881,9 +8880,17 @@ def _position_topbar_overlay():
             h = int(getattr(tb, "_ml_overlay_height", 0) or 0)
         if h <= 1:
             h = 101
-        tb.setGeometry(0, 0, int(cw.width()), int(h))
-        if tb.isVisible():
-            tb.raise_()
+        geo = (0, 0, int(cw.width()), int(h))
+        changed = getattr(tb, "_ml_overlay_geo", None) != geo
+        if changed:
+            tb._ml_overlay_geo = geo
+            tb.setGeometry(*geo)
+        if tb.isVisible() and (changed or getattr(tb, "_ml_overlay_need_raise", False)):
+            try:
+                tb.raise_()
+            except Exception:
+                pass
+            tb._ml_overlay_need_raise = False
     except Exception:
         pass
 
@@ -9004,13 +9011,13 @@ def _update_topbar_for_state(state=None):
                         tb.adjustHeightToFit()
                     except Exception:
                         pass
+                    if overlay:
+                        try:
+                            tb._ml_overlay_need_raise = True
+                        except Exception:
+                            pass
             except Exception:
                 pass
-            if overlay:
-                try:
-                    tb.raise_()
-                except Exception:
-                    pass
         else:
             try:
                 if tb.isVisible() or tb.maximumHeight() != 0:
@@ -9027,6 +9034,10 @@ def _update_topbar_for_state(state=None):
                             pass
                         try:
                             tb.setVisible(False)
+                        except Exception:
+                            pass
+                        try:
+                            tb._ml_overlay_need_raise = False
                         except Exception:
                             pass
                     else:
@@ -9419,8 +9430,6 @@ def _mobile_ui_tick():
             except Exception:
                 pass
             _style_external_mobile_windows()
-            _ensure_topbar_overlay()
-            _position_topbar_overlay()
             _update_topbar_for_state()
             try:
                 if getattr(mw, "_ml_global_qss_dark", None) != effective_dark():
