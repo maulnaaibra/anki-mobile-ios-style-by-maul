@@ -13,6 +13,7 @@ import socketserver
 import re
 import zipfile
 import mimetypes
+import hashlib
 
 from aqt import mw, gui_hooks
 from aqt.qt import (
@@ -62,12 +63,14 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 111
-DISPLAY_VERSION = "1.0.44"
+ADDON_VERSION = 112
+DISPLAY_VERSION = "1.0.45"
 UPDATE_BASES = [
+    "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
     "http://100.92.3.88:8090",
     "http://ibrauhuy-1.tailabb513.ts.net:8090",
+    "https://cdn.jsdelivr.net/gh/maulnaaibra/anki-mobile-ios-style-by-maul@main",
 ]
 _update_lock = threading.Lock()
 
@@ -7465,7 +7468,14 @@ def _run_on_main(fn):
 
 
 def _fetch_bytes(url, timeout=6):
-    req = urllib.request.Request(url, headers={"User-Agent": "MobileLookUpdater"})
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "MobileLookUpdater",
+            "Cache-Control": "no-cache",
+            "Pragma": "no-cache",
+        },
+    )
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
@@ -7607,12 +7617,13 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
 def _check_update_worker(manual=False):
     if not _update_lock.acquire(blocking=False):
         return
+    prompted = False
     try:
         candidates = []
         for idx, base in enumerate(UPDATE_BASES):
             try:
                 b = base.rstrip("/")
-                raw = _fetch_bytes(b + "/version.json?t=" + str(int(time.time())))
+                raw = _fetch_bytes(b + "/version.json?t=" + str(int(time.time())), timeout=8)
                 cand = json.loads(raw.decode("utf-8"))
                 cand_ver = int(cand.get("version", 0))
                 candidates.append((cand_ver, idx, b, cand))
@@ -7620,7 +7631,7 @@ def _check_update_worker(manual=False):
                 continue
         if not candidates:
             if manual:
-                _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update (PC/Tailscale tidak terjangkau)."))
+                _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update (server update tidak terjangkau)."))
             return
         candidates.sort(key=lambda x: (-x[0], x[1]))
         remote_ver = int(candidates[0][0])
@@ -7651,38 +7662,92 @@ def _check_update_worker(manual=False):
             ev.wait(180)
             if not ans["ok"]:
                 return
+            prompted = True
+
         files = info.get("files") or ["__init__.py", "web/mobile.js"]
+        try:
+            raw_hashes = info.get("sha256") or {}
+            if not isinstance(raw_hashes, dict):
+                raw_hashes = {}
+        except Exception:
+            raw_hashes = {}
+
+        def _local_matches(rel, expected):
+            if not expected:
+                return False
+            try:
+                dst = os.path.join(ADDON_DIR, *rel.split("/"))
+                if not os.path.isfile(dst):
+                    return False
+                h = hashlib.sha256()
+                with open(dst, "rb") as f:
+                    for chunk in iter(lambda: f.read(65536), b""):
+                        h.update(chunk)
+                return h.hexdigest() == str(expected).lower()
+            except Exception:
+                return False
+
+        def _read_local_text(rel):
+            try:
+                with open(os.path.join(ADDON_DIR, *rel.split("/")), "r", encoding="utf-8", errors="ignore") as f:
+                    return f.read()
+            except Exception:
+                return ""
+
         chosen = None
-        for cand_ver, _idx, base_used, _cand in candidates:
+        chosen_unchanged = set()
+        for cand_ver, _idx, base_used, cand in candidates:
             if cand_ver != remote_ver:
                 continue
+            try:
+                cand_hashes = cand.get("sha256") or {}
+                if not isinstance(cand_hashes, dict):
+                    cand_hashes = {}
+            except Exception:
+                cand_hashes = {}
+            hashes = {str(k).replace("\\", "/"): str(v).lower() for k, v in cand_hashes.items()} if cand_hashes else {}
+            if not hashes:
+                hashes = {str(k).replace("\\", "/"): str(v).lower() for k, v in raw_hashes.items()} if raw_hashes else {}
             staged = {}
+            unchanged = set()
             ok = True
             for rel in files:
                 rel = str(rel).replace("\\", "/").lstrip("/")
                 if ".." in rel.split("/"):
                     continue
-                url = base_used + "/" + rel + "?t=" + str(int(time.time()))
+                exp = hashes.get(rel)
+                if exp and _local_matches(rel, exp):
+                    unchanged.add(rel)
+                    continue
+                url = base_used + "/" + rel + "?t=" + str(int(time.time())) + "&r=" + str(idx) + str(time.time_ns())
                 data = None
-                for attempt in range(2):
+                timeout = 35 if rel.endswith("philia_web.zip") else 15
+                for attempt in range(3):
                     try:
-                        data = _fetch_bytes(url)
+                        data = _fetch_bytes(url, timeout=timeout)
                         break
                     except Exception:
-                        time.sleep(0.25)
+                        time.sleep(0.35)
                 if data is None:
                     ok = False
                     break
+                if exp:
+                    try:
+                        if hashlib.sha256(data).hexdigest() != exp:
+                            ok = False
+                            break
+                    except Exception:
+                        pass
                 staged[rel] = data
             if not ok:
                 continue
             # Validasi isi file agar tidak pernah mencampur versi lama (cache CDN).
             try:
-                init_txt = staged.get("__init__.py", b"").decode("utf-8", "ignore")
+                init_txt = staged["__init__.py"].decode("utf-8", "ignore") if "__init__.py" in staged else _read_local_text("__init__.py")
                 m = re.search(r"(?m)^ADDON_VERSION\s*=\s*(\d+)", init_txt)
                 if not m or int(m.group(1)) != remote_ver:
                     continue
-                js_txt = staged.get("web/mobile.js", b"").decode("utf-8", "ignore")
+                js_txt = staged.get("web/mobile.js", b"").decode("utf-8", "ignore") if "web/mobile.js" in staged else _read_local_text("web/mobile.js")
                 mj = re.search(r"ML_JS_VERSION\s*=\s*[\"'](\d+)[\"']", js_txt)
                 if not mj or int(mj.group(1)) != remote_ver:
                     continue
@@ -7692,25 +7757,48 @@ def _check_update_worker(manual=False):
             except Exception:
                 continue
             chosen = staged
+            chosen_unchanged = unchanged
             break
-        if not chosen:
+        if chosen is None:
             raise Exception("semua server update menyajikan file lama/tidak cocok")
+        failed = []
         for rel, data in chosen.items():
             rel = str(rel).replace("\\", "/").lstrip("/")
             if ".." in rel.split("/"):
                 continue
             dst = os.path.join(ADDON_DIR, *rel.split("/"))
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            tmp = dst + ".new"
-            with open(tmp, "wb") as f:
-                f.write(data)
+            try:
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                tmp = dst + ".new"
+                with open(tmp, "wb") as f:
+                    f.write(data)
+            except Exception as e:
+                failed.append(rel + ": " + str(e))
         for rel in chosen:
             rel = str(rel).replace("\\", "/").lstrip("/")
+            if ".." in rel.split("/"):
+                continue
             dst = os.path.join(ADDON_DIR, *rel.split("/"))
             try:
                 os.replace(dst + ".new", dst)
-            except Exception:
-                pass
+            except Exception as e:
+                failed.append(rel + ": " + str(e))
+                try:
+                    os.remove(dst + ".new")
+                except Exception:
+                    pass
+        if failed:
+            raise Exception("gagal menulis file (" + "; ".join(failed[:3]) + ")")
+        # Pastikan file __init__.py di disk benar-benar sudah versi baru.
+        try:
+            _txt = _read_local_text("__init__.py")
+            _m = re.search(r"(?m)^ADDON_VERSION\s*=\s*(\d+)", _txt)
+            if not _m or int(_m.group(1)) != remote_ver:
+                raise Exception("verifikasi versi __init__.py gagal")
+        except Exception as e:
+            if "verifikasi" in str(e):
+                raise
+            raise Exception("gagal verifikasi hasil update")
         _write_installed_marker(remote_ver)
         _clean_pycache()
         if is_mobile_device():
@@ -7723,10 +7811,17 @@ def _check_update_worker(manual=False):
                 "Update Mobile Look",
                 f"Update {remote_label} terpasang.\n\nTutup paksa Kioku (swipe up dari app switcher) lalu buka lagi untuk menerapkan.",
             ))
-    except Exception:
+    except Exception as e:
         log_error("auto update")
-        if manual:
-            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update."))
+        msg = str(e) or "Gagal cek update."
+        if len(msg) > 220:
+            msg = msg[:220] + "..."
+        if manual or prompted:
+            _run_on_main(lambda m=msg: QMessageBox.information(
+                mw,
+                "Mobile Look",
+                "Update gagal: " + m + "\n\nCoba lagi sebentar lagi, atau cek koneksi lalu ulangi Tools → Mobile Look: Cek Update.",
+            ))
     finally:
         try:
             _update_lock.release()
