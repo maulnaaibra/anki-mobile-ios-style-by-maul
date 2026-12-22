@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 119
-DISPLAY_VERSION = "1.0.52"
+ADDON_VERSION = 120
+DISPLAY_VERSION = "1.0.53"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -2668,6 +2668,7 @@ html body {
 }
 html body > center > table {
   display: block !important;
+  position: static !important;
   width: 100% !important;
   max-width: 720px;
   margin: 0 auto !important;
@@ -2675,6 +2676,10 @@ html body > center > table {
   border: none !important;
   box-shadow: none !important;
   background: transparent !important;
+  overflow: visible !important;
+  overflow-x: visible !important;
+  overflow-y: visible !important;
+  touch-action: pan-y !important;
 }
 html body > center > table > tbody { display: block !important; width: 100% !important; }
 html body > center > table > tbody > tr:not(.deck) { display: none !important; }
