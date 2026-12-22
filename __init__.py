@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 129
-DISPLAY_VERSION = "1.0.61"
+ADDON_VERSION = 130
+DISPLAY_VERSION = "1.0.62"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -10114,7 +10114,9 @@ def _style_popup_menu(menu):
         pass
 
 
-def _preferences_qss(c):
+def _preferences_qss(c, compact=False):
+    fs = "13px" if compact else "14px"
+    gpad = "6px" if compact else "8px"
     return _titlebar_qss(c) + f"""
 QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
 QWidget {{ color: {c['text']}; }}
@@ -10128,14 +10130,14 @@ QTabBar::tab {{
 QTabBar::tab:selected {{ background: {c['blue']}; color: #ffffff; }}
 QGroupBox {{
   background: {c['card']}; border: 1px solid {c['sep']}; border-radius: 16px;
-  margin-top: 16px; padding: 20px 12px 12px 12px; font-size: 13px; font-weight: 700; color: {c['muted']};
+  margin-top: 16px; padding: 20px {gpad} 12px {gpad}; font-size: 13px; font-weight: 700; color: {c['muted']};
 }}
 QGroupBox::title {{
   subcontrol-origin: margin; subcontrol-position: top left; left: 12px; top: 4px;
   padding: 0 4px; color: {c['muted']}; background: transparent;
 }}
-QLabel {{ color: {c['text']}; font-size: 14px; background: transparent; }}
-QCheckBox {{ color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 3px 0; }}
+QLabel {{ color: {c['text']}; font-size: {fs}; background: transparent; }}
+QCheckBox {{ color: {c['text']}; font-size: {fs}; spacing: 8px; background: transparent; padding: 3px 0; }}
 QComboBox {{
   background: {c['card2']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
   padding: 6px 12px; min-height: 26px; font-size: 14px;
@@ -10152,7 +10154,7 @@ QSpinBox, QDoubleSpinBox, QLineEdit {{
 QSpinBox::up-button, QSpinBox::down-button {{ width: 22px; background: transparent; border: none; }}
 QPushButton {{
   background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
-  padding: 9px 14px; min-height: 38px; font-size: 14px; font-weight: 600;
+  padding: 9px 14px; min-height: 38px; font-size: {fs}; font-weight: 600;
 }}
 QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
 QPushButton:disabled {{ color: {c['muted']}; }}
@@ -10163,6 +10165,641 @@ QScrollBar:horizontal {{ height: 4px; background: transparent; }}
 QScrollBar::handle:horizontal {{ background: {c['sep']}; border-radius: 2px; min-width: 24px; }}
 QDialogButtonBox QPushButton {{ min-width: 74px; }}
 """
+
+
+def _kioku_windows_mod():
+    try:
+        import kioku.windows as kw
+        return kw
+    except Exception:
+        return None
+
+
+def _patch_kioku_for_preferences():
+    kw = _kioku_windows_mod()
+    if kw is None or getattr(kw, "_ml_pref_patched", False):
+        return kw
+    try:
+        orig_is_small = getattr(kw, "_is_small_dialog", None)
+        if orig_is_small is not None:
+            def _is_small_pref(w, avail):
+                try:
+                    if type(w).__name__ == "Preferences":
+                        return False
+                except Exception:
+                    pass
+                return orig_is_small(w, avail)
+            kw._is_small_dialog = _is_small_pref
+    except Exception:
+        pass
+    try:
+        WM = getattr(kw, "WindowManager", None)
+        if WM is not None:
+            orig_add = getattr(WM, "_add_border", None)
+            if orig_add is not None:
+                def _add_border_pref(self, w):
+                    try:
+                        if type(w).__name__ == "Preferences":
+                            b = self._border(w)
+                            if b is not None:
+                                try:
+                                    b.setParent(None)
+                                    b.deleteLater()
+                                except Exception:
+                                    pass
+                            return
+                    except Exception:
+                        pass
+                    return orig_add(self, w)
+                WM._add_border = _add_border_pref
+    except Exception:
+        pass
+    try:
+        kw._ml_pref_patched = True
+    except Exception:
+        pass
+    return kw
+
+
+def _pref_target_rect(w=None):
+    try:
+        screen = None
+        if w is not None:
+            try:
+                screen = w.screen()
+            except Exception:
+                screen = None
+        if screen is None:
+            screen = QGuiApplication.primaryScreen()
+        if screen is None:
+            return None
+        return screen.availableGeometry()
+    except Exception:
+        return None
+
+
+def _pref_remove_border(w):
+    try:
+        for b in w.findChildren(QWidget, "kiokuPopupBorder"):
+            try:
+                b.setParent(None)
+                b.deleteLater()
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _pref_scroll_focus(w):
+    try:
+        from aqt.qt import QScrollArea
+        fw = QApplication.focusWidget()
+        if fw is None or fw is w or not w.isAncestorOf(fw):
+            return
+        p = fw.parentWidget()
+        while p is not None and p is not w:
+            if isinstance(p, QScrollArea):
+                try:
+                    p.ensureWidgetVisible(fw, 24, 24)
+                except Exception:
+                    pass
+                break
+            p = p.parentWidget()
+    except Exception:
+        pass
+
+
+def _pref_restore_geometry(w, force=False):
+    try:
+        if w is None or not w.isVisible():
+            return
+        if getattr(w, "_ml_pref_geo_guard", False):
+            return
+        rect = _pref_target_rect(w)
+        if rect is None or rect.isEmpty():
+            return
+        kw = _kioku_windows_mod()
+        if kw is None:
+            return
+        mgr = getattr(kw, "_manager", None)
+        if mgr is None:
+            return
+        w._ml_pref_geo_guard = True
+        try:
+            if w.geometry() != rect:
+                w.setGeometry(rect)
+            try:
+                own = getattr(kw, "OWN_MARGINS", "kiokuMargins")
+                if w.property(own) is None:
+                    w.setProperty(own, (0, 0, 0, 0))
+                mgr._layout(w)
+            except Exception:
+                pass
+        finally:
+            w._ml_pref_geo_guard = False
+    except Exception:
+        pass
+
+
+class _PrefKeyboardGuard(QObject):
+    def __init__(self, w):
+        super().__init__(w)
+        self.w = w
+        self._pending = False
+
+    def _schedule(self, delay=0):
+        if self._pending:
+            return
+        w = self.w
+        try:
+            if getattr(w, "_ml_pref_geo_fail", 0) >= 3:
+                return
+            now = time.time()
+            if now - getattr(w, "_ml_pref_last_sched", 0.0) < 0.12:
+                return
+            w._ml_pref_last_sched = now
+        except Exception:
+            pass
+        self._pending = True
+
+        def run():
+            self._pending = False
+            _pref_restore_geometry(w)
+            _pref_scroll_focus(w)
+            try:
+                rect = _pref_target_rect(w)
+                if rect is not None and w.isVisible() and w.geometry() != rect:
+                    w._ml_pref_geo_fail = getattr(w, "_ml_pref_geo_fail", 0) + 1
+                else:
+                    w._ml_pref_geo_fail = 0
+            except Exception:
+                pass
+
+        try:
+            QTimer.singleShot(int(delay), run)
+        except Exception:
+            run()
+
+    def eventFilter(self, obj, ev):
+        try:
+            if obj is self.w and ev is not None:
+                if getattr(self.w, "_ml_pref_geo_guard", False):
+                    return False
+                t = ev.type()
+                if t in (
+                    QEvent.Type.Move,
+                    QEvent.Type.Resize,
+                    QEvent.Type.Show,
+                    QEvent.Type.WindowStateChange,
+                ):
+                    rect = _pref_target_rect(self.w)
+                    if rect is not None and self.w.isVisible() and self.w.geometry() != rect:
+                        self._schedule(0)
+        except Exception:
+            pass
+        return False
+
+
+def _pref_keyboard_active():
+    try:
+        import kioku_platform
+        frame = getattr(kioku_platform, "keyboard_frame", None)
+        if frame is not None:
+            return frame() is not None
+    except Exception:
+        pass
+    try:
+        im = QGuiApplication.inputMethod()
+        return bool(im is not None and im.isVisible())
+    except Exception:
+        return False
+
+
+_ios_scroll_reset_err_logged = False
+
+
+def _ios_reset_root_scroll():
+    """Qt iOS scrolls the whole app's root view up to reveal a focused native
+    text field (QIOSInputContext::scrollToCursor), while Kioku already keeps
+    the window's contents above the keyboard (windows.keyboard_overlap).
+    That double shift pushed dialogs off the top of the screen. Undo Qt's
+    root-view transform and window level raising here."""
+    global _ios_scroll_reset_err_logged
+    try:
+        if _philia_platform() != "ios":
+            return
+        from rubicon.objc import ObjCClass
+        from rubicon.objc.api import ObjCBoundMethod
+        from rubicon.objc.runtime import load_library
+        try:
+            load_library("UIKit")
+        except Exception:
+            pass
+        try:
+            load_library("QuartzCore")
+        except Exception:
+            pass
+
+        def _p(obj, name):
+            v = getattr(obj, name)
+            if isinstance(v, ObjCBoundMethod):
+                v = v()
+            return v
+
+        app = _p(ObjCClass("UIApplication"), "sharedApplication")
+        if app is None:
+            return
+        wins = _p(app, "windows")
+        if wins is None:
+            return
+        count = int(_p(wins, "count"))
+        CATransaction = None
+        try:
+            CATransaction = ObjCClass("CATransaction")
+        except Exception:
+            CATransaction = None
+        tx = False
+        if CATransaction is not None:
+            try:
+                _p(CATransaction, "begin")
+                tx = True
+                try:
+                    CATransaction.setDisableActions_(True)
+                except Exception:
+                    pass
+            except Exception:
+                tx = False
+        try:
+            for i in range(count):
+                try:
+                    win = wins.objectAtIndex_(i)
+                    if win is None:
+                        continue
+                    vc = _p(win, "rootViewController")
+                    if vc is None:
+                        continue
+                    view = _p(vc, "view")
+                    if view is None:
+                        continue
+                    layer = _p(view, "layer")
+                    if layer is not None:
+                        try:
+                            layer.removeAnimationForKey_("AnimateSubLayerTransform")
+                        except Exception:
+                            pass
+                        try:
+                            layer.setSublayerTransform_(
+                                (
+                                    1.0, 0.0, 0.0, 0.0,
+                                    0.0, 1.0, 0.0, 0.0,
+                                    0.0, 0.0, 1.0, 0.0,
+                                    0.0, 0.0, 0.0, 1.0,
+                                )
+                            )
+                        except Exception:
+                            pass
+                    try:
+                        if float(_p(win, "windowLevel")) >= 1000.0:
+                            win.setWindowLevel_(0.0)
+                    except Exception:
+                        pass
+                except Exception:
+                    pass
+        finally:
+            if tx:
+                try:
+                    _p(CATransaction, "commit")
+                except Exception:
+                    pass
+    except Exception:
+        if not _ios_scroll_reset_err_logged:
+            _ios_scroll_reset_err_logged = True
+            try:
+                log_error("ios root scroll reset")
+            except Exception:
+                pass
+
+
+_ios_kbd_guard_timer = None
+_ios_focus_hooked = False
+
+
+def _ios_keyboard_scroll_tick():
+    try:
+        if not _pref_keyboard_active():
+            return
+        need_reset = False
+        prefs_visible = []
+        try:
+            for w in QApplication.topLevelWidgets():
+                if type(w).__name__ == "Preferences" and w.isVisible():
+                    prefs_visible.append(w)
+        except Exception:
+            pass
+        if prefs_visible:
+            need_reset = True
+            for w in prefs_visible:
+                _pref_restore_geometry(w)
+        if not need_reset:
+            try:
+                from aqt.qt import (
+                    QLineEdit,
+                    QTextEdit,
+                    QPlainTextEdit,
+                    QAbstractSpinBox,
+                    QComboBox,
+                )
+                fw = QApplication.focusWidget()
+                if fw is not None and isinstance(
+                    fw, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)
+                ):
+                    win = fw.window()
+                    if win is not None and win is not mw:
+                        need_reset = True
+            except Exception:
+                pass
+        if need_reset:
+            _ios_reset_root_scroll()
+    except Exception:
+        pass
+
+
+def _pref_scroll_focus_all():
+    try:
+        for w in QApplication.topLevelWidgets():
+            if type(w).__name__ == "Preferences" and w.isVisible():
+                _pref_scroll_focus(w)
+    except Exception:
+        pass
+
+
+def _ensure_ios_keyboard_scroll_guard():
+    global _ios_kbd_guard_timer, _ios_focus_hooked
+    try:
+        if _philia_platform() != "ios":
+            return
+        if _kioku_windows_mod() is None:
+            return
+        if _ios_kbd_guard_timer is None:
+            t = QTimer(mw)
+            t.setInterval(80)
+            t.timeout.connect(_ios_keyboard_scroll_tick)
+            t.start()
+            _ios_kbd_guard_timer = t
+        if not _ios_focus_hooked:
+            _ios_focus_hooked = True
+            try:
+                app = QGuiApplication.instance()
+                sig = getattr(app, "focusObjectChanged", None)
+                if sig is not None:
+                    def _on_focus_changed(*_a):
+                        try:
+                            if not _pref_keyboard_active():
+                                return
+                            for delay in (0, 40, 120, 250):
+                                QTimer.singleShot(delay, _ios_keyboard_scroll_tick)
+                            for delay in (80, 200):
+                                QTimer.singleShot(delay, _pref_scroll_focus_all)
+                        except Exception:
+                            pass
+                    sig.connect(_on_focus_changed)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+_pref_kbd_watching = False
+
+
+def _pref_watch_keyboard():
+    global _pref_kbd_watching
+    if _pref_kbd_watching:
+        return
+    try:
+        import kioku_platform
+        watch = getattr(kioku_platform, "watch_keyboard", None)
+        if watch is None:
+            return
+
+        def _on_kbd():
+            try:
+                for delay in (0, 40, 100, 200, 320):
+                    QTimer.singleShot(delay, _on_kbd_tick)
+            except Exception:
+                pass
+
+        def _on_kbd_tick():
+            try:
+                _ios_reset_root_scroll()
+                for w in QApplication.topLevelWidgets():
+                    if type(w).__name__ != "Preferences" or not w.isVisible():
+                        continue
+                    _pref_restore_geometry(w)
+                    _pref_scroll_focus(w)
+            except Exception:
+                pass
+
+        watch(_on_kbd)
+        _pref_kbd_watching = True
+        _ensure_ios_keyboard_scroll_guard()
+    except Exception:
+        pass
+
+
+def _pref_stack_hbox_groups(content):
+    try:
+        from aqt.qt import QGroupBox
+        lay = content.layout()
+        if lay is None:
+            return False
+        changed = False
+        i = 0
+        while i < lay.count():
+            it = lay.itemAt(i)
+            sub = it.layout() if it is not None else None
+            if isinstance(sub, QHBoxLayout):
+                groups = []
+                others = 0
+                for k in range(sub.count()):
+                    ww = sub.itemAt(k).widget()
+                    if isinstance(ww, QGroupBox):
+                        groups.append(ww)
+                    elif ww is not None:
+                        others += 1
+                if len(groups) >= 2 and others == 0:
+                    idx = i
+                    for g in groups:
+                        sub.removeWidget(g)
+                    lay.removeItem(sub)
+                    try:
+                        sub.setParent(None)
+                        sub.deleteLater()
+                    except Exception:
+                        pass
+                    for j, g in enumerate(groups):
+                        lay.insertWidget(idx + j, g)
+                    changed = True
+                    i = idx + len(groups)
+                    continue
+            i += 1
+        return changed
+    except Exception:
+        return False
+
+
+def _pref_stack_scheduler_rows(content):
+    try:
+        from aqt.qt import QGroupBox, QGridLayout, QSpinBox
+        groups = [g for g in content.findChildren(QGroupBox) if g.objectName() == "schedulerGroup"]
+        if not groups:
+            for g in content.findChildren(QGroupBox):
+                if g.findChildren(QSpinBox):
+                    groups.append(g)
+                    break
+        for g in groups:
+            if getattr(g, "_ml_rows_stacked", False):
+                continue
+            gl = g.layout()
+            if gl is None:
+                continue
+            grid = None
+            grid_idx = -1
+            for j in range(gl.count()):
+                it = gl.itemAt(j)
+                if isinstance(it.layout(), QGridLayout):
+                    grid = it.layout()
+                    grid_idx = j
+                    break
+            if grid is None:
+                continue
+            items = []
+            for j in range(grid.count()):
+                it = grid.itemAt(j)
+                ww = it.widget() if it is not None else None
+                if ww is not None:
+                    r, c, _rs, _cs = grid.getItemPosition(j)
+                    items.append((r, c, ww))
+            if not items:
+                continue
+            rows = {}
+            for r, c, ww in items:
+                rows.setdefault(r, []).append((c, ww))
+            gl.removeItem(grid)
+            try:
+                grid.setParent(None)
+                grid.deleteLater()
+            except Exception:
+                pass
+            newv = QVBoxLayout()
+            newv.setContentsMargins(0, 0, 0, 0)
+            newv.setSpacing(6)
+            for r in sorted(rows):
+                row = QVBoxLayout()
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(2)
+                for c, ww in sorted(rows[r]):
+                    try:
+                        ww.setParent(g)
+                    except Exception:
+                        pass
+                    row.addWidget(ww)
+                newv.addLayout(row)
+            gl.insertLayout(grid_idx if grid_idx >= 0 else gl.count(), newv)
+            g._ml_rows_stacked = True
+    except Exception:
+        pass
+
+
+def _pref_lock_horizontal(scroll):
+    try:
+        from aqt.qt import QScrollArea
+        if not isinstance(scroll, QScrollArea):
+            return
+        try:
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        except Exception:
+            pass
+        sb = scroll.horizontalScrollBar()
+        if not getattr(scroll, "_ml_hlock", False):
+            scroll._ml_hlock = True
+
+            def _zero_val(v, sb=sb):
+                try:
+                    if sb.value() != 0:
+                        sb.setValue(0)
+                except Exception:
+                    pass
+
+            def _zero_range(mn, mx, sb=sb):
+                try:
+                    if mn != 0 or mx != 0:
+                        sb.setRange(0, 0)
+                except Exception:
+                    pass
+
+            sb.valueChanged.connect(_zero_val)
+            sb.rangeChanged.connect(_zero_range)
+        if sb.minimum() != 0 or sb.maximum() != 0:
+            sb.setRange(0, 0)
+        if sb.value() != 0:
+            sb.setValue(0)
+    except Exception:
+        pass
+
+
+def _fix_preferences_layout(w):
+    try:
+        from aqt.qt import QTabWidget, QScrollArea, QGroupBox
+        tw = w.findChild(QTabWidget)
+        if tw is None:
+            return
+        for i in range(tw.count()):
+            try:
+                page = tw.widget(i)
+                if page is None:
+                    continue
+                scroll = page if isinstance(page, QScrollArea) else None
+                content = scroll.widget() if scroll is not None else page
+                if content is None:
+                    content = page
+                _pref_stack_hbox_groups(content)
+                _pref_stack_scheduler_rows(content)
+                for gb in content.findChildren(QGroupBox):
+                    try:
+                        gl = gb.layout()
+                        if gl is not None:
+                            m = gl.contentsMargins()
+                            if m.left() > 4 or m.right() > 4:
+                                gl.setContentsMargins(4, m.top(), 4, m.bottom())
+                            if gb.objectName() == "preferences_answer_keys":
+                                try:
+                                    from aqt.qt import QFormLayout
+                                    if isinstance(gl, QFormLayout):
+                                        gl.setFieldGrowthPolicy(
+                                            QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint
+                                        )
+                                except Exception:
+                                    pass
+                    except Exception:
+                        pass
+                try:
+                    content.updateGeometry()
+                    if content.layout() is not None:
+                        content.layout().invalidate()
+                except Exception:
+                    pass
+                if scroll is not None:
+                    _pref_lock_horizontal(scroll)
+            except Exception:
+                pass
+        for sc in w.findChildren(QScrollArea):
+            try:
+                _pref_lock_horizontal(sc)
+            except Exception:
+                pass
+    except Exception:
+        pass
 
 
 def _style_preferences_window(w):
@@ -10177,10 +10814,41 @@ def _style_preferences_window(w):
             w.setMinimumHeight(0)
         except Exception:
             pass
-        qss = _preferences_qss(_qt_palette(effective_dark()))
+        _patch_kioku_for_preferences()
+        _pref_remove_border(w)
+        compact = False
+        try:
+            rect = _pref_target_rect(w)
+            compact = bool(rect is not None and rect.width() < 380)
+        except Exception:
+            compact = False
+        qss = _preferences_qss(_qt_palette(effective_dark()), compact=compact)
         if getattr(w, "_ml_pref_qss", None) != qss:
             w._ml_pref_qss = qss
             w.setStyleSheet(qss)
+        _fix_preferences_layout(w)
+        kw = _kioku_windows_mod()
+        if kw is not None and getattr(kw, "_manager", None) is not None:
+            try:
+                if getattr(w, "_ml_pref_guard", None) is None:
+                    w._ml_pref_guard = _PrefKeyboardGuard(w)
+                    w.installEventFilter(w._ml_pref_guard)
+                _pref_watch_keyboard()
+                _ensure_ios_keyboard_scroll_guard()
+            except Exception:
+                pass
+            try:
+                own = getattr(kw, "OWN_MARGINS", "kiokuMargins")
+                if w.property(own) is None:
+                    mgr = getattr(kw, "_manager", None)
+                    if mgr is not None and w.isVisible():
+                        mgr._adopt(w)
+            except Exception:
+                pass
+            QTimer.singleShot(0, lambda w=w: _pref_restore_geometry(w))
+            QTimer.singleShot(120, lambda w=w: _pref_restore_geometry(w))
+        QTimer.singleShot(0, lambda w=w: _fix_preferences_layout(w))
+        QTimer.singleShot(120, lambda w=w: _fix_preferences_layout(w))
     except Exception:
         pass
 
@@ -10402,6 +11070,10 @@ def on_main_window_ready():
             _ensure_topbar_overlay()
             _update_topbar_for_state()
             _hide_all_splitters()
+            try:
+                _ensure_ios_keyboard_scroll_guard()
+            except Exception:
+                pass
             t = QTimer(mw)
             t.setInterval(900)
             t.timeout.connect(_mobile_ui_tick)
