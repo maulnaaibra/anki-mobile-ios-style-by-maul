@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 115
-DISPLAY_VERSION = "1.0.48"
+ADDON_VERSION = 116
+DISPLAY_VERSION = "1.0.49"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1750,6 +1750,14 @@ tr.deck.ml-touch, tr.deck:active { background: #ececf2 !important; }
 html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: #2c2c2e !important; }
 tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #e2e2ea !important; }
 html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active { background: #303033 !important; }
+tr.deck, tr.deck * { -webkit-tap-highlight-color: transparent !important; }
+tr.deck:active, tr.deck:hover {
+  transform: none !important; translate: none !important; scale: none !important;
+}
+tr.deck a.deck:active, tr.deck a.deck:hover {
+  text-decoration: none !important; color: var(--ios-text) !important;
+  transform: none !important; translate: none !important; scale: none !important;
+}
 tr.deck.ml-selected {
   background: rgba(10, 132, 255, .18) !important;
   box-shadow: inset 3px 0 0 var(--ios-blue) !important;
@@ -2814,6 +2822,14 @@ tr.deck.ml-touch, tr.deck:active { background: #ececf2 !important; }
 html.ml-dark tr.deck.ml-touch, html.ml-dark tr.deck:active { background: #2c2c2e !important; }
 tr.deck.ml-subdeck.ml-touch, tr.deck.ml-subdeck:active { background: #e2e2ea !important; }
 html.ml-dark tr.deck.ml-subdeck.ml-touch, html.ml-dark tr.deck.ml-subdeck:active { background: #303033 !important; }
+tr.deck, tr.deck * { -webkit-tap-highlight-color: transparent !important; }
+tr.deck:active, tr.deck:hover {
+  transform: none !important; translate: none !important; scale: none !important;
+}
+tr.deck a.deck:active, tr.deck a.deck:hover {
+  text-decoration: none !important; color: var(--ios-text) !important;
+  transform: none !important; translate: none !important; scale: none !important;
+}
 tr.deck.ml-selected {
   background: #d7e8ff !important;
   box-shadow: inset 3px 0 0 var(--ios-blue) !important;
@@ -6729,14 +6745,18 @@ def on_js_message(handled, message, context):
             if cname == "DeckBrowser" and getattr(mw, "_ml_mode_active", False) and not getattr(mw, "_ml_mode_out", False):
                 QTimer.singleShot(30, _finish_mode_switch)
             if cname in ("DeckBrowser", "Overview", "Reviewer"):
-                if cname != "DeckBrowser":
-                    try:
-                        mw._ml_topbar_hold_until = 0
-                        _update_topbar_for_state(getattr(mw, "state", ""))
-                    except Exception:
-                        pass
                 if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
                     QTimer.singleShot(15, _finish_page_transition)
+            return (True, None)
+        if isinstance(message, str) and message == "ml_page_painted":
+            try:
+                cname = type(context).__name__ if context is not None else ""
+                if cname != "TopToolbar":
+                    mw._ml_topbar_hold_until = 0
+                    if getattr(mw, "state", "") != "deckBrowser":
+                        _update_topbar_for_state()
+            except Exception:
+                pass
             return (True, None)
         if isinstance(message, str) and message == "ml_pre_trans":
             QTimer.singleShot(0, _start_page_transition)
@@ -9338,13 +9358,6 @@ def _on_main_web_loaded(ok=True):
     try:
         if not _use_ios_ui():
             return
-        try:
-            st = getattr(mw, "state", "")
-            if st and st != "deckBrowser":
-                mw._ml_topbar_hold_until = 0
-                _update_topbar_for_state(st)
-        except Exception:
-            pass
         if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
             QTimer.singleShot(15, _finish_page_transition)
     except Exception:
