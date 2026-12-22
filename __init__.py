@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 132
-DISPLAY_VERSION = "1.0.64"
+ADDON_VERSION = 133
+DISPLAY_VERSION = "1.0.65"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -3484,6 +3484,7 @@ def _stats_early_js():
         h.classList.toggle('ml-dark', !!d);
         h.classList.toggle('ml-light', !d);
         try { h.style.colorScheme = d ? 'dark' : 'light'; } catch (e) {}
+        try { h.style.background = d ? '#000000' : '#f2f2f7'; } catch (e) {}
         if (!document.getElementById('ml-stats-style')) {
           var st = document.createElement('style');
           st.id = 'ml-stats-style';
@@ -4513,6 +4514,13 @@ def on_stats_dialog_will_show(dialog):
     try:
         if not is_mobile_device() or not _use_ios_ui():
             return
+        # Penting: panggil langsung SEBELUM dialog.refresh() memulai load /graphs,
+        # supaya background gelap + script DocumentCreation sudah terpasang dan
+        # halaman tidak berkedip putih saat dibuka.
+        try:
+            _style_stats_dialog(dialog)
+        except Exception:
+            log_error("stats dialog style early")
         if not getattr(dialog, "_ml_stats_hooked", False):
             dialog._ml_stats_hooked = True
             QTimer.singleShot(0, lambda d=dialog: _style_stats_dialog(d))
@@ -4756,13 +4764,14 @@ def _get_drag_scroll_filter_cls():
                 self.start_val = sb.value() if sb is not None else 0
             except Exception:
                 self.start_val = 0
+            self._select_at(pos)
 
         def _move(self, pos):
             self.last_pos = QPoint(pos)
             if not self.pressed:
                 return False
             dy = self.sy - int(pos.y())
-            if not self.dragging and abs(dy) >= 6:
+            if not self.dragging and abs(dy) >= 8:
                 self.dragging = True
             if self.dragging:
                 try:
@@ -4771,7 +4780,44 @@ def _get_drag_scroll_filter_cls():
                         sb.setValue(int(self.start_val + dy))
                 except Exception:
                     pass
+            self._select_at(pos)
             return True
+
+        def _select_at(self, pos):
+            try:
+                if self.on_tap is not None:
+                    return
+                if not hasattr(self.view, "itemAt"):
+                    return
+                it = self.view.itemAt(pos)
+                if it is None:
+                    return
+                cur = None
+                try:
+                    cur = self.view.currentItem()
+                except Exception:
+                    cur = None
+                if cur is it:
+                    try:
+                        if not it.isSelected():
+                            it.setSelected(True)
+                    except Exception:
+                        pass
+                    return
+                try:
+                    self.view.clearSelection()
+                except Exception:
+                    pass
+                try:
+                    self.view.setCurrentItem(it)
+                except Exception:
+                    pass
+                try:
+                    it.setSelected(True)
+                except Exception:
+                    pass
+            except Exception:
+                pass
 
         def _tap(self, pos):
             try:
@@ -4791,10 +4837,7 @@ def _get_drag_scroll_filter_cls():
                                 | QItemSelectionModel.SelectionFlag.Rows,
                             )
                 elif hasattr(self.view, "itemAt"):
-                    it = self.view.itemAt(pos)
-                    if it is not None:
-                        self.view.setCurrentItem(it)
-                        it.setSelected(True)
+                    self._select_at(pos)
             except Exception:
                 pass
 
@@ -4802,9 +4845,11 @@ def _get_drag_scroll_filter_cls():
             was_drag = self.dragging
             self.pressed = False
             self.dragging = False
+            p = self.last_pos if pos is None else pos
             if was_drag:
+                self._select_at(p)
                 return True
-            self._tap(self.last_pos if pos is None else pos)
+            self._tap(p)
             return True
 
         def eventFilter(self, obj, ev):
@@ -4843,7 +4888,14 @@ def _get_drag_scroll_filter_cls():
                     self.touch_active = False
                     self.last_touch = time.time()
                     if et == QEvent.Type.TouchEnd:
-                        self._end(self.last_pos)
+                        endpos = self.last_pos
+                        try:
+                            pts = ev.points()
+                            if pts:
+                                endpos = pts[0].position().toPoint()
+                        except Exception:
+                            pass
+                        self._end(endpos)
                     else:
                         self.pressed = False
                         self.dragging = False
