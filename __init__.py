@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 148
-DISPLAY_VERSION = "1.1.3"
+ADDON_VERSION = 149
+DISPLAY_VERSION = "1.1.4"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7690,6 +7690,15 @@ QSlider::handle:horizontal {{
 QScrollArea {{ border: none; background: transparent; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 QWidget#mlSetBody {{ background: transparent; }}
+QScrollBar:vertical, QScrollBar:horizontal {{
+  width: 0px; height: 0px; background: transparent; margin: 0; border: none;
+}}
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{
+  background: transparent; min-height: 0; min-width: 0;
+}}
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{
+  width: 0px; height: 0px; background: transparent; border: none;
+}}
 """
 
 
@@ -7709,6 +7718,7 @@ class SettingsDialog(QDialog):
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
         self._scroll.viewport().setAutoFillBackground(False)
         body = QWidget(self)
@@ -7922,9 +7932,12 @@ class SettingsDialog(QDialog):
             try:
                 from aqt.qt import QScroller
                 QScroller.ungrabGesture(self._scroll.viewport())
+                QScroller.grabGesture(
+                    self._scroll.viewport(),
+                    QScroller.ScrollerGestureType.LeftMouseButtonGesture,
+                )
             except Exception:
                 pass
-            _install_drag_scroll(self._scroll)
         except Exception:
             pass
 
