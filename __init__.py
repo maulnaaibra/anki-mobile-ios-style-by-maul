@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 142
-DISPLAY_VERSION = "1.0.72"
+ADDON_VERSION = 143
+DISPLAY_VERSION = "1.0.73"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7616,6 +7616,11 @@ def pick_from_photos_ios(on_result):
 
 
 def _settings_dialog_qss(c):
+    try:
+        _ensure_ui_icons()
+    except Exception:
+        pass
+    check_path = os.path.join(WEB_DIR, "ml_check_white.svg").replace("\\", "/")
     return _titlebar_qss(c) + f"""
 QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
 QWidget#mlSetCard {{
@@ -7625,7 +7630,18 @@ QLabel {{ color: {c['text']}; font-size: 14px; background: transparent; }}
 QLabel#mlSetSection {{ color: {c['muted']}; font-size: 11px; font-weight: 800; letter-spacing: .6px; }}
 QLabel#mlSetValue {{ color: {c['text']}; font-size: 15px; font-weight: 600; }}
 QLabel#mlSetHint {{ color: {c['muted']}; font-size: 12px; }}
-QCheckBox {{ color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 3px 0; }}
+QCheckBox, QRadioButton {{ color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 3px 0; }}
+QCheckBox::indicator {{
+  width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 6px; background: {c['card2']};
+}}
+QCheckBox::indicator:checked {{
+  background: {c['blue']}; border-color: {c['blue']}; image: url({check_path});
+}}
+QCheckBox::indicator:disabled {{ background: {c['fill']}; border-color: {c['sep']}; }}
+QRadioButton::indicator {{
+  width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 10px; background: {c['card2']};
+}}
+QRadioButton::indicator:checked {{ background: #ffffff; border: 5px solid {c['blue']}; }}
 QPushButton {{
   background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
   padding: 8px 10px; min-height: 38px; font-size: 14px; font-weight: 600;
@@ -7633,6 +7649,7 @@ QPushButton {{
 QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
 QPushButton#mlSetSave {{ background: {c['blue']}; color: #ffffff; }}
 QPushButton#mlSetDanger {{ color: {c['red']}; }}
+QPushButton#mlSetReset {{ color: {c['blue']}; }}
 QPushButton#mlSetSeg {{
   background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px;
   padding: 9px 10px; min-height: 36px; font-size: 14px; font-weight: 600;
@@ -7714,61 +7731,78 @@ class SettingsDialog(QDialog):
             photos_btn.clicked.connect(self.pick_photos)
             row.addWidget(photos_btn, 1)
         v2.addLayout(row)
-        from aqt.qt import QComboBox, QSpinBox
-        self.slideshow_cb = QCheckBox("Slideshow wallpaper otomatis")
+        clear_btn = QPushButton("Reset Wallpaper Halaman Ini")
+        clear_btn.setObjectName("mlSetReset")
+        clear_btn.clicked.connect(self.reset_wallpaper)
+        v2.addWidget(clear_btn)
+        self._update_wall_label()
+        layout.addWidget(card2)
+
+        # Card 2b: slideshow (fitur terpisah)
+        card_sl, vs = make_card()
+        sec_sl = QLabel("SLIDESHOW")
+        sec_sl.setObjectName("mlSetSection")
+        vs.addWidget(sec_sl)
+        from aqt.qt import QComboBox
+        self.slideshow_cb = QCheckBox("Aktifkan slideshow wallpaper otomatis")
         self.slideshow_cb.setChecked(bool(self.conf.get("wallpaper_slideshow", False)))
-        v2.addWidget(self.slideshow_cb)
-        row_int = QHBoxLayout()
-        row_int.setSpacing(8)
+        vs.addWidget(self.slideshow_cb)
+        desc_sl = QLabel("Foto diambil dari daftar tiap halaman di atas (Beranda / Overview / Review). Minimal 2 foto di halaman tsb supaya berganti otomatis.")
+        desc_sl.setWordWrap(True)
+        desc_sl.setObjectName("mlSetHint")
+        vs.addWidget(desc_sl)
+        head_int = QHBoxLayout()
+        head_int.setSpacing(8)
         lbl_int = QLabel("Ganti tiap")
-        row_int.addWidget(lbl_int)
-        self.slideshow_value = QSpinBox()
-        self.slideshow_value.setMinimum(1)
-        self.slideshow_value.setMaximum(86400)
+        head_int.addWidget(lbl_int)
+        head_int.addStretch(1)
+        self.slideshow_val_label = QLabel("")
+        self.slideshow_val_label.setObjectName("mlSetValue")
+        head_int.addWidget(self.slideshow_val_label)
+        vs.addLayout(head_int)
+        self.slideshow_slider = QSlider(Qt.Orientation.Horizontal)
+        self.slideshow_slider.setRange(1, 120)
         self.slideshow_unit = QComboBox()
         self.slideshow_unit.addItem("detik", 1)
         self.slideshow_unit.addItem("menit", 60)
-        self.slideshow_unit.addItem("jam", 3600)
         try:
             cur_int = int(self.conf.get("wallpaper_interval", 60) or 60)
         except Exception:
             cur_int = 60
-        cur_int = max(1, min(86400, cur_int))
-        if cur_int >= 3600 and cur_int % 3600 == 0:
-            unit_secs, unit_idx = 3600, 2
-        elif cur_int >= 60 and cur_int % 60 == 0:
-            unit_secs, unit_idx = 60, 1
+        cur_int = max(1, min(7200, cur_int))
+        if cur_int >= 60 and cur_int % 60 == 0:
+            unit_idx, unit_secs = 1, 60
         else:
-            unit_secs, unit_idx = 1, 0
+            unit_idx, unit_secs = 0, 1
         self.slideshow_unit.setCurrentIndex(unit_idx)
-        self.slideshow_value.setValue(max(1, cur_int // unit_secs))
+        self.slideshow_slider.setValue(max(1, min(120, cur_int // unit_secs)))
 
-        def _sync_unit_limit(idx=None):
+        def _update_int_label(*_a):
             try:
-                u = int(self.slideshow_unit.currentData() or 1)
+                val = int(self.slideshow_slider.value())
+                unit_txt = self.slideshow_unit.currentText()
+                self.slideshow_val_label.setText(f"{val} {unit_txt}")
             except Exception:
-                u = 1
-            self.slideshow_value.setMaximum(max(1, 86400 // u))
+                pass
 
-        self.slideshow_unit.currentIndexChanged.connect(_sync_unit_limit)
-        _sync_unit_limit()
-        row_int.addWidget(self.slideshow_value, 1)
-        row_int.addWidget(self.slideshow_unit, 0)
-        v2.addLayout(row_int)
+        self.slideshow_slider.valueChanged.connect(_update_int_label)
+        self.slideshow_unit.currentIndexChanged.connect(_update_int_label)
+        _update_int_label()
+        row_sl = QHBoxLayout()
+        row_sl.setSpacing(8)
+        row_sl.addWidget(self.slideshow_slider, 1)
+        row_sl.addWidget(self.slideshow_unit, 0)
+        vs.addLayout(row_sl)
 
         def _sync_int_enabled(on):
-            self.slideshow_value.setEnabled(bool(on))
+            self.slideshow_slider.setEnabled(bool(on))
             self.slideshow_unit.setEnabled(bool(on))
             lbl_int.setEnabled(bool(on))
+            self.slideshow_val_label.setEnabled(bool(on))
 
         self.slideshow_cb.toggled.connect(_sync_int_enabled)
         _sync_int_enabled(self.slideshow_cb.isChecked())
-        clear_btn = QPushButton("Hapus Wallpaper Halaman Ini")
-        clear_btn.setObjectName("mlSetDanger")
-        clear_btn.clicked.connect(self.clear_wallpaper)
-        v2.addWidget(clear_btn)
-        self._update_wall_label()
-        layout.addWidget(card2)
+        layout.addWidget(card_sl)
 
         # Card 3: slider
         card3, v3 = make_card()
@@ -7987,7 +8021,7 @@ class SettingsDialog(QDialog):
         except Exception as e:
             show_error(self, "membuka galeri foto", e)
 
-    def clear_wallpaper(self):
+    def reset_wallpaper(self):
         try:
             slot = getattr(self, "wp_slot", "home")
             slots = self._wp_slots()
@@ -8021,7 +8055,10 @@ class SettingsDialog(QDialog):
             self.conf["wallpaper_list"] = list(home.get("list") or [])
             self._update_wall_label()
         except Exception as e:
-            show_error(self, "menghapus wallpaper", e)
+            show_error(self, "reset wallpaper", e)
+
+    def clear_wallpaper(self):
+        self.reset_wallpaper()
 
     def save_and_close(self):
         try:
@@ -8031,7 +8068,7 @@ class SettingsDialog(QDialog):
             self.conf["wallpaper_slideshow"] = bool(self.slideshow_cb.isChecked())
             try:
                 unit = int(self.slideshow_unit.currentData() or 1)
-                val = int(self.slideshow_value.value())
+                val = int(self.slideshow_slider.value())
                 self.conf["wallpaper_interval"] = max(1, min(86400, val * unit))
             except Exception:
                 self.conf["wallpaper_interval"] = 60
