@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 138
-DISPLAY_VERSION = "1.0.69"
+ADDON_VERSION = 140
+DISPLAY_VERSION = "1.0.70"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -544,7 +544,7 @@ def _ensure_wallpaper_slideshow():
             interval = int(conf.get("wallpaper_interval", 60) or 60)
         except Exception:
             interval = 60
-        interval = max(5, min(86400, interval))
+        interval = max(1, min(86400, interval))
         if _wallpaper_timer is None:
             t = QTimer(mw)
             t.timeout.connect(_wallpaper_slideshow_next)
@@ -2396,7 +2396,7 @@ html body {
 }
 .toolbar {
   display: grid !important;
-  grid-template-columns: 1fr auto 1fr !important;
+  grid-template-columns: auto 1fr auto !important;
   align-items: center !important;
   gap: 8px !important;
   padding: 2px 14px 6px !important;
@@ -7643,6 +7643,11 @@ QComboBox {{
   padding: 8px 10px; min-height: 36px; font-size: 14px; font-weight: 600;
 }}
 QComboBox::drop-down {{ border: none; width: 22px; background: transparent; }}
+QSpinBox {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px;
+  padding: 8px 10px; min-height: 36px; font-size: 14px; font-weight: 600;
+}}
+QSpinBox::up-button, QSpinBox::down-button {{ width: 22px; background: transparent; border: none; }}
 QComboBox QAbstractItemView {{
   background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']};
   selection-background-color: {c['blue']}; selection-color: #ffffff; outline: 0; padding: 4px;
@@ -7675,22 +7680,6 @@ class SettingsDialog(QDialog):
             v.setContentsMargins(14, 12, 14, 12)
             v.setSpacing(10)
             return card, v
-
-        # Card 1: aktif/nonaktif
-        card1, v1 = make_card()
-        self.enabled_cb = QCheckBox("Aktifkan tampilan mobile + wallpaper")
-        self.enabled_cb.setChecked(bool(self.conf.get("enabled", True)))
-        v1.addWidget(self.enabled_cb)
-        self.mobile_only_cb = QCheckBox("Hanya aktif di HP/Kioku")
-        self.mobile_only_cb.setToolTip("Desktop/laptop tetap memakai tampilan Anki biasa")
-        self.mobile_only_cb.setChecked(bool(self.conf.get("mobile_only", True)))
-        v1.addWidget(self.mobile_only_cb)
-        if not is_mobile_device():
-            note = QLabel("Perangkat ini terdeteksi desktop/laptop, jadi tampilan mobile tidak akan aktif di sini.")
-            note.setWordWrap(True)
-            note.setObjectName("mlSetHint")
-            v1.addWidget(note)
-        layout.addWidget(card1)
 
         # Card 2: wallpaper
         card2, v2 = make_card()
@@ -7725,7 +7714,7 @@ class SettingsDialog(QDialog):
             photos_btn.clicked.connect(self.pick_photos)
             row.addWidget(photos_btn, 1)
         v2.addLayout(row)
-        from aqt.qt import QComboBox
+        from aqt.qt import QComboBox, QSpinBox
         self.slideshow_cb = QCheckBox("Slideshow wallpaper otomatis")
         self.slideshow_cb.setChecked(bool(self.conf.get("wallpaper_slideshow", False)))
         v2.addWidget(self.slideshow_cb)
@@ -7733,36 +7722,47 @@ class SettingsDialog(QDialog):
         row_int.setSpacing(8)
         lbl_int = QLabel("Ganti tiap")
         row_int.addWidget(lbl_int)
-        self.slideshow_interval = QComboBox()
-        for label, secs in [
-            ("15 detik", 15),
-            ("30 detik", 30),
-            ("1 menit", 60),
-            ("2 menit", 120),
-            ("5 menit", 300),
-            ("10 menit", 600),
-            ("15 menit", 900),
-            ("30 menit", 1800),
-            ("1 jam", 3600),
-        ]:
-            self.slideshow_interval.addItem(label, secs)
+        self.slideshow_value = QSpinBox()
+        self.slideshow_value.setMinimum(1)
+        self.slideshow_value.setMaximum(86400)
+        self.slideshow_unit = QComboBox()
+        self.slideshow_unit.addItem("detik", 1)
+        self.slideshow_unit.addItem("menit", 60)
+        self.slideshow_unit.addItem("jam", 3600)
         try:
             cur_int = int(self.conf.get("wallpaper_interval", 60) or 60)
         except Exception:
             cur_int = 60
-        best_i = 0
-        best_d = 1 << 30
-        for i in range(self.slideshow_interval.count()):
-            d = abs(int(self.slideshow_interval.itemData(i)) - cur_int)
-            if d < best_d:
-                best_d = d
-                best_i = i
-        self.slideshow_interval.setCurrentIndex(best_i)
-        row_int.addWidget(self.slideshow_interval, 1)
+        cur_int = max(1, min(86400, cur_int))
+        if cur_int >= 3600 and cur_int % 3600 == 0:
+            unit_secs, unit_idx = 3600, 2
+        elif cur_int >= 60 and cur_int % 60 == 0:
+            unit_secs, unit_idx = 60, 1
+        else:
+            unit_secs, unit_idx = 1, 0
+        self.slideshow_unit.setCurrentIndex(unit_idx)
+        self.slideshow_value.setValue(max(1, cur_int // unit_secs))
+
+        def _sync_unit_limit(idx=None):
+            try:
+                u = int(self.slideshow_unit.currentData() or 1)
+            except Exception:
+                u = 1
+            self.slideshow_value.setMaximum(max(1, 86400 // u))
+
+        self.slideshow_unit.currentIndexChanged.connect(_sync_unit_limit)
+        _sync_unit_limit()
+        row_int.addWidget(self.slideshow_value, 1)
+        row_int.addWidget(self.slideshow_unit, 0)
         v2.addLayout(row_int)
-        self.slideshow_cb.toggled.connect(lambda on: (self.slideshow_interval.setEnabled(bool(on)), lbl_int.setEnabled(bool(on))))
-        self.slideshow_interval.setEnabled(self.slideshow_cb.isChecked())
-        lbl_int.setEnabled(self.slideshow_cb.isChecked())
+
+        def _sync_int_enabled(on):
+            self.slideshow_value.setEnabled(bool(on))
+            self.slideshow_unit.setEnabled(bool(on))
+            lbl_int.setEnabled(bool(on))
+
+        self.slideshow_cb.toggled.connect(_sync_int_enabled)
+        _sync_int_enabled(self.slideshow_cb.isChecked())
         clear_btn = QPushButton("Hapus Wallpaper Halaman Ini")
         clear_btn.setObjectName("mlSetDanger")
         clear_btn.clicked.connect(self.clear_wallpaper)
@@ -8025,14 +8025,14 @@ class SettingsDialog(QDialog):
 
     def save_and_close(self):
         try:
-            self.conf["enabled"] = bool(self.enabled_cb.isChecked())
-            self.conf["mobile_only"] = bool(self.mobile_only_cb.isChecked())
             self.conf["dim"] = int(self.dim_slider.value())
             self.conf["blur"] = int(self.blur_slider.value())
             self.conf["opacity"] = int(self.opacity_slider.value())
             self.conf["wallpaper_slideshow"] = bool(self.slideshow_cb.isChecked())
             try:
-                self.conf["wallpaper_interval"] = int(self.slideshow_interval.currentData() or 60)
+                unit = int(self.slideshow_unit.currentData() or 1)
+                val = int(self.slideshow_value.value())
+                self.conf["wallpaper_interval"] = max(1, min(86400, val * unit))
             except Exception:
                 self.conf["wallpaper_interval"] = 60
             slots = self._wp_slots()
@@ -8677,10 +8677,6 @@ def _presence_on_editor(*args, **kwargs):
 
 def add_menu():
     try:
-        action = QAction("Mobile Look / Ganti Wallpaper...", mw)
-        action.triggered.connect(open_settings)
-        mw.form.menuTools.addAction(action)
-        mw._mobilelook_action = action
         upd = QAction("Mobile Look: Cek Update", mw)
         upd.triggered.connect(lambda: check_for_updates(manual=True))
         mw.form.menuTools.addAction(upd)
