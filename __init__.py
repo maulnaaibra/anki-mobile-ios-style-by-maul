@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 140
-DISPLAY_VERSION = "1.0.70"
+ADDON_VERSION = 141
+DISPLAY_VERSION = "1.0.71"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -10657,6 +10657,11 @@ def _style_popup_menu(menu):
 def _preferences_qss(c, compact=False):
     fs = "13px" if compact else "14px"
     gpad = "6px" if compact else "8px"
+    try:
+        _ensure_ui_icons()
+    except Exception:
+        pass
+    check_path = os.path.join(WEB_DIR, "ml_check_white.svg").replace("\\", "/")
     return _titlebar_qss(c) + f"""
 QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
 QWidget {{ color: {c['text']}; }}
@@ -10674,10 +10679,21 @@ QGroupBox {{
 }}
 QGroupBox::title {{
   subcontrol-origin: margin; subcontrol-position: top left; left: 12px; top: 4px;
-  padding: 0 4px; color: {c['muted']}; background: transparent;
+  padding: 0 6px; color: {c['muted']}; background: {c['card']};
 }}
 QLabel {{ color: {c['text']}; font-size: {fs}; background: transparent; }}
-QCheckBox {{ color: {c['text']}; font-size: {fs}; spacing: 8px; background: transparent; padding: 3px 0; }}
+QCheckBox, QRadioButton {{ color: {c['text']}; font-size: {fs}; spacing: 8px; background: transparent; padding: 3px 0; }}
+QCheckBox::indicator {{
+  width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 6px; background: {c['card2']};
+}}
+QCheckBox::indicator:checked {{
+  background: {c['blue']}; border-color: {c['blue']}; image: url({check_path});
+}}
+QCheckBox::indicator:disabled {{ background: {c['fill']}; border-color: {c['sep']}; }}
+QRadioButton::indicator {{
+  width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 10px; background: {c['card2']};
+}}
+QRadioButton::indicator:checked {{ background: #ffffff; border: 5px solid {c['blue']}; }}
 QComboBox {{
   background: {c['card2']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 10px;
   padding: 6px 12px; min-height: 26px; font-size: 14px;
@@ -11418,6 +11434,67 @@ def _pref_lock_horizontal(scroll):
         pass
 
 
+def _pref_fix_wrapped_labels(w):
+    try:
+        from aqt.qt import QTabWidget, QScrollArea, QLabel, QSizePolicy
+        tw = w.findChild(QTabWidget)
+        if tw is None:
+            return
+        for i in range(tw.count()):
+            try:
+                page = tw.widget(i)
+                if page is None:
+                    continue
+                scroll = page if isinstance(page, QScrollArea) else None
+                content = scroll.widget() if scroll is not None else page
+                if content is None:
+                    continue
+                try:
+                    lay = content.layout()
+                    if lay is not None:
+                        lay.activate()
+                except Exception:
+                    pass
+                for lab in content.findChildren(QLabel):
+                    try:
+                        txt = lab.text() or ""
+                        if not txt or not lab.wordWrap():
+                            continue
+                        width = int(lab.width())
+                        if width < 30:
+                            width = max(120, int(lab.sizeHint().width()))
+                        fm = lab.fontMetrics()
+                        br = fm.boundingRect(
+                            0,
+                            0,
+                            max(20, width - 2),
+                            10000,
+                            int(Qt.TextFlag.TextWordWrap.value),
+                            txt,
+                        )
+                        need = int(br.height()) + 6
+                        if lab.minimumHeight() < need:
+                            lab.setMinimumHeight(need)
+                        sp = lab.sizePolicy()
+                        if sp.verticalPolicy() not in (
+                            QSizePolicy.Policy.MinimumExpanding,
+                            QSizePolicy.Policy.Expanding,
+                        ):
+                            lab.setSizePolicy(sp.horizontalPolicy(), QSizePolicy.Policy.MinimumExpanding)
+                    except Exception:
+                        pass
+                try:
+                    content.updateGeometry()
+                    if content.layout() is not None:
+                        content.layout().invalidate()
+                except Exception:
+                    pass
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def _fix_preferences_layout(w):
     try:
         from aqt.qt import QTabWidget, QScrollArea, QGroupBox
@@ -11470,6 +11547,15 @@ def _fix_preferences_layout(w):
                 _pref_lock_horizontal(sc)
             except Exception:
                 pass
+        _pref_fix_wrapped_labels(w)
+        try:
+            if tw is not None and not getattr(tw, "_ml_pref_tab_hooked", False):
+                tw._ml_pref_tab_hooked = True
+                tw.currentChanged.connect(
+                    lambda _idx, ww=w: QTimer.singleShot(0, lambda: _pref_fix_wrapped_labels(ww))
+                )
+        except Exception:
+            pass
     except Exception:
         pass
 
@@ -11524,6 +11610,7 @@ def _style_preferences_window(w):
             QTimer.singleShot(120, lambda w=w: _pref_restore_geometry(w))
         QTimer.singleShot(0, lambda w=w: _fix_preferences_layout(w))
         QTimer.singleShot(120, lambda w=w: _fix_preferences_layout(w))
+        QTimer.singleShot(260, lambda w=w: _pref_fix_wrapped_labels(w))
     except Exception:
         pass
 
