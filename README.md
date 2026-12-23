@@ -15,11 +15,11 @@ Add-on tampilan ala **AnkiMobile iOS** untuk **Kioku (iOS)** — dibuat khusus s
 1. Download file `MobileLook-Kioku.ankiaddon`.
 2. Buka **Kioku** → `Tools` → `Add-ons` → **Install from file** → pilih file `.ankiaddon`.
 3. Restart Kioku.
-4. Ganti wallpaper: `Tools` → **Mobile Look / Ganti Wallpaper...** → pilih **Galeri Foto** atau **Pilih Gambar (Files)** → Save.
+4. Ganti wallpaper: `Tools` → **Philia UI Mobile / Ganti Wallpaper...** → pilih **Galeri Foto** atau **Pilih Gambar (Files)** → Save.
 
 ## Update
 - Otomatis dicek saat Kioku dibuka (butuh internet untuk GitHub raw, atau Tailscale ke PC).
-- Manual: `Tools` → **Mobile Look: Cek Update**.
+- Manual: `Tools` → **Philia UI Mobile: Cek Update**.
 - Setelah update terpasang, cukup tutup-buka Kioku.
 
 ## Struktur

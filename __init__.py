@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 141
-DISPLAY_VERSION = "1.0.71"
+ADDON_VERSION = 142
+DISPLAY_VERSION = "1.0.72"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7486,7 +7486,7 @@ def log_error(where):
 def show_error(parent, where, err):
     log_error(where)
     try:
-        QMessageBox.warning(parent, "Mobile Look", f"Gagal {where}: {err}")
+        QMessageBox.warning(parent, "Philia UI Mobile", f"Gagal {where}: {err}")
     except Exception:
         pass
 
@@ -7664,7 +7664,7 @@ QScrollArea {{ border: none; background: transparent; }}
 class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(f"Mobile Look v{DISPLAY_VERSION} - Pengaturan")
+        self.setWindowTitle(f"Philia UI Mobile v{DISPLAY_VERSION} - Pengaturan")
         self.setMinimumWidth(320)
         self.conf = get_conf()
         c = _qt_palette(effective_dark())
@@ -7870,7 +7870,7 @@ class SettingsDialog(QDialog):
             if img is None or img.isNull():
                 QMessageBox.warning(
                     self,
-                    "Mobile Look",
+                    "Philia UI Mobile",
                     "Gambar tidak bisa dibaca. Coba pilih foto lain atau file JPG/PNG.",
                 )
                 return False
@@ -7907,7 +7907,7 @@ class SettingsDialog(QDialog):
                 dst = os.path.join(WEB_DIR, dst_name)
                 ok = img.save(dst, "PNG")
             if not ok:
-                QMessageBox.warning(self, "Mobile Look", "Gagal menyimpan wallpaper.")
+                QMessageBox.warning(self, "Philia UI Mobile", "Gagal menyimpan wallpaper.")
                 return False
             for f in os.listdir(WEB_DIR):
                 if f.startswith("wallpaper_blur"):
@@ -7967,14 +7967,14 @@ class SettingsDialog(QDialog):
         def done(data, err):
             try:
                 if err:
-                    QMessageBox.warning(self, "Mobile Look", f"Gagal ambil foto: {err}")
+                    QMessageBox.warning(self, "Philia UI Mobile", f"Gagal ambil foto: {err}")
                     return
                 if data is None:
                     return
                 img = QImage()
                 ok = img.loadFromData(data)
                 if not ok or img.isNull():
-                    QMessageBox.warning(self, "Mobile Look", "Foto tidak bisa dibaca.")
+                    QMessageBox.warning(self, "Philia UI Mobile", "Foto tidak bisa dibaca.")
                     return
                 self._apply_image(img)
             except Exception as e:
@@ -8177,7 +8177,7 @@ def _finish_update_message(ver=None):
         if not label.lower().startswith("v"):
             label = "v" + label
         msg = QMessageBox(mw)
-        msg.setWindowTitle("Update Mobile Look")
+        msg.setWindowTitle("Update Philia UI Mobile")
         msg.setIcon(QMessageBox.Icon.Information)
         msg.setText(f"Update {label} terpasang.")
         msg.setInformativeText(
@@ -8195,7 +8195,7 @@ def _finish_update_message(ver=None):
 def _ask_update_dialog(remote_label):
     try:
         dlg = QDialog(mw)
-        dlg.setWindowTitle("Update Mobile Look")
+        dlg.setWindowTitle("Update Philia UI Mobile")
         dlg.setModal(True)
         c = _qt_palette(effective_dark())
         dlg.setStyleSheet(_titlebar_qss(c) + f"""
@@ -8205,7 +8205,7 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(20, 18, 20, 16)
         lay.setSpacing(16)
-        lbl = QLabel(f"Update Mobile Look {remote_label} tersedia.\n\nUpdate sekarang?")
+        lbl = QLabel(f"Update Philia UI Mobile {remote_label} tersedia.\n\nUpdate sekarang?")
         lbl.setObjectName("mlUpdText")
         lbl.setWordWrap(True)
         lay.addWidget(lbl)
@@ -8253,8 +8253,8 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
         try:
             r = QMessageBox.question(
                 mw,
-                "Update Mobile Look",
-                f"Update Mobile Look {remote_label} tersedia.\n\nUpdate sekarang?",
+                "Update Philia UI Mobile",
+                f"Update Philia UI Mobile {remote_label} tersedia.\n\nUpdate sekarang?",
                 QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes,
             )
             return r == QMessageBox.StandardButton.Yes
@@ -8279,7 +8279,7 @@ def _check_update_worker(manual=False):
                 continue
         if not candidates:
             if manual:
-                _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", "Gagal cek update (server update tidak terjangkau)."))
+                _run_on_main(lambda: QMessageBox.information(mw, "Philia UI Mobile", "Gagal cek update (server update tidak terjangkau)."))
             return
         candidates.sort(key=lambda x: (-x[0], x[1]))
         remote_ver = int(candidates[0][0])
@@ -8291,7 +8291,7 @@ def _check_update_worker(manual=False):
         current_ver = max(ADDON_VERSION, _installed_version_marker())
         if remote_ver <= current_ver:
             if manual:
-                _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Sudah versi terbaru (v{DISPLAY_VERSION})."))
+                _run_on_main(lambda: QMessageBox.information(mw, "Philia UI Mobile", f"Sudah versi terbaru (v{DISPLAY_VERSION})."))
             return
         # Tanya dulu ke user sebelum update (biar kelihatan, bukan diam-diam)
         if not manual:
@@ -8452,11 +8452,11 @@ def _check_update_worker(manual=False):
         if is_mobile_device():
             _run_on_main(lambda v=remote_label: _finish_update_message(v))
         elif manual:
-            _run_on_main(lambda: QMessageBox.information(mw, "Mobile Look", f"Update {remote_label} terpasang. Tutup paksa Kioku lalu buka lagi."))
+            _run_on_main(lambda: QMessageBox.information(mw, "Philia UI Mobile", f"Update {remote_label} terpasang. Tutup paksa Kioku lalu buka lagi."))
         else:
             _run_on_main(lambda: QMessageBox.information(
                 mw,
-                "Update Mobile Look",
+                "Update Philia UI Mobile",
                 f"Update {remote_label} terpasang.\n\nTutup paksa Kioku (swipe up dari app switcher) lalu buka lagi untuk menerapkan.",
             ))
     except Exception as e:
@@ -8467,8 +8467,8 @@ def _check_update_worker(manual=False):
         if manual or prompted:
             _run_on_main(lambda m=msg: QMessageBox.information(
                 mw,
-                "Mobile Look",
-                "Update gagal: " + m + "\n\nCoba lagi sebentar lagi, atau cek koneksi lalu ulangi Tools → Mobile Look: Cek Update.",
+                "Philia UI Mobile",
+                "Update gagal: " + m + "\n\nCoba lagi sebentar lagi, atau cek koneksi lalu ulangi Tools → Philia UI Mobile: Cek Update.",
             ))
     finally:
         try:
@@ -8677,7 +8677,7 @@ def _presence_on_editor(*args, **kwargs):
 
 def add_menu():
     try:
-        upd = QAction("Mobile Look: Cek Update", mw)
+        upd = QAction("Philia UI Mobile: Cek Update", mw)
         upd.triggered.connect(lambda: check_for_updates(manual=True))
         mw.form.menuTools.addAction(upd)
         mw._mobilelook_update_action = upd

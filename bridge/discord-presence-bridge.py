@@ -8,6 +8,7 @@ server forwards it to the local Discord desktop client via Discord IPC.
 Requires Discord desktop to be running on the PC. Listens on 0.0.0.0:8092.
 """
 
+import glob
 import json
 import logging
 import os
@@ -50,6 +51,16 @@ class DiscordIPC:
                 p = os.path.join(d, "discord-ipc-%d" % i)
                 if os.path.exists(p):
                     yield p
+        # Flatpak Discord exposes its IPC socket inside its app runtime dir.
+        for d in dirs:
+            for pat in (
+                "app/*/discord-ipc-*",
+                ".flatpak/*/xdg-run/discord-ipc-*",
+                "*/xdg-run/discord-ipc-*",
+            ):
+                for p in sorted(glob.glob(os.path.join(d, pat))):
+                    if os.path.exists(p):
+                        yield p
 
     def _send_frame(self, op, payload):
         raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
