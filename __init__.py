@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 153
-DISPLAY_VERSION = "1.1.8"
+ADDON_VERSION = 154
+DISPLAY_VERSION = "1.1.9"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -650,6 +650,13 @@ html, body, html body *, html body *::before, html body *::after {
   -webkit-user-drag: none !important;
 }
 input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+/* Anki 26 Svelte editor memakai shadow DOM (.rich-text-editable -> anki-editable).
+   Selector [contenteditable=true] di light DOM tidak menembus shadow root,
+   jadi host-nya harus diizinkan memilih teks (diwariskan ke dalam shadow). */
+html body .rich-text-editable, html body .rich-text-editable * {
   -webkit-user-select: text !important;
   user-select: text !important;
 }
@@ -8032,7 +8039,10 @@ QPushButton {{
   padding: 8px 10px; min-height: 38px; font-size: 14px; font-weight: 600;
 }}
 QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
-QPushButton#mlSetSave {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#mlSetSave {{ background: {c['blue']}; color: #ffffff; padding: 8px 14px; }}
+QPushButton#mlSetClose {{ background: {c['fill']}; color: {c['text']}; padding: 8px 14px; }}
+QWidget#mlSetHeader {{ background: transparent; }}
+QLabel#mlSetTitle {{ color: {c['text']}; font-size: 17px; font-weight: 700; background: transparent; }}
 QPushButton#mlSetDanger {{ color: {c['red']}; }}
 QPushButton#mlSetReset {{ color: {c['blue']}; }}
 QPushButton#mlSetSeg {{
@@ -8088,6 +8098,37 @@ class SettingsDialog(QDialog):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
+        # Header tetap di atas: Tutup / judul / Simpan selalu terlihat walau
+        # konten di-scroll atau bagian bawah layar tertutup home indicator.
+        header = QWidget(self)
+        header.setObjectName("mlSetHeader")
+        hl = QHBoxLayout(header)
+        hl.setContentsMargins(14, 8, 14, 8)
+        hl.setSpacing(8)
+        btn_close = QPushButton("Tutup")
+        btn_close.setObjectName("mlSetClose")
+        btn_close.setAutoDefault(False)
+        btn_close.setDefault(False)
+        btn_close.setMinimumHeight(38)
+        btn_save = QPushButton("Simpan")
+        btn_save.setObjectName("mlSetSave")
+        btn_save.setAutoDefault(False)
+        btn_save.setDefault(False)
+        btn_save.setMinimumHeight(38)
+        btn_close.clicked.connect(self.reject)
+        btn_save.clicked.connect(self.save_and_close)
+        self.btn_close_top = btn_close
+        self.btn_save_top = btn_save
+        title = QLabel("Pengaturan")
+        title.setObjectName("mlSetTitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hl.addWidget(btn_close, 0)
+        hl.addStretch(1)
+        hl.addWidget(title, 0)
+        hl.addStretch(1)
+        hl.addWidget(btn_save, 0)
+        self._header_lay = hl
+        outer.addWidget(header, 0)
         self._scroll = QScrollArea(self)
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -8102,6 +8143,7 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(body)
         layout.setContentsMargins(14, 12, 14, 14)
         layout.setSpacing(12)
+        self._body_lay = layout
 
         def make_card():
             card = QWidget(body)
@@ -8281,26 +8323,6 @@ class SettingsDialog(QDialog):
         layout.addWidget(card3)
         layout.addStretch(1)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Close
-        )
-        buttons.accepted.connect(self.save_and_close)
-        buttons.rejected.connect(self.reject)
-        try:
-            save_b = buttons.button(QDialogButtonBox.StandardButton.Save)
-            if save_b is not None:
-                save_b.setObjectName("mlSetSave")
-                save_b.setText("Simpan")
-            close_b = buttons.button(QDialogButtonBox.StandardButton.Close)
-            if close_b is not None:
-                close_b.setText("Tutup")
-        except Exception:
-            pass
-        btn_wrap = QWidget(self)
-        btn_lay = QHBoxLayout(btn_wrap)
-        btn_lay.setContentsMargins(14, 8, 14, 12)
-        btn_lay.addWidget(buttons)
-        outer.addWidget(btn_wrap, 0)
         try:
             self._scroll.show()
             _grab_scroll_gesture(self._scroll)
@@ -8308,7 +8330,40 @@ class SettingsDialog(QDialog):
             pass
 
         self.setStyleSheet(_settings_dialog_qss(c))
+        try:
+            self._apply_safe_padding()
+        except Exception:
+            pass
         QTimer.singleShot(0, lambda: _popup_fade_in(self, 110))
+        QTimer.singleShot(40, lambda: self._apply_safe_padding())
+        QTimer.singleShot(180, lambda: self._apply_safe_padding())
+
+    def _apply_safe_padding(self):
+        try:
+            st, sr, sb, sl = _safe_insets()
+        except Exception:
+            st, sr, sb, sl = 0, 0, 0, 0
+        try:
+            if getattr(self, "_header_lay", None) is not None:
+                self._header_lay.setContentsMargins(14 + sl, 8 + st, 14 + sr, 8)
+        except Exception:
+            pass
+        try:
+            if getattr(self, "_body_lay", None) is not None:
+                self._body_lay.setContentsMargins(14 + sl, 12, 14 + sr, 14 + sb)
+        except Exception:
+            pass
+
+    def showEvent(self, ev):
+        try:
+            super().showEvent(ev)
+        except Exception:
+            pass
+        try:
+            QTimer.singleShot(0, lambda: self._apply_safe_padding())
+            QTimer.singleShot(120, lambda: self._apply_safe_padding())
+        except Exception:
+            pass
 
     def _refresh_thumbs(self, wrap, files, active=None):
         try:
@@ -13110,6 +13165,7 @@ def on_main_window_ready():
                                 QTimer.singleShot(100, lambda w=obj: _style_addons_window(w))
                                 QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
                             elif cls == "SettingsDialog":
+                                _schedule_clamp_mobile(obj)
                                 QTimer.singleShot(0, lambda w=obj: _popup_fade_in(w, 110))
                             elif cls == "DeckOptionsDialog":
                                 _style_deck_options_dialog(obj)
