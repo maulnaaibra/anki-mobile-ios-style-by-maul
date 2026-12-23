@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 152
-DISPLAY_VERSION = "1.1.7"
+ADDON_VERSION = 153
+DISPLAY_VERSION = "1.1.8"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1766,6 +1766,10 @@ html.ml-dark .ml-ios-pillbar {
 }
 html.ml-dark .ml-ios-pillbar button { color: #6cb6ff !important; }
 .ml-ios-pillbar button:active { background: rgba(120, 120, 128, .18) !important; }
+#ml-review-topbar button { font-size: 15px !important; padding: 12px 4px !important; }
+@media (max-width: 360px) {
+  #ml-review-topbar button { font-size: 14px !important; }
+}
 #ml-overview-nav {
   position: sticky !important;
   top: 4px !important;
@@ -7274,6 +7278,118 @@ def _open_filtered_deck_dialog(search=None):
         log_error("open filtered deck dialog")
 
 
+def _confirm_delete_deck(did):
+    """Konfirmasi sebelum menghapus deck.
+
+    Anki 26 menaruh konfirmasi di menu desktop, bukan di DeckBrowser._delete.
+    Action sheet mobile memanggil _delete langsung, jadi tanpa dialog ini satu
+    tap "Hapus Deck" bisa langsung menghapus permanen.
+    """
+    try:
+        name = ""
+        try:
+            name = mw.col.decks.name(did)
+        except Exception:
+            name = str(did)
+        dlg = QDialog(mw)
+        dlg.setWindowTitle("Hapus Deck")
+        dlg.setModal(True)
+        c = _qt_palette(effective_dark())
+        dlg.setStyleSheet(
+            _titlebar_qss(c)
+            + f"""
+QDialog {{ background: {c['bg']}; }}
+QLabel#mlDelTitle {{ color: {c['text']}; font-size: 17px; font-weight: 700; background: transparent; }}
+QLabel#mlDelBody {{ color: {c['muted']}; font-size: 14px; font-weight: 500; background: transparent; }}
+"""
+        )
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(20, 18, 20, 16)
+        lay.setSpacing(12)
+        title = QLabel("Hapus deck ini?")
+        title.setObjectName("mlDelTitle")
+        lay.addWidget(title)
+        body = QLabel(
+            f'"{name}" beserta seluruh kartu di dalamnya akan dihapus. '
+            "Tindakan ini tidak bisa dibatalkan."
+        )
+        body.setObjectName("mlDelBody")
+        body.setWordWrap(True)
+        lay.addWidget(body)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        btn_no = QPushButton("Batal")
+        btn_yes = QPushButton("Hapus")
+        base = (
+            "QPushButton { border: none; border-radius: 12px; padding: 11px 16px; "
+            "min-height: 44px; font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; "
+            "font-size: 16px; font-weight: 600; } "
+        )
+        btn_no.setStyleSheet(
+            base
+            + f"QPushButton {{ background: {c['fill']}; color: {c['text']}; }} "
+            + f"QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}"
+        )
+        btn_yes.setStyleSheet(
+            base
+            + "QPushButton { background: #ff453a; color: #ffffff; } "
+            + f"QPushButton:pressed {{ background: {c['fill']}; color: {c['text']}; }}"
+        )
+        for b in (btn_no, btn_yes):
+            try:
+                b.setAutoDefault(False)
+                b.setDefault(False)
+            except Exception:
+                pass
+            b.setMinimumHeight(44)
+        try:
+            btn_no.setDefault(True)
+            btn_no.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            btn_yes.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        except Exception:
+            pass
+        row.addWidget(btn_no, 1)
+        row.addWidget(btn_yes, 1)
+        lay.addLayout(row)
+        btn_no.clicked.connect(dlg.reject)
+        btn_yes.clicked.connect(dlg.accept)
+        dlg.setMinimumWidth(320)
+        try:
+            _clamp_mobile_dialog(dlg)
+        except Exception:
+            pass
+        try:
+            _popup_fade_in(dlg, 110)
+        except Exception:
+            pass
+        try:
+            QTimer.singleShot(0, btn_no.setFocus)
+        except Exception:
+            pass
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return False
+        try:
+            from aqt.operations.deck import remove_decks
+            deck_name = mw.col.decks.name(did)
+            QTimer.singleShot(
+                0,
+                lambda d=did, n=deck_name: remove_decks(
+                    parent=mw, deck_ids=[d], deck_name=n
+                ).run_in_background(),
+            )
+            return True
+        except Exception:
+            db = getattr(mw, "deckBrowser", None)
+            fn = getattr(db, "_delete", None) if db is not None else None
+            if fn is not None:
+                QTimer.singleShot(0, lambda: fn(did))
+                return True
+        return False
+    except Exception:
+        log_error("confirm delete deck")
+        return False
+
+
 def on_js_message(handled, message, context):
     try:
         if not _style_active():
@@ -7464,6 +7580,16 @@ def on_js_message(handled, message, context):
                                 mw.onBrowse()
                     elif a == "stats":
                         mw.onStats()
+                    elif a == "more":
+                        r = getattr(mw, "reviewer", None)
+                        if r is not None:
+                            fn = getattr(r, "_linkHandler", None)
+                            if callable(fn):
+                                fn("more")
+                            else:
+                                fn = getattr(r, "showContextMenu", None)
+                                if callable(fn):
+                                    fn()
                     elif a == "sync":
                         mw.on_sync_button_clicked()
                 except Exception:
@@ -7514,6 +7640,9 @@ def on_js_message(handled, message, context):
                             log_error("extract deck")
                     QTimer.singleShot(0, _extract_deck)
                     return (True, None)
+                if action == "delete":
+                    QTimer.singleShot(0, lambda d=did: _confirm_delete_deck(d))
+                    return (True, None)
                 db = getattr(mw, "deckBrowser", None)
                 fn = None
                 if action == "options":
@@ -7526,8 +7655,6 @@ def on_js_message(handled, message, context):
                     fn = getattr(db, "_rename", None)
                 elif action == "export":
                     fn = getattr(db, "_export", None)
-                elif action == "delete":
-                    fn = getattr(db, "_delete", None)
                 if fn is not None:
                     try:
                         fn(did)
@@ -7954,6 +8081,7 @@ class SettingsDialog(QDialog):
         self.setWindowTitle(f"Philia UI Mobile v{DISPLAY_VERSION} - Pengaturan")
         self.setMinimumWidth(320)
         self.conf = get_conf()
+        self._pending_delete_files = []
         c = _qt_palette(effective_dark())
 
         from aqt.qt import QScrollArea, QFrame
@@ -8451,13 +8579,12 @@ class SettingsDialog(QDialog):
             photos = _slideshow_photo_list(self.conf)
             self.conf["wallpaper_slideshow_photos"] = []
             self.conf["wallpaper_slideshow_active"] = ""
-            for n in photos:
-                try:
-                    fp = os.path.join(WEB_DIR, n)
-                    if os.path.isfile(fp):
-                        os.remove(fp)
-                except Exception:
-                    pass
+            # Jangan hapus file sekarang; kalau dialog ditutup tanpa Simpan,
+            # foto lama harus tetap ada. Hapus ditunda sampai save_and_close.
+            try:
+                self._pending_delete_files.extend(photos)
+            except Exception:
+                pass
             for f in os.listdir(WEB_DIR):
                 if f.startswith("wallpaper_blur"):
                     try:
@@ -8603,15 +8730,10 @@ class SettingsDialog(QDialog):
             for k in _WALLPAPER_SLOTS:
                 for n in (slots.get(k) or {}).get("list") or []:
                     used.add(n)
-            for n in old_files:
-                if n in used:
-                    continue
-                try:
-                    fp = os.path.join(WEB_DIR, n)
-                    if os.path.isfile(fp):
-                        os.remove(fp)
-                except Exception:
-                    pass
+            try:
+                self._pending_delete_files.extend([n for n in old_files if n not in used])
+            except Exception:
+                pass
             for f in os.listdir(WEB_DIR):
                 if f.startswith("wallpaper_blur"):
                     try:
@@ -8654,6 +8776,23 @@ class SettingsDialog(QDialog):
             elif not photos:
                 self.conf["wallpaper_slideshow_active"] = ""
             save_conf(self.conf)
+            # Hapus file yang di-reset hanya setelah user benar-benar Simpan,
+            # dan hanya jika sudah tidak dipakai slot/foto lain.
+            try:
+                used_saved = set(_slideshow_photo_list(self.conf))
+                slots_saved = _normalize_wallpaper_slots(self.conf)
+                for k in _WALLPAPER_SLOTS:
+                    for n in (slots_saved.get(k) or {}).get("list") or []:
+                        used_saved.add(n)
+                for n in set(getattr(self, "_pending_delete_files", None) or []):
+                    if not n or n in used_saved:
+                        continue
+                    fp = os.path.join(WEB_DIR, n)
+                    if os.path.isfile(fp):
+                        os.remove(fp)
+                self._pending_delete_files = []
+            except Exception:
+                pass
             self.accept()
         except Exception as e:
             show_error(self, "menyimpan pengaturan", e)
@@ -8863,6 +9002,10 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
         btn_no.clicked.connect(dlg.reject)
         btn_yes.clicked.connect(dlg.accept)
         dlg.setMinimumWidth(320)
+        try:
+            _clamp_mobile_dialog(dlg)
+        except Exception:
+            pass
         try:
             _popup_fade_in(dlg, 110)
         except Exception:
@@ -11391,15 +11534,15 @@ def _menu_qss(c):
     return f"""
 QMenu {{
   background-color: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']};
-  border-radius: 14px; padding: 6px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
-  font-size: 15px; outline: 0;
+  border-radius: 14px; padding: 5px; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 14px; outline: 0;
 }}
 QMenu::item {{
-  padding: 9px 28px 9px 12px; margin: 1px 2px; border-radius: 9px; background: transparent; color: {c['text']};
+  padding: 5px 24px 5px 10px; margin: 1px 2px; border-radius: 8px; background: transparent; color: {c['text']};
 }}
 QMenu::item:selected {{ background: {c['blue']}; color: #ffffff; }}
 QMenu::item:disabled {{ color: {c['muted']}; }}
-QMenu::separator {{ height: 1px; background: {c['sep']}; margin: 5px 8px; }}
+QMenu::separator {{ height: 1px; background: {c['sep']}; margin: 4px 8px; }}
 QMenu::indicator {{ width: 0px; height: 0px; }}
 QMenu::icon {{ padding-left: 8px; }}
 """
