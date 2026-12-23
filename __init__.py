@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 146
-DISPLAY_VERSION = "1.1.1"
+ADDON_VERSION = 147
+DISPLAY_VERSION = "1.1.2"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7688,6 +7688,8 @@ QSlider::handle:horizontal {{
   background: #ffffff; border: 1px solid rgba(0, 0, 0, .18); width: 20px; margin: -9px 0; border-radius: 10px;
 }}
 QScrollArea {{ border: none; background: transparent; }}
+QScrollArea > QWidget > QWidget {{ background: transparent; }}
+QWidget#mlSetBody {{ background: transparent; }}
 """
 
 
@@ -7699,12 +7701,26 @@ class SettingsDialog(QDialog):
         self.conf = get_conf()
         c = _qt_palette(effective_dark())
 
-        layout = QVBoxLayout(self)
+        from aqt.qt import QScrollArea, QFrame
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self._scroll = QScrollArea(self)
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
+        self._scroll.viewport().setAutoFillBackground(False)
+        body = QWidget(self)
+        body.setObjectName("mlSetBody")
+        self._scroll.setWidget(body)
+        outer.addWidget(self._scroll, 1)
+        layout = QVBoxLayout(body)
         layout.setContentsMargins(14, 12, 14, 14)
         layout.setSpacing(12)
 
         def make_card():
-            card = QWidget(self)
+            card = QWidget(body)
             card.setObjectName("mlSetCard")
             v = QVBoxLayout(card)
             v.setContentsMargins(14, 12, 14, 12)
@@ -7736,6 +7752,12 @@ class SettingsDialog(QDialog):
         self.wall_label.setWordWrap(True)
         self.wall_label.setObjectName("mlSetStatus")
         v2.addWidget(self.wall_label)
+        self.wall_thumbs = QWidget(body)
+        self.wall_thumbs_lay = QVBoxLayout(self.wall_thumbs)
+        self.wall_thumbs_lay.setContentsMargins(0, 0, 0, 0)
+        self.wall_thumbs_lay.setSpacing(0)
+        self.wall_thumbs.hide()
+        v2.addWidget(self.wall_thumbs)
         row = QHBoxLayout()
         row.setSpacing(8)
         pick_btn = QPushButton("Tambah Gambar")
@@ -7772,6 +7794,12 @@ class SettingsDialog(QDialog):
         self.ss_label.setWordWrap(True)
         self.ss_label.setObjectName("mlSetStatus")
         vs.addWidget(self.ss_label)
+        self.ss_thumbs = QWidget(body)
+        self.ss_thumbs_lay = QVBoxLayout(self.ss_thumbs)
+        self.ss_thumbs_lay.setContentsMargins(0, 0, 0, 0)
+        self.ss_thumbs_lay.setSpacing(0)
+        self.ss_thumbs.hide()
+        vs.addWidget(self.ss_thumbs)
         row_ss = QHBoxLayout()
         row_ss.setSpacing(8)
         ss_pick = QPushButton("Tambah Foto")
@@ -7884,10 +7912,80 @@ class SettingsDialog(QDialog):
                 close_b.setText("Tutup")
         except Exception:
             pass
-        layout.addWidget(buttons)
+        btn_wrap = QWidget(self)
+        btn_lay = QHBoxLayout(btn_wrap)
+        btn_lay.setContentsMargins(14, 8, 14, 12)
+        btn_lay.addWidget(buttons)
+        outer.addWidget(btn_wrap, 0)
+        try:
+            self._scroll.show()
+            try:
+                from aqt.qt import QScroller
+                QScroller.ungrabGesture(self._scroll.viewport())
+            except Exception:
+                pass
+            _install_drag_scroll(self._scroll)
+        except Exception:
+            pass
 
         self.setStyleSheet(_settings_dialog_qss(c))
         QTimer.singleShot(0, lambda: _popup_fade_in(self, 110))
+
+    def _refresh_thumbs(self, wrap, files, active=None):
+        try:
+            from aqt.qt import QGridLayout, QPixmap
+            lay = wrap.layout()
+            while lay is not None and lay.count():
+                it = lay.takeAt(0)
+                w = it.widget()
+                if w is not None:
+                    w.deleteLater()
+                else:
+                    sub = it.layout()
+                    if sub is not None:
+                        while sub.count():
+                            it2 = sub.takeAt(0)
+                            w2 = it2.widget()
+                            if w2 is not None:
+                                w2.deleteLater()
+            if not files:
+                wrap.hide()
+                return
+            grid = QGridLayout()
+            grid.setContentsMargins(0, 0, 0, 0)
+            grid.setSpacing(6)
+            cols = 4
+            for i, n in enumerate(files):
+                lab = QLabel()
+                lab.setFixedSize(62, 62)
+                lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                pm = QPixmap(os.path.join(WEB_DIR, n))
+                if not pm.isNull():
+                    pm = pm.scaled(
+                        62,
+                        62,
+                        Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                        Qt.TransformationMode.SmoothTransformation,
+                    )
+                    if pm.width() > 62 or pm.height() > 62:
+                        x = max(0, (pm.width() - 62) // 2)
+                        y = max(0, (pm.height() - 62) // 2)
+                        pm = pm.copy(x, y, 62, 62)
+                    lab.setPixmap(pm)
+                border = (
+                    "2px solid #0a84ff"
+                    if active and n == active
+                    else "1px solid rgba(255,255,255,.18)"
+                )
+                lab.setStyleSheet(
+                    "border: %s; border-radius: 10px; background: #2c2c2e;" % border
+                )
+                lab.setToolTip(n)
+                grid.addWidget(lab, i // cols, i % cols)
+            lay.addLayout(grid)
+            wrap.show()
+        except Exception:
+            pass
 
     def _wp_slots(self):
         return _normalize_wallpaper_slots(self.conf)
@@ -7918,6 +8016,7 @@ class SettingsDialog(QDialog):
             label = _WALLPAPER_SLOT_LABELS.get(slot, "Beranda")
             slots = self._wp_slots()
             files = list((slots.get(slot) or {}).get("list") or [])
+            active = (slots.get(slot) or {}).get("active") or ""
             if not files:
                 if slot == "home":
                     self.wall_label.setText(f"{label}: belum ada gambar")
@@ -7926,6 +8025,7 @@ class SettingsDialog(QDialog):
                     self.wall_label.setText(f"{label}: {'ikut Beranda' if home_active else 'belum ada gambar'}")
             else:
                 self.wall_label.setText(f"{label}: {len(files)} gambar")
+            self._refresh_thumbs(getattr(self, "wall_thumbs", None), files, active)
         except Exception:
             pass
 
@@ -7936,6 +8036,11 @@ class SettingsDialog(QDialog):
                 self.ss_label.setText(f"Slideshow: {len(photos)} foto")
             else:
                 self.ss_label.setText("Slideshow: belum ada foto")
+            self._refresh_thumbs(
+                getattr(self, "ss_thumbs", None),
+                photos,
+                self.conf.get("wallpaper_slideshow_active") or "",
+            )
         except Exception:
             pass
 
