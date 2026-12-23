@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 150
-DISPLAY_VERSION = "1.1.5"
+ADDON_VERSION = 151
+DISPLAY_VERSION = "1.1.6"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -4606,6 +4606,15 @@ def _style_stats_dialog(dlg):
                             b.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
                             if "pdf" in (b.text() or "").lower():
                                 b.setObjectName("mlStatsSave")
+                            else:
+                                try:
+                                    b.clicked.disconnect()
+                                except Exception:
+                                    pass
+                                try:
+                                    b.clicked.connect(lambda _checked=False, d=dlg: d.reject())
+                                except Exception:
+                                    pass
                             row.addWidget(b, 1)
                         v.addLayout(row)
                         button_box.hide()
