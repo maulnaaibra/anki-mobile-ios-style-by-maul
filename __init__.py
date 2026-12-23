@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 149
-DISPLAY_VERSION = "1.1.4"
+ADDON_VERSION = 150
+DISPLAY_VERSION = "1.1.5"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7985,11 +7985,7 @@ class SettingsDialog(QDialog):
                         y = max(0, (pm.height() - 62) // 2)
                         pm = pm.copy(x, y, 62, 62)
                     lab.setPixmap(pm)
-                border = (
-                    "2px solid #0a84ff"
-                    if active and n == active
-                    else "1px solid rgba(255,255,255,.18)"
-                )
+                border = "1px solid rgba(255,255,255,.18)"
                 lab.setStyleSheet(
                     "border: %s; border-radius: 10px; background: #2c2c2e;" % border
                 )
