@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 154
-DISPLAY_VERSION = "1.1.9"
+ADDON_VERSION = 155
+DISPLAY_VERSION = "1.1.10"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -5319,10 +5319,13 @@ def _install_drag_scroll(view, on_tap=None):
 
 
 def _grab_scroll_gesture(scroll_area):
-    """Pasang QScroller dengan gesture yang sesuai platform.
+    """Pasang QScroller untuk drag-scroll di area kosong/label.
 
-    Di iOS Qt mengirim touch event, jadi TouchGesture yang benar. Di desktop /
-    environment uji, mouse drag memakai LeftMouseButtonGesture.
+    Selalu pakai LeftMouseButtonGesture: pada Qt Widgets iOS, sentuhan
+    disintesis menjadi mouse event untuk child widget, sehingga slider/combo/
+    tombol tetap menerima drag/tap sendiri, sedangkan drag di latar/teks
+    diteruskan ke viewport dan menggulir halaman. TouchGesture sebelumnya
+    berebut gesture dengan slider interval sehingga terasa berat/tidak kepencet.
     """
     try:
         if scroll_area is None:
@@ -5335,16 +5338,9 @@ def _grab_scroll_gesture(scroll_area):
             QScroller.ungrabGesture(vp)
         except Exception:
             pass
-        try:
-            ios = bool(_is_ios_runtime())
-        except Exception:
-            ios = False
-        gesture = (
-            QScroller.ScrollerGestureType.TouchGesture
-            if ios
-            else QScroller.ScrollerGestureType.LeftMouseButtonGesture
+        QScroller.grabGesture(
+            vp, QScroller.ScrollerGestureType.LeftMouseButtonGesture
         )
-        QScroller.grabGesture(vp, gesture)
     except Exception:
         pass
 
@@ -7111,7 +7107,7 @@ def _filtered_deck_setup_suggest(dlg):
         popup.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         popup.setTextElideMode(Qt.TextElideMode.ElideRight)
         try:
-            QScroller.grabGesture(popup.viewport(), QScroller.ScrollerGestureType.TouchGesture)
+            _grab_scroll_gesture(popup)
         except Exception:
             pass
         ctrls = []
@@ -8065,11 +8061,19 @@ QComboBox QAbstractItemView {{
   background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']};
   selection-background-color: {c['blue']}; selection-color: #ffffff; outline: 0; padding: 4px;
 }}
-QSlider::groove:horizontal {{ height: 4px; background: {c['sep']}; border-radius: 2px; }}
-QSlider::sub-page:horizontal {{ background: {c['blue']}; border-radius: 2px; }}
-QSlider::handle:horizontal {{
-  background: #ffffff; border: 1px solid rgba(0, 0, 0, .18); width: 20px; margin: -9px 0; border-radius: 10px;
+QPushButton#mlSetStep {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
+  padding: 0; min-width: 44px; max-width: 44px; min-height: 44px; max-height: 44px;
+  font-size: 22px; font-weight: 500;
 }}
+QPushButton#mlSetStep:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QSlider {{ min-height: 36px; }}
+QSlider::groove:horizontal {{ height: 6px; background: {c['sep']}; border-radius: 3px; }}
+QSlider::sub-page:horizontal {{ background: {c['blue']}; border-radius: 3px; }}
+QSlider::handle:horizontal {{
+  background: #ffffff; border: 1px solid rgba(0, 0, 0, .18); width: 26px; height: 26px; margin: -10px 0; border-radius: 13px;
+}}
+QSlider::handle:horizontal:pressed {{ background: #f2f2f7; border-color: {c['blue']}; }}
 QScrollArea {{ border: none; background: transparent; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 QWidget#mlSetBody {{ background: transparent; }}
@@ -8083,6 +8087,86 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
   width: 0px; height: 0px; background: transparent; border: none;
 }}
 """
+
+
+def _confirm_remove_photo(parent, body_text):
+    try:
+        dlg = QDialog(parent)
+        dlg.setWindowTitle("Hapus Foto")
+        dlg.setModal(True)
+        c = _qt_palette(effective_dark())
+        dlg.setStyleSheet(
+            _titlebar_qss(c)
+            + f"""
+QDialog {{ background: {c['bg']}; }}
+QLabel#mlDelTitle {{ color: {c['text']}; font-size: 17px; font-weight: 700; background: transparent; }}
+QLabel#mlDelBody {{ color: {c['muted']}; font-size: 14px; font-weight: 500; background: transparent; }}
+"""
+        )
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(20, 18, 20, 16)
+        lay.setSpacing(12)
+        title = QLabel("Hapus foto ini?")
+        title.setObjectName("mlDelTitle")
+        lay.addWidget(title)
+        body = QLabel(body_text)
+        body.setObjectName("mlDelBody")
+        body.setWordWrap(True)
+        lay.addWidget(body)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        btn_no = QPushButton("Batal")
+        btn_yes = QPushButton("Hapus")
+        base = (
+            "QPushButton { border: none; border-radius: 12px; padding: 11px 16px; "
+            "min-height: 44px; font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; "
+            "font-size: 16px; font-weight: 600; } "
+        )
+        btn_no.setStyleSheet(
+            base
+            + f"QPushButton {{ background: {c['fill']}; color: {c['text']}; }} "
+            + f"QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}"
+        )
+        btn_yes.setStyleSheet(
+            base
+            + "QPushButton { background: #ff453a; color: #ffffff; } "
+            + f"QPushButton:pressed {{ background: {c['fill']}; color: {c['text']}; }}"
+        )
+        for b in (btn_no, btn_yes):
+            try:
+                b.setAutoDefault(False)
+                b.setDefault(False)
+            except Exception:
+                pass
+            b.setMinimumHeight(44)
+        try:
+            btn_no.setDefault(True)
+            btn_no.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            btn_yes.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        except Exception:
+            pass
+        row.addWidget(btn_no, 1)
+        row.addWidget(btn_yes, 1)
+        lay.addLayout(row)
+        btn_no.clicked.connect(dlg.reject)
+        btn_yes.clicked.connect(dlg.accept)
+        dlg.setMinimumWidth(320)
+        try:
+            _clamp_mobile_dialog(dlg)
+        except Exception:
+            pass
+        try:
+            _popup_fade_in(dlg, 110)
+        except Exception:
+            pass
+        try:
+            QTimer.singleShot(0, btn_no.setFocus)
+        except Exception:
+            pass
+        return dlg.exec() == QDialog.DialogCode.Accepted
+    except Exception:
+        log_error("confirm remove photo")
+        return False
 
 
 class SettingsDialog(QDialog):
@@ -8184,6 +8268,10 @@ class SettingsDialog(QDialog):
         self.wall_thumbs_lay.setSpacing(0)
         self.wall_thumbs.hide()
         v2.addWidget(self.wall_thumbs)
+        self.wall_hint = QLabel("Ketuk foto untuk menghapus")
+        self.wall_hint.setObjectName("mlSetHint")
+        self.wall_hint.hide()
+        v2.addWidget(self.wall_hint)
         row = QHBoxLayout()
         row.setSpacing(8)
         pick_btn = QPushButton("Tambah Gambar")
@@ -8226,6 +8314,10 @@ class SettingsDialog(QDialog):
         self.ss_thumbs_lay.setSpacing(0)
         self.ss_thumbs.hide()
         vs.addWidget(self.ss_thumbs)
+        self.ss_hint = QLabel("Ketuk foto untuk menghapus")
+        self.ss_hint.setObjectName("mlSetHint")
+        self.ss_hint.hide()
+        vs.addWidget(self.ss_hint)
         row_ss = QHBoxLayout()
         row_ss.setSpacing(8)
         ss_pick = QPushButton("Tambah Foto")
@@ -8240,8 +8332,18 @@ class SettingsDialog(QDialog):
         ss_reset.setObjectName("mlSetReset")
         ss_reset.clicked.connect(self.reset_slideshow)
         vs.addWidget(ss_reset)
+        try:
+            cur_int = int(self.conf.get("wallpaper_interval", 60) or 60)
+        except Exception:
+            cur_int = 60
+        cur_int = max(1, min(7200, cur_int))
+        if cur_int >= 60 and cur_int % 60 == 0:
+            unit_secs = 60
+        else:
+            unit_secs = 1
+        self._interval_unit = unit_secs
         head_int = QHBoxLayout()
-        head_int.setSpacing(8)
+        head_int.setSpacing(6)
         lbl_int = QLabel("Ganti tiap")
         head_int.addWidget(lbl_int)
         head_int.addStretch(1)
@@ -8249,48 +8351,81 @@ class SettingsDialog(QDialog):
         self.slideshow_val_label.setObjectName("mlSetValue")
         head_int.addWidget(self.slideshow_val_label)
         vs.addLayout(head_int)
+        unit_row = QHBoxLayout()
+        unit_row.setSpacing(6)
+        self.unit_sec_btn = QPushButton("Detik")
+        self.unit_min_btn = QPushButton("Menit")
+        for b, secs in ((self.unit_sec_btn, 1), (self.unit_min_btn, 60)):
+            b.setObjectName("mlSetSeg")
+            b.setCheckable(True)
+            b.setAutoExclusive(True)
+            b.setAutoDefault(False)
+            b.setDefault(False)
+            try:
+                b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            except Exception:
+                pass
+            b.setChecked(unit_secs == secs)
+            unit_row.addWidget(b, 1)
+        vs.addLayout(unit_row)
         self.slideshow_slider = QSlider(Qt.Orientation.Horizontal)
         self.slideshow_slider.setRange(1, 120)
-        self.slideshow_unit = QComboBox()
-        self.slideshow_unit.addItem("detik", 1)
-        self.slideshow_unit.addItem("menit", 60)
-        try:
-            cur_int = int(self.conf.get("wallpaper_interval", 60) or 60)
-        except Exception:
-            cur_int = 60
-        cur_int = max(1, min(7200, cur_int))
-        if cur_int >= 60 and cur_int % 60 == 0:
-            unit_idx, unit_secs = 1, 60
-        else:
-            unit_idx, unit_secs = 0, 1
-        self.slideshow_unit.setCurrentIndex(unit_idx)
+        self.slideshow_slider.setMinimumHeight(40)
         self.slideshow_slider.setValue(max(1, min(120, cur_int // unit_secs)))
 
         def _update_int_label(*_a):
             try:
                 val = int(self.slideshow_slider.value())
-                unit_txt = self.slideshow_unit.currentText()
+                unit_txt = "detik" if int(getattr(self, "_interval_unit", 1) or 1) == 1 else "menit"
                 self.slideshow_val_label.setText(f"{val} {unit_txt}")
             except Exception:
                 pass
 
         self.slideshow_slider.valueChanged.connect(_update_int_label)
-        self.slideshow_unit.currentIndexChanged.connect(_update_int_label)
+        self.unit_sec_btn.clicked.connect(
+            lambda _checked=False: self._set_interval_unit(1, _update_int_label)
+        )
+        self.unit_min_btn.clicked.connect(
+            lambda _checked=False: self._set_interval_unit(60, _update_int_label)
+        )
         _update_int_label()
         row_sl = QHBoxLayout()
         row_sl.setSpacing(8)
+        self.slideshow_minus = QPushButton("−")
+        self.slideshow_plus = QPushButton("+")
+        for b, delta in ((self.slideshow_minus, -1), (self.slideshow_plus, 1)):
+            b.setObjectName("mlSetStep")
+            b.setFixedSize(44, 44)
+            b.setAutoDefault(False)
+            b.setDefault(False)
+            try:
+                b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            except Exception:
+                pass
+            b.clicked.connect(
+                lambda _checked=False, d=delta: self.slideshow_slider.setValue(
+                    max(1, min(120, self.slideshow_slider.value() + d))
+                )
+            )
+        row_sl.addWidget(self.slideshow_minus, 0)
         row_sl.addWidget(self.slideshow_slider, 1)
-        row_sl.addWidget(self.slideshow_unit, 0)
+        row_sl.addWidget(self.slideshow_plus, 0)
         vs.addLayout(row_sl)
-
-        def _sync_int_enabled(on):
-            self.slideshow_slider.setEnabled(bool(on))
-            self.slideshow_unit.setEnabled(bool(on))
-            lbl_int.setEnabled(bool(on))
-            self.slideshow_val_label.setEnabled(bool(on))
-
-        self.slideshow_cb.toggled.connect(_sync_int_enabled)
-        _sync_int_enabled(self.slideshow_cb.isChecked())
+        # Interval selalu bisa diatur (tidak dikunci oleh checkbox); biar tidak
+        # terasa "tidak bisa dipencet" saat checkbox belum dicentang.
+        for _w in (
+            self.slideshow_slider,
+            self.unit_sec_btn,
+            self.unit_min_btn,
+            self.slideshow_minus,
+            self.slideshow_plus,
+            lbl_int,
+            self.slideshow_val_label,
+        ):
+            try:
+                _w.setEnabled(True)
+            except Exception:
+                pass
         self._update_slideshow_label()
         layout.addWidget(card_sl)
 
@@ -8317,6 +8452,7 @@ class SettingsDialog(QDialog):
             slider.setValue(max(lo, min(hi, default)))
             slider.setTickInterval(5)
             slider.setTickPosition(QSlider.TickPosition.NoTicks)
+            slider.setMinimumHeight(36)
             slider.valueChanged.connect(lambda v, l=val_lbl, s=suffix: l.setText(f"{v}{s}"))
             v3.addWidget(slider)
             setattr(self, attr, slider)
@@ -8354,6 +8490,14 @@ class SettingsDialog(QDialog):
         except Exception:
             pass
 
+    def _set_interval_unit(self, secs, update_cb=None):
+        try:
+            self._interval_unit = 60 if int(secs) == 60 else 1
+            if callable(update_cb):
+                update_cb()
+        except Exception:
+            pass
+
     def showEvent(self, ev):
         try:
             super().showEvent(ev)
@@ -8365,9 +8509,9 @@ class SettingsDialog(QDialog):
         except Exception:
             pass
 
-    def _refresh_thumbs(self, wrap, files, active=None):
+    def _refresh_thumbs(self, wrap, files, active=None, on_delete=None):
         try:
-            from aqt.qt import QGridLayout, QPixmap, QImageReader
+            from aqt.qt import QGridLayout, QPixmap, QImageReader, QToolButton, QIcon
             if wrap is None:
                 return
             lay = wrap.layout()
@@ -8405,9 +8549,11 @@ class SettingsDialog(QDialog):
             grid.setSpacing(6)
             cols = 4
             for i, n in enumerate(files):
-                lab = QLabel()
-                lab.setFixedSize(56, 56)
-                lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                btn = QToolButton()
+                btn.setFixedSize(56, 56)
+                btn.setIconSize(QSize(50, 50))
+                btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+                btn.setAutoRaise(False)
                 pm = QPixmap()
                 path = os.path.join(WEB_DIR, n)
                 try:
@@ -8441,13 +8587,33 @@ class SettingsDialog(QDialog):
                         x = max(0, (pm.width() - 56) // 2)
                         y = max(0, (pm.height() - 56) // 2)
                         pm = pm.copy(x, y, 56, 56)
-                    lab.setPixmap(pm)
+                    btn.setIcon(QIcon(pm))
                 border = "1px solid %s" % c["sep"]
-                lab.setStyleSheet(
-                    "border: %s; border-radius: 10px; background: %s;" % (border, c["card2"])
+                btn.setStyleSheet(
+                    "QToolButton { border: %s; border-radius: 10px; background: %s; padding: 0; } "
+                    "QToolButton:pressed { background: %s; }"
+                    % (border, c["card2"], c["fill"])
                 )
-                lab.setToolTip(n)
-                grid.addWidget(lab, i // cols, i % cols)
+                btn.setToolTip("Ketuk untuk menghapus foto")
+                if on_delete is not None:
+                    btn.clicked.connect(lambda _checked=False, fn=n: on_delete(fn))
+                badge = QLabel("×", btn)
+                badge.setFixedSize(18, 18)
+                badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                try:
+                    badge.setAttribute(
+                        Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+                    )
+                except Exception:
+                    pass
+                badge.setStyleSheet(
+                    "QLabel { background: #ff453a; color: #ffffff; "
+                    "border: 1.5px solid rgba(0,0,0,.35); border-radius: 9px; "
+                    "font-size: 12px; font-weight: 800; padding: 0; }"
+                )
+                badge.move(56 - 18 - 2, 2)
+                badge.show()
+                grid.addWidget(btn, i // cols, i % cols)
             row = QHBoxLayout()
             row.setContentsMargins(0, 0, 0, 0)
             row.setSpacing(0)
@@ -8496,7 +8662,17 @@ class SettingsDialog(QDialog):
                     self.wall_label.setText(f"{label}: {'ikut Beranda' if home_active else 'belum ada gambar'}")
             else:
                 self.wall_label.setText(f"{label}: {len(files)} gambar")
-            self._refresh_thumbs(getattr(self, "wall_thumbs", None), files, active)
+            try:
+                if getattr(self, "wall_hint", None) is not None:
+                    self.wall_hint.setVisible(bool(files))
+            except Exception:
+                pass
+            self._refresh_thumbs(
+                getattr(self, "wall_thumbs", None),
+                files,
+                active,
+                on_delete=self._remove_wall_photo,
+            )
         except Exception:
             pass
 
@@ -8507,10 +8683,16 @@ class SettingsDialog(QDialog):
                 self.ss_label.setText(f"Slideshow: {len(photos)} foto")
             else:
                 self.ss_label.setText("Slideshow: belum ada foto")
+            try:
+                if getattr(self, "ss_hint", None) is not None:
+                    self.ss_hint.setVisible(bool(photos))
+            except Exception:
+                pass
             self._refresh_thumbs(
                 getattr(self, "ss_thumbs", None),
                 photos,
                 self.conf.get("wallpaper_slideshow_active") or "",
+                on_delete=self._remove_slideshow_photo,
             )
         except Exception:
             pass
@@ -8628,6 +8810,59 @@ class SettingsDialog(QDialog):
                 self.pick_slideshow_photos()
         except Exception as e:
             show_error(self, "membuka galeri foto", e)
+
+    def _remove_slideshow_photo(self, name):
+        try:
+            photos = _slideshow_photo_list(self.conf)
+            if name not in photos:
+                return
+            if not _confirm_remove_photo(
+                self,
+                "Foto ini akan dihapus dari slideshow. Perubahan tersimpan setelah kamu menekan Simpan.",
+            ):
+                return
+            photos = [p for p in photos if p != name]
+            self.conf["wallpaper_slideshow_photos"] = photos
+            if self.conf.get("wallpaper_slideshow_active") not in photos:
+                self.conf["wallpaper_slideshow_active"] = photos[0] if photos else ""
+            try:
+                self._pending_delete_files.append(name)
+            except Exception:
+                pass
+            self._update_slideshow_label()
+        except Exception as e:
+            show_error(self, "menghapus foto slideshow", e)
+
+    def _remove_wall_photo(self, name):
+        try:
+            slot = getattr(self, "wp_slot", "home")
+            label = _WALLPAPER_SLOT_LABELS.get(slot, "Beranda")
+            slots = self._wp_slots()
+            entry = slots.get(slot) or {"list": [], "active": ""}
+            lst = list(entry.get("list") or [])
+            if name not in lst:
+                return
+            if not _confirm_remove_photo(
+                self,
+                f"Gambar ini akan dihapus dari {label}. Perubahan tersimpan setelah kamu menekan Simpan.",
+            ):
+                return
+            lst = [n for n in lst if n != name]
+            entry["list"] = lst
+            if entry.get("active") not in lst:
+                entry["active"] = lst[0] if lst else ""
+            slots[slot] = entry
+            self.conf["wallpaper_slots"] = slots
+            home = slots.get("home") or {}
+            self.conf["wallpaper"] = home.get("active") or ""
+            self.conf["wallpaper_list"] = list(home.get("list") or [])
+            try:
+                self._pending_delete_files.append(name)
+            except Exception:
+                pass
+            self._update_wall_label()
+        except Exception as e:
+            show_error(self, "menghapus wallpaper", e)
 
     def reset_slideshow(self):
         try:
@@ -8813,7 +9048,7 @@ class SettingsDialog(QDialog):
             self.conf["opacity"] = int(self.opacity_slider.value())
             self.conf["wallpaper_slideshow"] = bool(self.slideshow_cb.isChecked())
             try:
-                unit = int(self.slideshow_unit.currentData() or 1)
+                unit = int(getattr(self, "_interval_unit", 1) or 1)
                 val = int(self.slideshow_slider.value())
                 self.conf["wallpaper_interval"] = max(1, min(86400, val * unit))
             except Exception:
@@ -11454,11 +11689,19 @@ QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 2px; min-h
 QScrollBar:horizontal {{ height: 5px; background: transparent; margin: 0 2px; }}
 QScrollBar::handle:horizontal {{ background: {c['sep']}; border-radius: 2px; min-width: 24px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; background: transparent; }}
-QSlider::groove:horizontal {{ height: 4px; background: {c['sep']}; border-radius: 2px; }}
-QSlider::sub-page:horizontal {{ background: {c['blue']}; border-radius: 2px; }}
-QSlider::handle:horizontal {{
-  background: #ffffff; border: 1px solid rgba(0, 0, 0, .18); width: 20px; margin: -9px 0; border-radius: 10px;
+QPushButton#mlSetStep {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 12px;
+  padding: 0; min-width: 44px; max-width: 44px; min-height: 44px; max-height: 44px;
+  font-size: 22px; font-weight: 500;
 }}
+QPushButton#mlSetStep:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QSlider {{ min-height: 36px; }}
+QSlider::groove:horizontal {{ height: 6px; background: {c['sep']}; border-radius: 3px; }}
+QSlider::sub-page:horizontal {{ background: {c['blue']}; border-radius: 3px; }}
+QSlider::handle:horizontal {{
+  background: #ffffff; border: 1px solid rgba(0, 0, 0, .18); width: 26px; height: 26px; margin: -10px 0; border-radius: 13px;
+}}
+QSlider::handle:horizontal:pressed {{ background: #f2f2f7; border-color: {c['blue']}; }}
 QProgressBar {{
   background: {c['fill']}; border: none; border-radius: 6px; height: 8px; text-align: center; color: transparent;
 }}
