@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 147
-DISPLAY_VERSION = "1.1.2"
+ADDON_VERSION = 148
+DISPLAY_VERSION = "1.1.3"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -2452,16 +2452,16 @@ html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
 .toolbar .hitem.ml-nav-title {
   grid-column: 2;
   justify-self: center;
-  font-family: var(--ios-font) !important;
-  font-size: 26px !important;
-  font-weight: 700 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
   color: var(--ios-text) !important;
   padding: 6px 12px !important;
   margin: 0 !important;
   background: transparent !important;
   text-decoration: none !important;
   white-space: nowrap !important;
-  letter-spacing: -.2px;
+  letter-spacing: -.35px;
 }
 /* menu bar + switch bar tampil rapi di atas navbar */
 .ml-menu-bar { padding: 4px 10px 0 8px !important; }
@@ -2482,7 +2482,7 @@ html.ml-topbar-collapsed .toolbar { padding-top: 4px !important; }
   .toolbar { padding: 2px 10px 6px !important; }
   .toolbar .hitem.ml-nav-btn { width: 36px !important; height: 36px !important; min-width: 36px !important; }
   .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right { gap: 7px !important; }
-  .toolbar .hitem.ml-nav-title { font-size: 24px !important; }
+  .toolbar .hitem.ml-nav-title { font-size: 20px !important; }
   .ml-ac-bar { gap: 6px !important; font-size: 10px !important; }
 }
 """
