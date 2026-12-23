@@ -47,5 +47,7 @@
   "wallpaper_slideshow": false,
   "wallpaper_interval": 60,
   "wallpaper_list": [],
-  "wallpaper_slots": {}
+  "wallpaper_slots": {},
+  "wallpaper_slideshow_photos": [],
+  "wallpaper_slideshow_active": ""
 }

@@ -59,12 +59,12 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "wallpaper_slideshow_photos": [], "wallpaper_slideshow_active": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios"}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 143
-DISPLAY_VERSION = "1.0.73"
+ADDON_VERSION = 144
+DISPLAY_VERSION = "1.0.74"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -411,8 +411,28 @@ def _wallpaper_slot_for_context(context):
     return "home"
 
 
+def _slideshow_photo_list(conf):
+    out = []
+    try:
+        raw = conf.get("wallpaper_slideshow_photos")
+        if isinstance(raw, list):
+            for n in raw:
+                if isinstance(n, str) and n and n not in out and os.path.isfile(os.path.join(WEB_DIR, n)):
+                    out.append(n)
+    except Exception:
+        pass
+    return out
+
+
 def _wallpaper_active_for_slot(conf, slot="home"):
     try:
+        if conf.get("wallpaper_slideshow", False):
+            photos = _slideshow_photo_list(conf)
+            if photos:
+                act = conf.get("wallpaper_slideshow_active") or ""
+                if act in photos:
+                    return act
+                return photos[0]
         slots = _normalize_wallpaper_slots(conf)
         entry = slots.get(slot) or {}
         name = entry.get("active") or ""
@@ -496,28 +516,21 @@ def _wallpaper_slideshow_next():
         conf = get_conf()
         if not conf.get("wallpaper_enabled", True) or not conf.get("wallpaper_slideshow", False):
             return
-        slots = _normalize_wallpaper_slots(conf)
-        changed = False
-        for slot in _WALLPAPER_SLOTS:
-            d = slots.get(slot) or {}
-            files = d.get("list") or []
-            if len(files) >= 2:
-                cur = d.get("active") or ""
-                try:
-                    idx = files.index(cur)
-                except ValueError:
-                    idx = -1
-                nxt = files[(idx + 1) % len(files)]
-                if nxt != cur:
-                    d["active"] = nxt
-                    changed = True
-        if changed:
-            conf["wallpaper_slots"] = slots
-            home = slots.get("home") or {}
-            conf["wallpaper"] = home.get("active") or ""
-            conf["wallpaper_list"] = list(home.get("list") or [])
-            save_conf(conf)
-            _push_wallpaper_map(conf)
+        photos = _slideshow_photo_list(conf)
+        if len(photos) < 2:
+            return
+        cur = conf.get("wallpaper_slideshow_active") or ""
+        try:
+            idx = photos.index(cur)
+        except ValueError:
+            idx = -1
+        nxt = photos[(idx + 1) % len(photos)]
+        if nxt == cur:
+            return
+        conf["wallpaper_slideshow_photos"] = photos
+        conf["wallpaper_slideshow_active"] = nxt
+        save_conf(conf)
+        _push_wallpaper_map(conf)
     except Exception:
         log_error("wallpaper slideshow")
 
@@ -526,12 +539,11 @@ def _ensure_wallpaper_slideshow():
     global _wallpaper_timer
     try:
         conf = get_conf()
-        slots = _normalize_wallpaper_slots(conf)
-        any_multi = any(len((slots.get(k) or {}).get("list") or []) >= 2 for k in _WALLPAPER_SLOTS)
+        photos = _slideshow_photo_list(conf)
         active = bool(
             conf.get("wallpaper_enabled", True)
             and conf.get("wallpaper_slideshow", False)
-            and any_multi
+            and len(photos) >= 2
         )
         if not active:
             if _wallpaper_timer is not None:
@@ -7630,6 +7642,7 @@ QLabel {{ color: {c['text']}; font-size: 14px; background: transparent; }}
 QLabel#mlSetSection {{ color: {c['muted']}; font-size: 11px; font-weight: 800; letter-spacing: .6px; }}
 QLabel#mlSetValue {{ color: {c['text']}; font-size: 15px; font-weight: 600; }}
 QLabel#mlSetHint {{ color: {c['muted']}; font-size: 12px; }}
+QLabel#mlSetStatus {{ color: {c['text']}; font-size: 13px; font-weight: 500; padding: 2px 0 0 0; }}
 QCheckBox, QRadioButton {{ color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 3px 0; }}
 QCheckBox::indicator {{
   width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 6px; background: {c['card2']};
@@ -7717,9 +7730,10 @@ class SettingsDialog(QDialog):
             slot_row.addWidget(sb, 1)
             self.wp_slot_btns[key] = sb
         v2.addLayout(slot_row)
+        v2.addSpacing(2)
         self.wall_label = QLabel("")
         self.wall_label.setWordWrap(True)
-        self.wall_label.setObjectName("mlSetValue")
+        self.wall_label.setObjectName("mlSetStatus")
         v2.addWidget(self.wall_label)
         row = QHBoxLayout()
         row.setSpacing(8)
@@ -7738,7 +7752,7 @@ class SettingsDialog(QDialog):
         self._update_wall_label()
         layout.addWidget(card2)
 
-        # Card 2b: slideshow (fitur terpisah)
+        # Card 2b: slideshow (fitur terpisah, foto sendiri)
         card_sl, vs = make_card()
         sec_sl = QLabel("SLIDESHOW")
         sec_sl.setObjectName("mlSetSection")
@@ -7747,10 +7761,28 @@ class SettingsDialog(QDialog):
         self.slideshow_cb = QCheckBox("Aktifkan slideshow wallpaper otomatis")
         self.slideshow_cb.setChecked(bool(self.conf.get("wallpaper_slideshow", False)))
         vs.addWidget(self.slideshow_cb)
-        desc_sl = QLabel("Foto diambil dari daftar tiap halaman di atas (Beranda / Overview / Review). Minimal 2 foto di halaman tsb supaya berganti otomatis.")
+        desc_sl = QLabel("Foto slideshow punya daftar sendiri, tidak diambil dari Beranda / Overview / Review. Tambah foto di sini sesuka banyak.")
         desc_sl.setWordWrap(True)
         desc_sl.setObjectName("mlSetHint")
         vs.addWidget(desc_sl)
+        self.ss_label = QLabel("")
+        self.ss_label.setWordWrap(True)
+        self.ss_label.setObjectName("mlSetStatus")
+        vs.addWidget(self.ss_label)
+        row_ss = QHBoxLayout()
+        row_ss.setSpacing(8)
+        ss_pick = QPushButton("Tambah Foto")
+        ss_pick.clicked.connect(self.pick_slideshow_photos)
+        row_ss.addWidget(ss_pick, 1)
+        if is_mobile_device():
+            ss_gal = QPushButton("Galeri Foto")
+            ss_gal.clicked.connect(self.pick_slideshow_gallery)
+            row_ss.addWidget(ss_gal, 1)
+        vs.addLayout(row_ss)
+        ss_reset = QPushButton("Reset Slideshow")
+        ss_reset.setObjectName("mlSetReset")
+        ss_reset.clicked.connect(self.reset_slideshow)
+        vs.addWidget(ss_reset)
         head_int = QHBoxLayout()
         head_int.setSpacing(8)
         lbl_int = QLabel("Ganti tiap")
@@ -7802,6 +7834,7 @@ class SettingsDialog(QDialog):
 
         self.slideshow_cb.toggled.connect(_sync_int_enabled)
         _sync_int_enabled(self.slideshow_cb.isChecked())
+        self._update_slideshow_label()
         layout.addWidget(card_sl)
 
         # Card 3: slider
@@ -7882,22 +7915,162 @@ class SettingsDialog(QDialog):
             label = _WALLPAPER_SLOT_LABELS.get(slot, "Beranda")
             slots = self._wp_slots()
             files = list((slots.get(slot) or {}).get("list") or [])
-            active = (slots.get(slot) or {}).get("active") or ""
             if not files:
                 if slot == "home":
-                    self.wall_label.setText(f"{label}: (belum ada - pakai background iOS bawaan)")
+                    self.wall_label.setText(f"{label}: belum ada gambar")
                 else:
                     home_active = (slots.get("home") or {}).get("active") or ""
-                    if home_active:
-                        self.wall_label.setText(f"{label}: (ikut wallpaper Beranda)")
-                    else:
-                        self.wall_label.setText(f"{label}: (belum ada)")
-            elif len(files) == 1:
-                self.wall_label.setText(f"{label}: 1 gambar • aktif: {active or files[0]}")
+                    self.wall_label.setText(f"{label}: {'ikut Beranda' if home_active else 'belum ada gambar'}")
             else:
-                self.wall_label.setText(f"{label}: {len(files)} gambar • aktif: {active or files[0]}")
+                self.wall_label.setText(f"{label}: {len(files)} gambar")
         except Exception:
             pass
+
+    def _update_slideshow_label(self):
+        try:
+            photos = _slideshow_photo_list(self.conf)
+            if photos:
+                self.ss_label.setText(f"Slideshow: {len(photos)} foto")
+            else:
+                self.ss_label.setText("Slideshow: belum ada foto")
+        except Exception:
+            pass
+
+    def _apply_slideshow_image(self, img):
+        try:
+            if img is None or img.isNull():
+                QMessageBox.warning(
+                    self,
+                    "Philia UI Mobile",
+                    "Gambar tidak bisa dibaca. Coba pilih foto lain atau file JPG/PNG.",
+                )
+                return False
+            max_side = 2200
+            if img.width() > max_side or img.height() > max_side:
+                img = img.scaled(
+                    max_side,
+                    max_side,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            try:
+                names = set(f for f in os.listdir(WEB_DIR) if f.startswith("wallpaper_ss_"))
+            except Exception:
+                names = set()
+            for n in list(self.conf.get("wallpaper_slideshow_photos") or []):
+                if isinstance(n, str):
+                    names.add(n)
+            max_i = 0
+            for n in names:
+                m = re.match(r"wallpaper_ss_(\d+)\.", n)
+                if m:
+                    try:
+                        max_i = max(max_i, int(m.group(1)))
+                    except Exception:
+                        pass
+            idx = max_i + 1
+            dst_name = f"wallpaper_ss_{idx}.jpg"
+            dst = os.path.join(WEB_DIR, dst_name)
+            ok = img.save(dst, "JPEG", 92)
+            if not ok:
+                dst_name = f"wallpaper_ss_{idx}.png"
+                dst = os.path.join(WEB_DIR, dst_name)
+                ok = img.save(dst, "PNG")
+            if not ok:
+                QMessageBox.warning(self, "Philia UI Mobile", "Gagal menyimpan foto slideshow.")
+                return False
+            for f in os.listdir(WEB_DIR):
+                if f.startswith("wallpaper_blur"):
+                    try:
+                        os.remove(os.path.join(WEB_DIR, f))
+                    except Exception:
+                        pass
+            photos = _slideshow_photo_list(self.conf)
+            if dst_name not in photos:
+                photos.append(dst_name)
+            self.conf["wallpaper_slideshow_photos"] = photos
+            self.conf["wallpaper_slideshow_active"] = dst_name
+            self._update_slideshow_label()
+            return True
+        except Exception as e:
+            show_error(self, "menyimpan foto slideshow", e)
+            return False
+
+    def pick_slideshow_photos(self):
+        try:
+            paths = []
+            try:
+                paths, _ = QFileDialog.getOpenFileNames(
+                    self,
+                    "Tambah foto slideshow",
+                    os.path.expanduser("~"),
+                    "Gambar (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.heic *.heif)",
+                )
+            except Exception:
+                paths = []
+            if not paths:
+                path, _ = QFileDialog.getOpenFileName(
+                    self,
+                    "Tambah foto slideshow",
+                    os.path.expanduser("~"),
+                    "Gambar (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.heic *.heif)",
+                )
+                if path:
+                    paths = [path]
+            if not paths:
+                return
+            for path in paths:
+                img = _load_wallpaper_image(path)
+                if not self._apply_slideshow_image(img):
+                    break
+        except Exception as e:
+            show_error(self, "memilih foto slideshow", e)
+
+    def pick_slideshow_gallery(self):
+        def done(data, err):
+            try:
+                if err:
+                    QMessageBox.warning(self, "Philia UI Mobile", f"Gagal ambil foto: {err}")
+                    return
+                if data is None:
+                    return
+                img = QImage()
+                ok = img.loadFromData(data)
+                if not ok or img.isNull():
+                    QMessageBox.warning(self, "Philia UI Mobile", "Foto tidak bisa dibaca.")
+                    return
+                self._apply_slideshow_image(img)
+            except Exception as e:
+                show_error(self, "memproses foto slideshow", e)
+
+        try:
+            started = pick_from_photos_ios(done)
+            if not started:
+                self.pick_slideshow_photos()
+        except Exception as e:
+            show_error(self, "membuka galeri foto", e)
+
+    def reset_slideshow(self):
+        try:
+            photos = _slideshow_photo_list(self.conf)
+            self.conf["wallpaper_slideshow_photos"] = []
+            self.conf["wallpaper_slideshow_active"] = ""
+            for n in photos:
+                try:
+                    fp = os.path.join(WEB_DIR, n)
+                    if os.path.isfile(fp):
+                        os.remove(fp)
+                except Exception:
+                    pass
+            for f in os.listdir(WEB_DIR):
+                if f.startswith("wallpaper_blur"):
+                    try:
+                        os.remove(os.path.join(WEB_DIR, f))
+                    except Exception:
+                        pass
+            self._update_slideshow_label()
+        except Exception as e:
+            show_error(self, "reset slideshow", e)
 
     def _apply_image(self, img):
         try:
@@ -8030,7 +8203,7 @@ class SettingsDialog(QDialog):
             entry["list"] = []
             entry["active"] = ""
             slots[slot] = entry
-            used = set()
+            used = set(_slideshow_photo_list(self.conf))
             for k in _WALLPAPER_SLOTS:
                 for n in (slots.get(k) or {}).get("list") or []:
                     used.add(n)
@@ -8077,6 +8250,13 @@ class SettingsDialog(QDialog):
             home = slots.get("home") or {}
             self.conf["wallpaper"] = home.get("active") or ""
             self.conf["wallpaper_list"] = list(home.get("list") or [])
+            photos = _slideshow_photo_list(self.conf)
+            self.conf["wallpaper_slideshow_photos"] = photos
+            act = self.conf.get("wallpaper_slideshow_active") or ""
+            if photos and act not in photos:
+                self.conf["wallpaper_slideshow_active"] = photos[0]
+            elif not photos:
+                self.conf["wallpaper_slideshow_active"] = ""
             save_conf(self.conf)
             self.accept()
         except Exception as e:
