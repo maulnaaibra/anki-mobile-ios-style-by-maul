@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 151
-DISPLAY_VERSION = "1.1.6"
+ADDON_VERSION = 152
+DISPLAY_VERSION = "1.1.7"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -725,6 +725,25 @@ input, textarea, [contenteditable="true"] {
   background: var(--ios-card) !important;
   font-weight: 700 !important;
 }
+@media (max-height: 620px) {
+  #ml-sheet .ml-sheet-btn {
+    padding: 9px 10px !important;
+    margin: 1px 0 !important;
+    font-size: 15px !important;
+  }
+  #ml-sheet .ml-sheet-title { padding: 6px 10px 3px !important; font-size: 12px !important; }
+  #ml-sheet .ml-sheet-cancel { margin-top: 2px !important; }
+}
+@media (max-height: 470px) {
+  #ml-sheet .ml-sheet-btn {
+    padding: 6px 8px !important;
+    margin: 0 !important;
+    font-size: 14px !important;
+  }
+  #ml-sheet .ml-sheet-title { padding: 4px 8px 2px !important; font-size: 11px !important; }
+  #ml-sheet .ml-sheet-cancel { margin-top: 1px !important; }
+  #ml-sheet-overlay { padding-bottom: calc(6px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important; }
+}
 #ml-floating-bar {
   position: fixed !important;
   left: 0 !important;
@@ -792,6 +811,21 @@ html:not(.ml-dark) #ml-floating-bar button.ml-float-pill {
   box-sizing: border-box !important;
 }
 html:not(.ml-dark) #ml-floating-bar img.ml-float-philia-logo { border-color: rgba(0, 0, 0, .14) !important; }
+@media (max-width: 370px) {
+  #ml-floating-bar {
+    gap: 8px !important;
+    padding: 0 calc(12px + var(--ml-safe-right, 0px)) 0 calc(12px + var(--ml-safe-left, 0px)) !important;
+    bottom: calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
+  }
+  #ml-floating-bar button.ml-float-pill {
+    min-height: 42px !important;
+    padding: 0 13px !important;
+    gap: 5px !important;
+    font-size: 14px !important;
+  }
+  #ml-floating-bar button.ml-float-pill svg { width: 17px !important; height: 17px !important; }
+  #ml-floating-bar .ml-float-plus { font-size: 15px !important; }
+}
 """
 
 
@@ -1036,7 +1070,7 @@ html body.card {
 }
 #ml-review-topbar-wrap.ml-stuck {
   background: var(--ios-bg) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .22) !important;
+  box-shadow: 0 -12px 0 0 var(--ios-bg), 0 4px 14px rgba(0, 0, 0, .22) !important;
 }
 #ml-review-topbar {
   position: static !important;
@@ -2054,6 +2088,25 @@ html.ml-dark tr.deck.ml-selected { background: rgba(10, 132, 255, .28) !importan
   background: var(--ios-card) !important;
   font-weight: 700 !important;
 }
+@media (max-height: 620px) {
+  #ml-sheet .ml-sheet-btn {
+    padding: 9px 10px !important;
+    margin: 1px 0 !important;
+    font-size: 15px !important;
+  }
+  #ml-sheet .ml-sheet-title { padding: 6px 10px 3px !important; font-size: 12px !important; }
+  #ml-sheet .ml-sheet-cancel { margin-top: 2px !important; }
+}
+@media (max-height: 470px) {
+  #ml-sheet .ml-sheet-btn {
+    padding: 6px 8px !important;
+    margin: 0 !important;
+    font-size: 14px !important;
+  }
+  #ml-sheet .ml-sheet-title { padding: 4px 8px 2px !important; font-size: 11px !important; }
+  #ml-sheet .ml-sheet-cancel { margin-top: 1px !important; }
+  #ml-sheet-overlay { padding-bottom: calc(6px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important; }
+}
 
 """
 
@@ -2652,6 +2705,25 @@ html:not(.ml-dark) #ml-bottom-pills img.ml-philia-logo { border-color: rgba(0, 0
   border: none !important;
   background: var(--ios-card) !important;
   font-weight: 700 !important;
+}
+@media (max-height: 620px) {
+  #ml-sheet .ml-sheet-btn {
+    padding: 9px 10px !important;
+    margin: 1px 0 !important;
+    font-size: 15px !important;
+  }
+  #ml-sheet .ml-sheet-title { padding: 6px 10px 3px !important; font-size: 12px !important; }
+  #ml-sheet .ml-sheet-cancel { margin-top: 2px !important; }
+}
+@media (max-height: 470px) {
+  #ml-sheet .ml-sheet-btn {
+    padding: 6px 8px !important;
+    margin: 0 !important;
+    font-size: 14px !important;
+  }
+  #ml-sheet .ml-sheet-title { padding: 4px 8px 2px !important; font-size: 11px !important; }
+  #ml-sheet .ml-sheet-cancel { margin-top: 1px !important; }
+  #ml-sheet-overlay { padding-bottom: calc(6px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important; }
 }
 """
 
@@ -4668,6 +4740,7 @@ def _style_stats_dialog(dlg):
                     pass
         except Exception:
             pass
+        _schedule_clamp_mobile(dlg)
     except Exception:
         log_error("stats dialog style")
 
@@ -5234,6 +5307,37 @@ def _install_drag_scroll(view, on_tap=None):
         pass
 
 
+def _grab_scroll_gesture(scroll_area):
+    """Pasang QScroller dengan gesture yang sesuai platform.
+
+    Di iOS Qt mengirim touch event, jadi TouchGesture yang benar. Di desktop /
+    environment uji, mouse drag memakai LeftMouseButtonGesture.
+    """
+    try:
+        if scroll_area is None:
+            return
+        from aqt.qt import QScroller
+        vp = scroll_area.viewport() if hasattr(scroll_area, "viewport") else scroll_area
+        if vp is None:
+            return
+        try:
+            QScroller.ungrabGesture(vp)
+        except Exception:
+            pass
+        try:
+            ios = bool(_is_ios_runtime())
+        except Exception:
+            ios = False
+        gesture = (
+            QScroller.ScrollerGestureType.TouchGesture
+            if ios
+            else QScroller.ScrollerGestureType.LeftMouseButtonGesture
+        )
+        QScroller.grabGesture(vp, gesture)
+    except Exception:
+        pass
+
+
 def _browser_qss(c):
     return _titlebar_qss(c) + f"""
 QMainWindow, QWidget#centralwidget {{ background: {c['bg']} !important; }}
@@ -5596,6 +5700,7 @@ def _style_deck_options_dialog(w):
                 web.setZoomFactor(1.0)
             except Exception:
                 pass
+        _schedule_clamp_mobile(w)
     except Exception:
         pass
 
@@ -6188,7 +6293,7 @@ def _layout_metrics():
         tv = getattr(mw, "toolbarWeb", None)
         wh = max(0, int(wv.height())) if wv is not None else 0
         bh = 0
-        if bv is not None and bv.isVisible() and not getattr(bv, "hidden", False):
+        if bv is not None and bv.isVisible():
             try:
                 bh = max(0, int(bv.height()))
             except Exception:
@@ -6489,11 +6594,55 @@ def _refit_bottom_bar():
         pass
 
 
+def _ensure_review_bottom_bar():
+    """Di iOS tidak ada hover, jadi bottom bar review tidak boleh auto-hide.
+
+    Preferensi desktop 'Hide bottom bar during review' mengandalkan mouse
+    masuk ke area bawah untuk menampilkan bar kembali. Di layar sentuh bar
+    bisa hilang permanen sehingga Show Answer / Again / Good tidak bisa
+    ditekan. Paksa selalu tampil selama state review di mobile.
+    """
+    try:
+        if not is_mobile_device() or not _style_active():
+            return
+        if getattr(mw, "state", "") != "review":
+            return
+        pm = getattr(mw, "pm", None)
+        if pm is not None and hasattr(pm, "hide_bottom_bar"):
+            try:
+                if pm.hide_bottom_bar():
+                    if hasattr(pm, "set_hide_bottom_bar"):
+                        pm.set_hide_bottom_bar(False)
+            except Exception:
+                pass
+        bw = getattr(mw, "bottomWeb", None)
+        if bw is None:
+            return
+        try:
+            if getattr(bw, "hidden", False) or not bw.isVisible():
+                try:
+                    bw.show()
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        try:
+            if int(bw.height()) <= 1:
+                bw.adjustHeightToFit()
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
 def _open_add_sheet():
     try:
-        web = getattr(mw, "web", None)
-        if web is None:
-            web = getattr(getattr(mw, "deckBrowser", None), "web", None)
+        dbweb = getattr(getattr(mw, "deckBrowser", None), "web", None)
+        mainweb = getattr(mw, "web", None)
+        if getattr(mw, "state", "") == "deckBrowser":
+            web = dbweb if dbweb is not None else mainweb
+        else:
+            web = mainweb if mainweb is not None else dbweb
         if web is not None:
             web.eval("window.__mlOpenAddSheet && window.__mlOpenAddSheet();")
     except Exception:
@@ -6514,17 +6663,21 @@ def _reflow_filtered_deck_grid(form, grid_name, search_name, btn_name, label_lim
         for w in (search, btn, label_limit, spin, label_order, combo):
             if w is not None:
                 grid.removeWidget(w)
-        grid.setHorizontalSpacing(6)
+        grid.setHorizontalSpacing(5)
         grid.setVerticalSpacing(6)
         try:
-            grid.setContentsMargins(10, 10, 10, 10)
+            grid.setContentsMargins(6, 8, 6, 8)
         except Exception:
             pass
         if search is not None:
+            try:
+                search.setMinimumWidth(0)
+            except Exception:
+                pass
             grid.addWidget(search, 1, 0, 1, 5)
         if btn is not None:
             try:
-                btn.setFixedWidth(76)
+                btn.setFixedWidth(70)
             except Exception:
                 pass
             grid.addWidget(btn, 1, 5, 1, 1)
@@ -6532,7 +6685,7 @@ def _reflow_filtered_deck_grid(form, grid_name, search_name, btn_name, label_lim
             grid.addWidget(label_limit, 2, 0, 1, 1)
         if spin is not None:
             try:
-                spin.setFixedWidth(62)
+                spin.setFixedWidth(60)
             except Exception:
                 pass
             grid.addWidget(spin, 2, 1, 1, 1)
@@ -6540,8 +6693,16 @@ def _reflow_filtered_deck_grid(form, grid_name, search_name, btn_name, label_lim
             grid.addWidget(label_order, 2, 2, 1, 1)
         if combo is not None:
             try:
-                from aqt.qt import QSizePolicy
-                combo.setMinimumWidth(72)
+                from aqt.qt import QSizePolicy, QComboBox
+                combo.setMinimumWidth(64)
+                combo.setMaximumWidth(16777215)
+                try:
+                    combo.setSizeAdjustPolicy(
+                        QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+                    )
+                    combo.setMinimumContentsLength(6)
+                except Exception:
+                    pass
                 combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             except Exception:
                 pass
@@ -6659,9 +6820,15 @@ def _filtered_deck_wrap_scroll(dlg):
             pass
         content = QWidget()
         content.setObjectName("mlFilterContent")
+        content.setAutoFillBackground(False)
         cl = QVBoxLayout(content)
-        cl.setContentsMargins(10, 4, 10, 6)
+        cl.setContentsMargins(8, 4, 8, 6)
         cl.setSpacing(8)
+        try:
+            from aqt.qt import QLayout
+            cl.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+        except Exception:
+            pass
         for w in groups:
             cl.addWidget(w)
         if hint_btn is not None:
@@ -6677,7 +6844,12 @@ def _filtered_deck_wrap_scroll(dlg):
         except Exception:
             pass
         try:
-            QScroller.grabGesture(scroll.viewport(), QScroller.ScrollerGestureType.TouchGesture)
+            scroll.viewport().setAutoFillBackground(False)
+            scroll.setAutoFillBackground(False)
+        except Exception:
+            pass
+        try:
+            _grab_scroll_gesture(scroll)
         except Exception:
             pass
         lay.setContentsMargins(0, 0, 0, 0)
@@ -6959,6 +7131,58 @@ def _prepare_filtered_deck_dialog(dlg, search=None):
                     ww.setMinimumWidth(0)
                 except Exception:
                     pass
+            # Label ringkas agar dialog muat di layar iPhone 320-390px tanpa
+            # memotong teks di sisi kanan.
+            for attr, short, full in [
+                ("resched", "Reschedule based on my answers", "Reschedule cards based on my answers in this deck"),
+                ("secondFilter", "Enable second filter", "Enable second filter"),
+                ("allow_empty", "Create deck even if empty", "Create/update this deck even if empty"),
+                ("search_button", "Search", "Search"),
+                ("search_button_2", "Search", "Search"),
+                ("hint_button", "Show excluded cards", "Show any excluded cards"),
+            ]:
+                try:
+                    ww2 = getattr(form, attr, None)
+                    if ww2 is not None and hasattr(ww2, "setText"):
+                        if attr in ("resched", "allow_empty", "hint_button"):
+                            ww2.setText(short)
+                            ww2.setToolTip(full)
+                        else:
+                            # tombol sudah pendek; jangan ubah label asli bila beda
+                            if hasattr(ww2, "toolTip") and full:
+                                ww2.setToolTip(full)
+                except Exception:
+                    pass
+            for attr, short in [("label_5", "Limit"), ("label_6", "Limit"), ("label", "selected by"), ("label_4", "selected by")]:
+                try:
+                    ww2 = getattr(form, attr, None)
+                    if ww2 is not None and hasattr(ww2, "setText"):
+                        orig = (ww2.text() or "")
+                        if len(orig) > len(short):
+                            if not hasattr(ww2, "_ml_pref_full_text"):
+                                ww2._ml_pref_full_text = orig
+                                ww2.setToolTip(orig)
+                            ww2.setText(short)
+                except Exception:
+                    pass
+            try:
+                form.gridLayout.invalidate()
+                form.gridLayout_3.invalidate()
+            except Exception:
+                pass
+            try:
+                from aqt.qt import QGroupBox as _QGroupBox
+            except Exception:
+                _QGroupBox = None
+            for gb in (dlg.findChildren(_QGroupBox) if _QGroupBox is not None else []):
+                try:
+                    lay_gb = gb.layout()
+                    if lay_gb is not None:
+                        gm = lay_gb.contentsMargins()
+                        if gm.left() > 4 or gm.right() > 4:
+                            lay_gb.setContentsMargins(4, gm.top(), 4, gm.bottom())
+                except Exception:
+                    pass
         _filtered_deck_wrap_scroll(dlg)
         try:
             c = _qt_palette(effective_dark())
@@ -6971,12 +7195,15 @@ def _prepare_filtered_deck_dialog(dlg, search=None):
             scr = QApplication.primaryScreen()
             sw = scr.availableGeometry().width() if scr is not None else 0
             sh = scr.availableGeometry().height() if scr is not None else 0
-            if sw and sw <= 600:
+            if sw:
                 dlg.setMinimumWidth(0)
                 dlg.setMinimumHeight(0)
-                dlg.setMaximumWidth(sw)
+                # Jangan biarkan dialog lebih lebar/tinggi dari layar.
+                nw = min(526, sw)
+                nh = min(620, max(360, sh - 20))
                 try:
-                    dlg.resize(sw, min(620, max(380, sh - 140)))
+                    dlg.setMaximumWidth(sw)
+                    dlg.resize(nw, nh)
                 except Exception:
                     pass
         except Exception:
@@ -7106,6 +7333,12 @@ def on_js_message(handled, message, context):
             return (True, None)
         if isinstance(message, str) and message == "ml_wallpaper_settings":
             QTimer.singleShot(0, open_settings)
+            return (True, None)
+        if isinstance(message, str) and message == "ml_add_card":
+            QTimer.singleShot(0, lambda: mw.onAddCard())
+            return (True, None)
+        if isinstance(message, str) and message == "ml_export":
+            QTimer.singleShot(0, lambda: mw.onExport())
             return (True, None)
         if isinstance(message, str) and message == "ml_addsheet":
             QTimer.singleShot(0, _open_add_sheet)
@@ -7642,6 +7875,9 @@ def _settings_dialog_qss(c):
     except Exception:
         pass
     check_path = os.path.join(WEB_DIR, "ml_check_white.svg").replace("\\", "/")
+    chev_path = os.path.join(
+        WEB_DIR, "ml_chev_dark.svg" if effective_dark() else "ml_chev_light.svg"
+    ).replace("\\", "/")
     return _titlebar_qss(c) + f"""
 QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
 QWidget#mlSetCard {{
@@ -7682,6 +7918,7 @@ QComboBox {{
   padding: 8px 10px; min-height: 36px; font-size: 14px; font-weight: 600;
 }}
 QComboBox::drop-down {{ border: none; width: 22px; background: transparent; }}
+QComboBox::down-arrow {{ image: url({chev_path}); width: 11px; height: 11px; }}
 QSpinBox {{
   background: {c['fill']}; color: {c['text']}; border: none; border-radius: 10px;
   padding: 8px 10px; min-height: 36px; font-size: 14px; font-weight: 600;
@@ -7802,7 +8039,7 @@ class SettingsDialog(QDialog):
         sec_sl.setObjectName("mlSetSection")
         vs.addWidget(sec_sl)
         from aqt.qt import QComboBox
-        self.slideshow_cb = QCheckBox("Aktifkan slideshow wallpaper otomatis")
+        self.slideshow_cb = QCheckBox("Aktifkan slideshow otomatis")
         self.slideshow_cb.setChecked(bool(self.conf.get("wallpaper_slideshow", False)))
         vs.addWidget(self.slideshow_cb)
         desc_sl = QLabel("Foto slideshow punya daftar sendiri, tidak diambil dari Beranda / Overview / Review. Tambah foto di sini sesuka banyak.")
@@ -7938,15 +8175,7 @@ class SettingsDialog(QDialog):
         outer.addWidget(btn_wrap, 0)
         try:
             self._scroll.show()
-            try:
-                from aqt.qt import QScroller
-                QScroller.ungrabGesture(self._scroll.viewport())
-                QScroller.grabGesture(
-                    self._scroll.viewport(),
-                    QScroller.ScrollerGestureType.LeftMouseButtonGesture,
-                )
-            except Exception:
-                pass
+            _grab_scroll_gesture(self._scroll)
         except Exception:
             pass
 
@@ -7955,52 +8184,93 @@ class SettingsDialog(QDialog):
 
     def _refresh_thumbs(self, wrap, files, active=None):
         try:
-            from aqt.qt import QGridLayout, QPixmap
+            from aqt.qt import QGridLayout, QPixmap, QImageReader
+            if wrap is None:
+                return
             lay = wrap.layout()
-            while lay is not None and lay.count():
-                it = lay.takeAt(0)
-                w = it.widget()
-                if w is not None:
-                    w.deleteLater()
-                else:
-                    sub = it.layout()
-                    if sub is not None:
-                        while sub.count():
-                            it2 = sub.takeAt(0)
-                            w2 = it2.widget()
-                            if w2 is not None:
-                                w2.deleteLater()
+            if lay is None:
+                return
+
+            def _clear_layout(l):
+                while l is not None and l.count():
+                    it = l.takeAt(0)
+                    if it is None:
+                        continue
+                    w = it.widget()
+                    if w is not None:
+                        try:
+                            w.setParent(None)
+                        except Exception:
+                            pass
+                        w.deleteLater()
+                    else:
+                        sub = it.layout()
+                        if sub is not None:
+                            _clear_layout(sub)
+                            try:
+                                sub.deleteLater()
+                            except Exception:
+                                pass
+
+            _clear_layout(lay)
             if not files:
                 wrap.hide()
                 return
+            c = _qt_palette(effective_dark())
             grid = QGridLayout()
             grid.setContentsMargins(0, 0, 0, 0)
             grid.setSpacing(6)
             cols = 4
             for i, n in enumerate(files):
                 lab = QLabel()
-                lab.setFixedSize(62, 62)
+                lab.setFixedSize(56, 56)
                 lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                pm = QPixmap(os.path.join(WEB_DIR, n))
+                pm = QPixmap()
+                path = os.path.join(WEB_DIR, n)
+                try:
+                    # Decode langsung di ukuran thumbnail supaya daftar foto
+                    # banyak tidak berat / kedap-kedip saat dibuka.
+                    rd = QImageReader(path)
+                    sz = rd.size()
+                    if sz.isValid() and sz.width() > 0 and sz.height() > 0:
+                        scaled = sz.scaled(
+                            56,
+                            56,
+                            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                        )
+                        rd.setScaledSize(scaled)
+                        img = rd.read()
+                        if not img.isNull():
+                            pm = QPixmap.fromImage(img)
+                except Exception:
+                    pm = QPixmap()
+                if pm.isNull():
+                    pm = QPixmap(path)
                 if not pm.isNull():
-                    pm = pm.scaled(
-                        62,
-                        62,
-                        Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                        Qt.TransformationMode.SmoothTransformation,
-                    )
-                    if pm.width() > 62 or pm.height() > 62:
-                        x = max(0, (pm.width() - 62) // 2)
-                        y = max(0, (pm.height() - 62) // 2)
-                        pm = pm.copy(x, y, 62, 62)
+                    if pm.width() > 56 or pm.height() > 56:
+                        pm = pm.scaled(
+                            56,
+                            56,
+                            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                            Qt.TransformationMode.SmoothTransformation,
+                        )
+                    if pm.width() > 56 or pm.height() > 56:
+                        x = max(0, (pm.width() - 56) // 2)
+                        y = max(0, (pm.height() - 56) // 2)
+                        pm = pm.copy(x, y, 56, 56)
                     lab.setPixmap(pm)
-                border = "1px solid rgba(255,255,255,.18)"
+                border = "1px solid %s" % c["sep"]
                 lab.setStyleSheet(
-                    "border: %s; border-radius: 10px; background: #2c2c2e;" % border
+                    "border: %s; border-radius: 10px; background: %s;" % (border, c["card2"])
                 )
                 lab.setToolTip(n)
                 grid.addWidget(lab, i // cols, i % cols)
-            lay.addLayout(grid)
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(0)
+            row.addLayout(grid)
+            row.addStretch(1)
+            lay.addLayout(row)
             wrap.show()
         except Exception:
             pass
@@ -8398,6 +8668,16 @@ def open_settings():
             bool(c0.get("mobile_only", True)),
         )
         dlg = SettingsDialog(mw)
+        try:
+            scr = QApplication.primaryScreen()
+            if scr is not None:
+                g = scr.availableGeometry()
+                if g.width() > 0 and g.height() > 0:
+                    nw = min(520, max(300, g.width()))
+                    nh = min(844, max(360, g.height()))
+                    dlg.resize(nw, nh)
+        except Exception:
+            pass
         dlg.exec()
         c1 = get_conf()
         after = (
@@ -10546,6 +10826,12 @@ def on_state_did_change(new_state, old_state):
         QTimer.singleShot(350, _update_topbar_for_state)
         for _d in (120, 350, 700):
             QTimer.singleShot(_d, lambda: _publish_safe_vars(True))
+        if new_state == "review":
+            _ensure_review_bottom_bar()
+            for _rd in (40, 140, 320, 650):
+                QTimer.singleShot(_rd, _ensure_review_bottom_bar)
+            for _rd in (80, 220, 500):
+                QTimer.singleShot(_rd, _refit_bottom_bar)
     except Exception:
         pass
 
@@ -10567,7 +10853,16 @@ def _mobile_ui_tick():
             except Exception:
                 pass
             _style_external_mobile_windows()
+            _relax_mobile_main_widths()
             _update_topbar_for_state()
+            if getattr(mw, "state", "") == "review":
+                try:
+                    bw = getattr(mw, "bottomWeb", None)
+                    if bw is not None and (getattr(bw, "hidden", False) or int(bw.height()) <= 1):
+                        _ensure_review_bottom_bar()
+                except Exception:
+                    pass
+            _elide_addcards_deck_buttons()
             try:
                 if getattr(mw, "_ml_global_qss_dark", None) != effective_dark():
                     _apply_global_qt_theme()
@@ -10611,6 +10906,85 @@ def _hide_all_splitters():
         if not is_mobile_device() or not _use_ios_ui():
             return
         _hide_splitters_in(getattr(mw, "centralWidget", lambda: None)())
+    except Exception:
+        pass
+
+
+def _relax_mobile_main_widths():
+    """Lepaskan minimum width 400px bawaan Anki agar layar iPhone 390/393/375
+    tidak memotong sisi kanan deck browser / bottom bar / topbar."""
+    try:
+        if not is_mobile_device():
+            return
+        try:
+            mw.setMinimumWidth(0)
+        except Exception:
+            pass
+        cw = getattr(mw, "centralWidget", lambda: None)()
+        if cw is not None:
+            try:
+                cw.setMinimumSize(0, 0)
+                cw.setMinimumWidth(0)
+            except Exception:
+                pass
+        seen = set()
+        candidates = [
+            getattr(mw, "web", None),
+            getattr(getattr(mw, "deckBrowser", None), "web", None),
+            getattr(mw, "bottomWeb", None),
+            getattr(mw, "toolbarWeb", None),
+        ]
+        for obj in candidates:
+            if obj is None or id(obj) in seen:
+                continue
+            seen.add(id(obj))
+            try:
+                obj.setMinimumWidth(0)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _elide_addcards_deck_buttons():
+    try:
+        if not is_mobile_device():
+            return
+        from aqt.qt import QPushButton
+        for win in QApplication.topLevelWidgets():
+            try:
+                if not win.isVisible() or type(win).__name__ != "AddCards":
+                    continue
+                area = win.findChild(QWidget, "deckArea")
+                if area is None:
+                    continue
+                for btn in area.findChildren(QPushButton):
+                    try:
+                        if not btn.isVisible():
+                            continue
+                        cur = btn.text() or ""
+                        full = getattr(btn, "_ml_full_text", None)
+                        elided = getattr(btn, "_ml_elided_text", None)
+                        if full is None or (cur != elided and cur != full):
+                            full = cur
+                        if not full:
+                            continue
+                        avail = max(24, int(btn.width()) - 36)
+                        elided_new = btn.fontMetrics().elidedText(
+                            full, Qt.TextElideMode.ElideRight, avail
+                        )
+                        if elided_new.endswith("…"):
+                            base = elided_new[:-1].rstrip(" .,;:-")
+                            elided_new = base + "…"
+                        btn._ml_full_text = full
+                        btn._ml_elided_text = elided_new
+                        if cur != elided_new:
+                            btn.setText(elided_new)
+                        btn.setToolTip(full)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
     except Exception:
         pass
 
@@ -10917,6 +11291,55 @@ QDockWidget::title {{ background: {c['bar']}; padding: 6px; }}
 _GENERIC_SKIP_CLASSES = ("Browser", "NewDeckStats", "StudyDeck", "SettingsDialog", "Preferences", "AddonsDialog", "Leaderboard", "DeckOptionsDialog", "FilteredDeckConfigDialog")
 
 
+def _clamp_mobile_dialog(w, max_w=620, max_h=900):
+    """Batasi dialog mobile agar tidak lebih lebar/tinggi dari layar ponsel.
+
+    Di iOS/Kioku window manager biasanya sudah mengatur; ini fallback untuk
+    Android/desktop mobile_only atau dialog yang belum diatur manager.
+    """
+    try:
+        if w is None or not is_mobile_device():
+            return
+        scr = QApplication.primaryScreen()
+        if scr is None:
+            return
+        g = scr.availableGeometry()
+        if g.width() <= 0 or g.height() <= 0:
+            return
+        # Hanya clamp di layar ponsel/tab kecil; layar desktop lebar dibiarkan.
+        if g.width() > max_w and g.height() > max_h:
+            return
+        try:
+            if int(w.width()) <= 50 or int(w.height()) <= 50:
+                return
+        except Exception:
+            return
+        nw = min(int(w.width()), int(g.width()))
+        nh = min(int(w.height()), int(g.height()))
+        if nw < 280 and g.width() >= 280:
+            nw = min(280, int(g.width()))
+        if nh < 240 and g.height() >= 240:
+            nh = min(240, int(g.height()))
+        if (nw, nh) != (int(w.width()), int(w.height())):
+            try:
+                w.resize(nw, nh)
+            except Exception:
+                pass
+        fr = w.frameGeometry()
+        if fr.width() > g.width() + 2 or fr.height() > g.height() + 2 or fr.x() < g.x() - 20 or fr.y() < g.y() - 20:
+            try:
+                w.move(g.x(), g.y())
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _schedule_clamp_mobile(w):
+    for _cd in (0, 120, 350):
+        QTimer.singleShot(_cd, lambda ww=w: _clamp_mobile_dialog(ww))
+
+
 def _style_generic_window(w):
     try:
         if w is None or w is mw or not is_mobile_device() or not _use_ios_ui():
@@ -10934,6 +11357,7 @@ def _style_generic_window(w):
         if getattr(w, "_ml_generic_qss", None) != qss:
             w._ml_generic_qss = qss
             w.setStyleSheet(qss)
+        _schedule_clamp_mobile(w)
     except Exception:
         pass
 
@@ -11005,6 +11429,9 @@ def _preferences_qss(c, compact=False):
     except Exception:
         pass
     check_path = os.path.join(WEB_DIR, "ml_check_white.svg").replace("\\", "/")
+    chev_path = os.path.join(
+        WEB_DIR, "ml_chev_dark.svg" if effective_dark() else "ml_chev_light.svg"
+    ).replace("\\", "/")
     return _titlebar_qss(c) + f"""
 QDialog {{ background: {c['bg']} !important; color: {c['text']} !important; }}
 QWidget {{ color: {c['text']}; }}
@@ -11016,6 +11443,13 @@ QTabBar::tab {{
   border-radius: 10px; min-height: 30px; font-size: 13px; font-weight: 600; border: none;
 }}
 QTabBar::tab:selected {{ background: {c['blue']}; color: #ffffff; }}
+QTabBar::scroller {{ width: 56px; }}
+QTabBar QToolButton {{
+  background: {c['fill']}; color: {c['text']}; border: none; border-radius: 8px;
+  min-width: 24px; max-width: 24px; min-height: 30px; max-height: 30px;
+  margin: 3px 2px 6px 2px; padding: 0; font-size: 13px; font-weight: 700;
+}}
+QTabBar QToolButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
 QGroupBox {{
   background: {c['card']}; border: 1px solid {c['sep']}; border-radius: 16px;
   margin-top: 16px; padding: 20px {gpad} 12px {gpad}; font-size: 13px; font-weight: 700; color: {c['muted']};
@@ -11042,6 +11476,7 @@ QComboBox {{
   padding: 6px 12px; min-height: 26px; font-size: 14px;
 }}
 QComboBox::drop-down {{ border: none; width: 26px; background: transparent; }}
+QComboBox::down-arrow {{ image: url({chev_path}); width: 11px; height: 11px; }}
 QComboBox QAbstractItemView {{
   background: {c['card']}; color: {c['text']}; border: 1px solid {c['sep']}; border-radius: 12px;
   selection-background-color: {c['blue']}; selection-color: #ffffff; outline: 0; padding: 4px;
@@ -11058,6 +11493,8 @@ QPushButton {{
 QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}
 QPushButton:disabled {{ color: {c['muted']}; }}
 QScrollArea {{ border: none; background: transparent; }}
+QScrollArea > QWidget > QWidget {{ background: transparent; }}
+QWidget#mlPrefContent {{ background: transparent; }}
 QScrollBar:vertical {{ width: 4px; background: transparent; }}
 QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 2px; min-height: 24px; }}
 QScrollBar:horizontal {{ height: 4px; background: transparent; }}
@@ -11735,6 +12172,370 @@ def _pref_stack_scheduler_rows(content):
         pass
 
 
+def _pref_stack_responsive_fields(content):
+    """Ubah baris grid/hbox berisi input di Preferences menjadi susunan
+    vertikal supaya muat di layar 320-390px."""
+    try:
+        from aqt.qt import (
+            QGridLayout,
+            QHBoxLayout,
+            QBoxLayout,
+            QComboBox,
+            QSpinBox,
+            QDoubleSpinBox,
+            QLineEdit,
+            QVBoxLayout,
+        )
+        if content is None:
+            return
+        # hbox: label + combo/spin/lineedit -> tumpuk vertikal
+        for hb in content.findChildren(QHBoxLayout):
+            try:
+                if getattr(hb, "_ml_stacked_fields", False):
+                    continue
+                has_input = False
+                nwidgets = 0
+                for i in range(hb.count()):
+                    it = hb.itemAt(i)
+                    ww = it.widget() if it is not None else None
+                    if ww is not None:
+                        nwidgets += 1
+                        if isinstance(ww, (QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit)):
+                            has_input = True
+                if has_input and nwidgets >= 2:
+                    hb.setDirection(QBoxLayout.Direction.TopToBottom)
+                    hb.setSpacing(3)
+                    hb._ml_stacked_fields = True
+            except Exception:
+                pass
+
+        # grid di dalam groupbox / halaman: ubah menjadi baris-baris vbox
+        for grid in list(content.findChildren(QGridLayout)):
+            try:
+                if getattr(grid, "_ml_rows_stacked", False) or getattr(grid, "_ml_grid_stacked", False):
+                    continue
+                entries = []
+                for j in range(grid.count()):
+                    sj = grid.itemAt(j)
+                    if sj is None:
+                        continue
+                    ww = sj.widget()
+                    if ww is None:
+                        continue
+                    r, c, _rs, _cs = grid.getItemPosition(j)
+                    entries.append((r, c, ww))
+                if not entries:
+                    continue
+                rows = {}
+                for r, c, ww in entries:
+                    rows.setdefault(r, []).append((c, ww))
+                gm = grid.contentsMargins()
+                while grid.count():
+                    grid.takeAt(0)
+                try:
+                    grid.setContentsMargins(0, 0, 0, 0)
+                    grid.setHorizontalSpacing(0)
+                    grid.setVerticalSpacing(0)
+                except Exception:
+                    pass
+                newv = QVBoxLayout()
+                newv.setContentsMargins(gm.left(), gm.top(), gm.right(), gm.bottom())
+                newv.setSpacing(9)
+                for r in sorted(rows):
+                    rowl = QVBoxLayout()
+                    rowl.setContentsMargins(0, 0, 0, 0)
+                    rowl.setSpacing(3)
+                    for c, ww in sorted(rows[r]):
+                        rowl.addWidget(ww)
+                    newv.addLayout(rowl)
+                grid.addLayout(newv, 0, 0)
+                try:
+                    for c in range(grid.columnCount()):
+                        grid.setColumnStretch(c, 1 if c == 0 else 0)
+                    for r in range(grid.rowCount()):
+                        grid.setRowStretch(r, 1 if r == 0 else 0)
+                except Exception:
+                    pass
+                grid._ml_grid_stacked = True
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _pref_style_footer(w):
+    try:
+        if w is None:
+            return
+        for lab in w.findChildren(QLabel):
+            try:
+                if lab.parent() is not w:
+                    continue
+                txt = lab.text() or ""
+                if not txt:
+                    continue
+                lab.setWordWrap(True)
+                lab.setAlignment(
+                    Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
+                )
+                lab.setStyleSheet("font-size: 12px; color: palette(mid);")
+                if lab.minimumHeight() < 32:
+                    lab.setMinimumHeight(32)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+class _PrefLayoutGuard(QObject):
+    def __init__(self, w):
+        super().__init__(w)
+        self.w = w
+        self._pending = False
+
+    def eventFilter(self, obj, ev):
+        try:
+            if ev.type() in (QEvent.Type.Resize, QEvent.Type.Show, QEvent.Type.LayoutRequest):
+                if not self._pending:
+                    self._pending = True
+                    def _run(ww=self.w):
+                        try:
+                            self._pending = False
+                            _pref_fix_wrapped_labels(ww)
+                            _pref_style_footer(ww)
+                        except Exception:
+                            pass
+                    QTimer.singleShot(45, _run)
+        except Exception:
+            pass
+        return False
+
+
+_PREF_LABEL_SHORT = {
+    "Hide top bar during review": "Hide top bar in review",
+    "Hide bottom bar during review": "Hide bottom bar in review",
+    "Show play buttons on cards with audio": "Show audio play buttons",
+    "Interrupt current audio when answering": "Interrupt audio on answer",
+    "Show next review time above answer buttons": "Show next review time",
+    "Spacebar (or enter) also answers card": "Spacebar/Enter answers card",
+    "Generate LaTeX images (security risk)": "Generate LaTeX images",
+    "Paste without shift key strips formatting": "Paste strips formatting",
+    "Automatically sync on profile open/close": "Auto sync on profile open/close",
+    "On next sync, force changes in one direction": "Force one-way sync next time",
+    "Create/update this deck even if empty": "Create deck even if empty",
+    "Reschedule cards based on my answers in this deck": "Reschedule based on my answers",
+}
+
+
+def _pref_page_content(page):
+    try:
+        if page is None:
+            return None
+        sc = getattr(page, "_ml_pref_scroll", None)
+        if sc is not None:
+            try:
+                return sc.widget()
+            except Exception:
+                return None
+        from aqt.qt import QScrollArea
+        if isinstance(page, QScrollArea):
+            return page.widget()
+        return page
+    except Exception:
+        return page
+
+
+def _pref_wrap_page_scroll(page):
+    """Bungkus halaman tab Qt biasa (Anki 26) dengan QScrollArea vertikal.
+
+    Di iOS/Kioku lama halaman sudah berupa QScrollArea, jadi fungsi ini
+    idempotent dan langsung mengembalikan scroll yang ada.
+    """
+    try:
+        if page is None:
+            return None
+        from aqt.qt import QScrollArea, QFrame, QAbstractScrollArea
+        if isinstance(page, QScrollArea):
+            page._ml_pref_scroll = page
+            return page
+        existing = getattr(page, "_ml_pref_scroll", None)
+        if existing is not None:
+            return existing
+        old = page.layout()
+        if old is None:
+            return None
+        # Halaman berisi webview (Experiments) jangan dibungkus; webview
+        # mengatur scroll internalnya sendiri.
+        try:
+            for ch in page.findChildren(QWidget):
+                if "WebView" in type(ch).__name__:
+                    return None
+        except Exception:
+            pass
+        # Kalau layout sudah hanya berisi satu QScrollArea, pakai itu.
+        try:
+            if old.count() == 1:
+                only = old.itemAt(0).widget() if old.itemAt(0) is not None else None
+                if isinstance(only, QScrollArea):
+                    page._ml_pref_scroll = only
+                    return only
+        except Exception:
+            pass
+        scroll = QScrollArea(page)
+        scroll.setObjectName("mlPrefScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
+        try:
+            scroll.viewport().setAutoFillBackground(False)
+            scroll.setAutoFillBackground(False)
+            scroll.setVerticalScrollMode(QAbstractScrollArea.ScrollMode.ScrollPerPixel)
+        except Exception:
+            pass
+        content = QWidget(scroll)
+        content.setObjectName("mlPrefContent")
+        content.setAutoFillBackground(False)
+        new_lay = QVBoxLayout(content)
+        m = old.contentsMargins()
+        new_lay.setContentsMargins(m.left(), m.top(), m.right(), m.bottom())
+        try:
+            sp = old.spacing()
+            new_lay.setSpacing(sp if sp is not None else 6)
+        except Exception:
+            new_lay.setSpacing(6)
+
+        def _reparent_widgets(lay):
+            try:
+                for ii in range(lay.count()):
+                    it2 = lay.itemAt(ii)
+                    if it2 is None:
+                        continue
+                    w2 = it2.widget()
+                    if w2 is not None:
+                        try:
+                            w2.setParent(content)
+                        except Exception:
+                            pass
+                    else:
+                        sub2 = it2.layout()
+                        if sub2 is not None:
+                            _reparent_widgets(sub2)
+            except Exception:
+                pass
+
+        while old.count():
+            it = old.takeAt(0)
+            if it is None:
+                continue
+            ww = it.widget()
+            if ww is not None:
+                new_lay.addWidget(ww)
+                continue
+            sub = it.layout()
+            if sub is not None:
+                _reparent_widgets(sub)
+                new_lay.addLayout(sub)
+                continue
+            sp = it.spacerItem()
+            if sp is not None:
+                new_lay.addItem(sp)
+        try:
+            old.setContentsMargins(0, 0, 0, 0)
+            old.setSpacing(0)
+        except Exception:
+            pass
+        scroll.setWidget(content)
+        old.addWidget(scroll)
+        page._ml_pref_scroll = scroll
+        try:
+            _grab_scroll_gesture(scroll)
+        except Exception:
+            pass
+        return scroll
+    except Exception:
+        return None
+
+
+def _pref_tune_responsive(content):
+    try:
+        if content is None:
+            return
+        from aqt.qt import QComboBox, QCheckBox, QLabel, QSizePolicy
+        try:
+            lay_c = content.layout()
+            if lay_c is not None:
+                m = lay_c.contentsMargins()
+                nl = min(6, max(0, m.left()))
+                nr = min(6, max(0, m.right()))
+                if nl != m.left() or nr != m.right():
+                    lay_c.setContentsMargins(nl, m.top(), nr, m.bottom())
+        except Exception:
+            pass
+        for cb in content.findChildren(QComboBox):
+            try:
+                cb.setSizeAdjustPolicy(
+                    QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+                )
+                cb.setMinimumContentsLength(6)
+                cb.setMinimumWidth(48)
+                pol = cb.sizePolicy()
+                # Ignored membuat layout boleh menyusutkan combo di layar
+                # sempit; tetap melebar mengisi kolom yang tersedia.
+                cb.setSizePolicy(QSizePolicy.Policy.Ignored, pol.verticalPolicy())
+            except Exception:
+                pass
+        for chk in content.findChildren(QCheckBox):
+            try:
+                txt = chk.text() or ""
+                short = _PREF_LABEL_SHORT.get(txt)
+                if short is not None:
+                    chk._ml_pref_full_text = txt
+                    chk.setToolTip(txt)
+                    chk.setText(short)
+                elif hasattr(chk, "_ml_pref_full_text"):
+                    full = chk._ml_pref_full_text
+                    if txt not in (full, _PREF_LABEL_SHORT.get(full)):
+                        chk._ml_pref_full_text = txt
+                        chk.setToolTip(txt)
+            except Exception:
+                pass
+        for lab in content.findChildren(QLabel):
+            try:
+                txt = lab.text() or ""
+                if not txt or lab.wordWrap():
+                    continue
+                if len(txt) > 45:
+                    lab.setWordWrap(True)
+                    pol = lab.sizePolicy()
+                    lab.setSizePolicy(
+                        pol.horizontalPolicy(), QSizePolicy.Policy.MinimumExpanding
+                    )
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _pref_clamp_to_screen(w):
+    try:
+        if w is None or not w.isVisible():
+            return
+        kw = _kioku_windows_mod()
+        if kw is not None and getattr(kw, "_manager", None) is not None:
+            return
+        g = _pref_target_rect(w)
+        if g is None or g.isEmpty():
+            return
+        nw = min(int(w.width()), int(g.width()))
+        nh = min(int(w.height()), int(g.height()))
+        if nw > 200 and nh > 200 and (nw, nh) != (w.width(), w.height()):
+            w.resize(nw, nh)
+    except Exception:
+        pass
+
+
 def _pref_lock_horizontal(scroll):
     try:
         from aqt.qt import QScrollArea
@@ -11788,8 +12589,8 @@ def _pref_fix_wrapped_labels(w):
                 page = tw.widget(i)
                 if page is None:
                     continue
-                scroll = page if isinstance(page, QScrollArea) else None
-                content = scroll.widget() if scroll is not None else page
+                scroll = _pref_wrap_page_scroll(page)
+                content = _pref_page_content(page)
                 if content is None:
                     continue
                 try:
@@ -11805,7 +12606,7 @@ def _pref_fix_wrapped_labels(w):
                             continue
                         width = int(lab.width())
                         if width < 30:
-                            width = max(120, int(lab.sizeHint().width()))
+                            width = max(120, int(content.width()) - 20)
                         fm = lab.fontMetrics()
                         br = fm.boundingRect(
                             0,
@@ -11815,15 +12616,19 @@ def _pref_fix_wrapped_labels(w):
                             int(Qt.TextFlag.TextWordWrap.value),
                             txt,
                         )
-                        need = int(br.height()) + 6
-                        if lab.minimumHeight() < need:
+                        need = max(int(fm.height()) + 4, int(br.height()) + 6)
+                        # Qt6 kadang mengembalikan heightForWidth/sizeHint
+                        # yang terlalu tinggi untuk QLabel wordWrap ber-style;
+                        # kunci tingginya ke hasil hitungan font metrics.
+                        try:
+                            if lab.alignment() != (Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop):
+                                lab.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+                        except Exception:
+                            pass
+                        if lab.minimumHeight() != need:
                             lab.setMinimumHeight(need)
-                        sp = lab.sizePolicy()
-                        if sp.verticalPolicy() not in (
-                            QSizePolicy.Policy.MinimumExpanding,
-                            QSizePolicy.Policy.Expanding,
-                        ):
-                            lab.setSizePolicy(sp.horizontalPolicy(), QSizePolicy.Policy.MinimumExpanding)
+                        if lab.maximumHeight() != need:
+                            lab.setMaximumHeight(need)
                     except Exception:
                         pass
                 try:
@@ -11849,12 +12654,16 @@ def _fix_preferences_layout(w):
                 page = tw.widget(i)
                 if page is None:
                     continue
-                scroll = page if isinstance(page, QScrollArea) else None
-                content = scroll.widget() if scroll is not None else page
+                scroll = _pref_wrap_page_scroll(page)
+                if scroll is None and isinstance(page, QScrollArea):
+                    scroll = page
+                content = _pref_page_content(page)
                 if content is None:
                     content = page
                 _pref_stack_hbox_groups(content)
                 _pref_stack_scheduler_rows(content)
+                _pref_stack_responsive_fields(content)
+                _pref_tune_responsive(content)
                 for gb in content.findChildren(QGroupBox):
                     try:
                         gl = gb.layout()
@@ -11881,6 +12690,10 @@ def _fix_preferences_layout(w):
                     pass
                 if scroll is not None:
                     _pref_lock_horizontal(scroll)
+                    try:
+                        _grab_scroll_gesture(scroll)
+                    except Exception:
+                        pass
             except Exception:
                 pass
         for sc in w.findChildren(QScrollArea):
@@ -11928,9 +12741,16 @@ def _style_preferences_window(w):
             w._ml_pref_qss = qss
             w.setStyleSheet(qss)
         _fix_preferences_layout(w)
+        _pref_style_footer(w)
         try:
             _pref_watch_keyboard()
             _ensure_ios_keyboard_scroll_guard()
+        except Exception:
+            pass
+        try:
+            if getattr(w, "_ml_pref_layout_guard", None) is None:
+                w._ml_pref_layout_guard = _PrefLayoutGuard(w)
+                w.installEventFilter(w._ml_pref_layout_guard)
         except Exception:
             pass
         kw = _kioku_windows_mod()
@@ -11954,6 +12774,10 @@ def _style_preferences_window(w):
         QTimer.singleShot(0, lambda w=w: _fix_preferences_layout(w))
         QTimer.singleShot(120, lambda w=w: _fix_preferences_layout(w))
         QTimer.singleShot(260, lambda w=w: _pref_fix_wrapped_labels(w))
+        for _cd in (0, 180, 400):
+            QTimer.singleShot(_cd, lambda w=w: _pref_clamp_to_screen(w))
+        for _cd in (0, 120, 300):
+            QTimer.singleShot(_cd, lambda w=w: _pref_style_footer(w))
     except Exception:
         pass
 
@@ -12147,6 +12971,12 @@ def on_main_window_ready():
                             elif cls == "DeckOptionsDialog":
                                 _style_deck_options_dialog(obj)
                                 QTimer.singleShot(0, lambda w=obj: _style_deck_options_dialog(w))
+                            elif cls == "AddCards":
+                                _style_generic_window(obj)
+                                _elide_addcards_deck_buttons()
+                                _schedule_clamp_mobile(obj)
+                                for _ad in (0, 120, 350):
+                                    QTimer.singleShot(_ad, _elide_addcards_deck_buttons)
                             else:
                                 _style_generic_window(obj)
                                 if isinstance(obj, QDialog):
@@ -12171,6 +13001,7 @@ def on_main_window_ready():
         pass
     try:
         if is_mobile_device():
+            _relax_mobile_main_widths()
             _mobile_ui_tick()
             _ensure_topbar_overlay()
             _update_topbar_for_state()
