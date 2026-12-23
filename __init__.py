@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 155
-DISPLAY_VERSION = "1.1.10"
+ADDON_VERSION = 156
+DISPLAY_VERSION = "1.1.11"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -5319,13 +5319,12 @@ def _install_drag_scroll(view, on_tap=None):
 
 
 def _grab_scroll_gesture(scroll_area):
-    """Pasang QScroller untuk drag-scroll di area kosong/label.
+    """Pasang QScroller untuk drag-scroll pada area scroll.
 
-    Selalu pakai LeftMouseButtonGesture: pada Qt Widgets iOS, sentuhan
-    disintesis menjadi mouse event untuk child widget, sehingga slider/combo/
-    tombol tetap menerima drag/tap sendiri, sedangkan drag di latar/teks
-    diteruskan ke viewport dan menggulir halaman. TouchGesture sebelumnya
-    berebut gesture dengan slider interval sehingga terasa berat/tidak kepencet.
+    iOS memakai TouchGesture (native touch). LeftMouseButtonGesture di iOS
+    membuat layar/dialog tidak responsif karena grab mouse tidak cocok dengan
+    event sentuh. Desktop/uji tetap LeftMouseButtonGesture. Kontrol seperti
+    slider tetap nyaman karena selalu aktif + ada tombol −/+ dan Detik/Menit.
     """
     try:
         if scroll_area is None:
@@ -5338,9 +5337,16 @@ def _grab_scroll_gesture(scroll_area):
             QScroller.ungrabGesture(vp)
         except Exception:
             pass
-        QScroller.grabGesture(
-            vp, QScroller.ScrollerGestureType.LeftMouseButtonGesture
+        try:
+            ios = bool(_is_ios_runtime())
+        except Exception:
+            ios = False
+        gesture = (
+            QScroller.ScrollerGestureType.TouchGesture
+            if ios
+            else QScroller.ScrollerGestureType.LeftMouseButtonGesture
         )
+        QScroller.grabGesture(vp, gesture)
     except Exception:
         pass
 
@@ -8473,6 +8479,24 @@ class SettingsDialog(QDialog):
         QTimer.singleShot(0, lambda: _popup_fade_in(self, 110))
         QTimer.singleShot(40, lambda: self._apply_safe_padding())
         QTimer.singleShot(180, lambda: self._apply_safe_padding())
+
+    def _release_scroll(self):
+        try:
+            from aqt.qt import QScroller
+            vp = self._scroll.viewport()
+            QScroller.ungrabGesture(vp)
+        except Exception:
+            pass
+
+    def done(self, r):
+        try:
+            self._release_scroll()
+        except Exception:
+            pass
+        try:
+            return super().done(r)
+        except Exception:
+            return None
 
     def _apply_safe_padding(self):
         try:
