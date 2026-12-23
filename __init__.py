@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 145
-DISPLAY_VERSION = "1.1.0"
+ADDON_VERSION = 146
+DISPLAY_VERSION = "1.1.1"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7642,7 +7642,7 @@ QLabel {{ color: {c['text']}; font-size: 14px; background: transparent; }}
 QLabel#mlSetSection {{ color: {c['muted']}; font-size: 11px; font-weight: 800; letter-spacing: .6px; }}
 QLabel#mlSetValue {{ color: {c['text']}; font-size: 15px; font-weight: 600; }}
 QLabel#mlSetHint {{ color: {c['muted']}; font-size: 12px; }}
-QLabel#mlSetStatus {{ color: {c['text']}; font-size: 13px; font-weight: 500; padding: 2px 0 0 0; }}
+QLabel#mlSetStatus {{ color: {c['text']}; font-size: 13px; font-weight: 500; padding: 6px 0 2px 0; }}
 QCheckBox, QRadioButton {{ color: {c['text']}; font-size: 14px; spacing: 8px; background: transparent; padding: 3px 0; }}
 QCheckBox::indicator {{
   width: 20px; height: 20px; border: 1.5px solid {c['sep']}; border-radius: 6px; background: {c['card2']};
@@ -7730,7 +7730,8 @@ class SettingsDialog(QDialog):
             slot_row.addWidget(sb, 1)
             self.wp_slot_btns[key] = sb
         v2.addLayout(slot_row)
-        v2.addSpacing(2)
+        v2.setSpacing(12)
+        v2.addSpacing(8)
         self.wall_label = QLabel("")
         self.wall_label.setWordWrap(True)
         self.wall_label.setObjectName("mlSetStatus")
@@ -7745,6 +7746,7 @@ class SettingsDialog(QDialog):
             photos_btn.clicked.connect(self.pick_photos)
             row.addWidget(photos_btn, 1)
         v2.addLayout(row)
+        v2.addSpacing(4)
         clear_btn = QPushButton("Reset Wallpaper Halaman Ini")
         clear_btn.setObjectName("mlSetReset")
         clear_btn.clicked.connect(self.reset_wallpaper)
@@ -7754,6 +7756,7 @@ class SettingsDialog(QDialog):
 
         # Card 2b: slideshow (fitur terpisah, foto sendiri)
         card_sl, vs = make_card()
+        vs.setSpacing(12)
         sec_sl = QLabel("SLIDESHOW")
         sec_sl.setObjectName("mlSetSection")
         vs.addWidget(sec_sl)
