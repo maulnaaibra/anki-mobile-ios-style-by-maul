@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 158
-DISPLAY_VERSION = "1.2.0"
+ADDON_VERSION = 159
+DISPLAY_VERSION = "1.2.1"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -5114,6 +5114,8 @@ def _get_drag_scroll_filter_cls():
             self.sy = 0
             self.start_val = 0
             self.last_pos = QPoint(0, 0)
+            self.start_pos = QPoint(0, 0)
+            self.start_time = 0.0
             try:
                 self.vp.setAttribute(Qt.WidgetAttribute.WA_AcceptTouchEvents, True)
             except Exception:
@@ -5124,29 +5126,34 @@ def _get_drag_scroll_filter_cls():
             self.pressed = True
             self.dragging = False
             self.last_pos = QPoint(pos)
+            self.start_pos = QPoint(pos)
+            self.start_time = time.time()
             self.sy = int(pos.y())
             try:
                 sb = self.view.verticalScrollBar()
                 self.start_val = sb.value() if sb is not None else 0
             except Exception:
                 self.start_val = 0
-            self._select_at(pos)
+            # Jangan pilih/buka apa pun saat jari baru menyentuh; tunggu tap
+            # singkat yang benar-benar dilepas tanpa geser.
 
         def _move(self, pos):
             self.last_pos = QPoint(pos)
             if not self.pressed:
                 return False
-            dy = self.sy - int(pos.y())
-            if not self.dragging and abs(dy) >= 8:
+            dx = int(pos.x()) - int(self.start_pos.x())
+            dy = int(pos.y()) - int(self.start_pos.y())
+            if not self.dragging and (abs(dx) >= 10 or abs(dy) >= 10):
                 self.dragging = True
             if self.dragging:
                 try:
                     sb = self.view.verticalScrollBar()
                     if sb is not None:
-                        sb.setValue(int(self.start_val + dy))
+                        sb.setValue(int(self.start_val - dy))
                 except Exception:
                     pass
-            self._select_at(pos)
+            # Tidak ada select-at saat drag; item tidak ikut terpilih hanya
+            # karena jari lewat di atasnya.
             return True
 
         def _select_at(self, pos):
@@ -5209,11 +5216,25 @@ def _get_drag_scroll_filter_cls():
 
         def _end(self, pos):
             was_drag = self.dragging
+            p = self.last_pos if pos is None else pos
+            moved = False
+            try:
+                dx = int(p.x()) - int(self.start_pos.x())
+                dy = int(p.y()) - int(self.start_pos.y())
+                moved = abs(dx) >= 10 or abs(dy) >= 10
+            except Exception:
+                moved = False
+            elapsed = 0.0
+            try:
+                elapsed = time.time() - float(self.start_time)
+            except Exception:
+                elapsed = 0.0
             self.pressed = False
             self.dragging = False
-            p = self.last_pos if pos is None else pos
-            if was_drag:
-                self._select_at(p)
+            if was_drag or moved:
+                return True
+            # Tahan lama (seperti memilih/tekan lama) bukan tap.
+            if elapsed > 0.65:
                 return True
             self._tap(p)
             return True
