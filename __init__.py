@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 161
-DISPLAY_VERSION = "1.2.3"
+ADDON_VERSION = 162
+DISPLAY_VERSION = "1.2.4"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7563,8 +7563,7 @@ def on_js_message(handled, message, context):
                     QTimer.singleShot(15, _finish_page_transition)
             try:
                 if _is_ios_runtime():
-                    for _bd in (0, 120, 400):
-                        QTimer.singleShot(_bd, _ios_disable_webview_bounce)
+                    QTimer.singleShot(60, _ios_disable_webview_bounce)
             except Exception:
                 pass
             return (True, None)
@@ -7575,11 +7574,6 @@ def on_js_message(handled, message, context):
                     mw._ml_topbar_hold_until = 0
                     if getattr(mw, "state", "") != "deckBrowser":
                         _update_topbar_for_state()
-            except Exception:
-                pass
-            try:
-                if _is_ios_runtime():
-                    QTimer.singleShot(80, _ios_disable_webview_bounce)
             except Exception:
                 pass
             return (True, None)
@@ -8442,7 +8436,10 @@ class SettingsDialog(QDialog):
                 pass
             b.clicked.connect(
                 lambda _checked=False, d=delta: self.slideshow_slider.setValue(
-                    max(1, min(120, self.slideshow_slider.value() + d))
+                    max(
+                        self.slideshow_slider.minimum(),
+                        min(self.slideshow_slider.maximum(), self.slideshow_slider.value() + d),
+                    )
                 )
             )
         row_sl.addWidget(self.slideshow_minus, 0)
@@ -8548,7 +8545,23 @@ class SettingsDialog(QDialog):
 
     def _set_interval_unit(self, secs, update_cb=None):
         try:
-            self._interval_unit = 60 if int(secs) == 60 else 1
+            new_unit = 60 if int(secs) == 60 else 1
+            cur_unit = int(getattr(self, "_interval_unit", 1) or 1)
+            s = getattr(self, "slideshow_slider", None)
+            if s is not None and new_unit != cur_unit:
+                cur_total = max(1, int(s.value()) * cur_unit)
+                if new_unit == 1:
+                    # Detik: pertahankan durasi total (mis. 60 menit -> 3600
+                    # detik), perluas range slider bila perlu.
+                    new_val = max(1, min(7200, cur_total))
+                    s.setRange(1, 7200 if new_val > 120 else 120)
+                    s.setValue(new_val)
+                else:
+                    # Menit: bulatkan ke menit terdekat, minimal 1.
+                    new_val = max(1, min(120, int(round(cur_total / 60.0)) or 1))
+                    s.setRange(1, 120)
+                    s.setValue(new_val)
+            self._interval_unit = new_unit
             if callable(update_cb):
                 update_cb()
         except Exception:
@@ -12096,11 +12109,18 @@ def _pref_scroll_focus(w):
         fw = QApplication.focusWidget()
         if fw is None or fw is w or not w.isAncestorOf(fw):
             return
+        target = fw
+        try:
+            par0 = fw.parentWidget()
+            if isinstance(par0, _PrefFieldRow):
+                target = par0
+        except Exception:
+            target = fw
         p = fw.parentWidget()
         while p is not None and p is not w:
             if isinstance(p, QScrollArea):
                 try:
-                    p.ensureWidgetVisible(fw, 24, 24)
+                    p.ensureWidgetVisible(target, 24, 24)
                 except Exception:
                     pass
                 try:
@@ -12476,8 +12496,6 @@ def _ios_disable_webview_bounce():
     try:
         if not _is_ios_runtime():
             return
-        if _ios_bounce_done:
-            return
         _ios_bounce_attempts += 1
         from rubicon.objc import ObjCClass
         from rubicon.objc.api import ObjCBoundMethod
@@ -12688,7 +12706,10 @@ def _ios_keyboard_scroll_tick():
         kb = _pref_keyboard_active()
         try:
             if prefs_visible:
-                _pref_set_scroll_gesture_enabled(not kb)
+                # Lepas gesture scroll bukan cuma saat keyboard terdeteksi,
+                # tapi juga saat field di Preferences sedang fokus; supaya
+                # tap tombol Salin/Tempel & seleksi teks tidak direbut.
+                _pref_set_scroll_gesture_enabled(not (kb or native_focus))
             else:
                 _pref_set_scroll_gesture_enabled(True)
         except Exception:
@@ -12701,9 +12722,6 @@ def _ios_keyboard_scroll_tick():
             need_reset = True
         if need_reset:
             _ios_reset_root_scroll()
-            if prefs_visible and (native_focus or kb):
-                _pref_scroll_focus_all()
-                _ios_refresh_input_cursor()
     except Exception:
         pass
 
@@ -13229,6 +13247,42 @@ def _pref_find_layout_with(lay, widget, _depth=0):
     return None, -1
 
 
+class _PrefFieldSelGuard(QObject):
+    """Simpan seleksi QLineEdit tepat sebelum focus pindah (mis. saat tombol
+    Salin ditekan). Di iOS/Qt, klik tombol di QScrollArea bisa membuat
+    QLineEdit kehilangan fokus dan menghapus seleksinya sebelum handler
+    tombol membaca selectedText()."""
+
+    def __init__(self, le):
+        super().__init__(le)
+        self.le = le
+
+    def eventFilter(self, obj, ev):
+        try:
+            if obj is self.le:
+                t = ev.type()
+                if t == QEvent.Type.FocusOut:
+                    try:
+                        if self.le.hasSelectedText() and self.le.selectionLength() > 0:
+                            self.le._ml_saved_sel = (
+                                int(self.le.selectionStart()),
+                                int(self.le.selectionLength()),
+                                time.time(),
+                            )
+                        else:
+                            self.le._ml_saved_sel = None
+                    except Exception:
+                        self.le._ml_saved_sel = None
+                elif t == QEvent.Type.FocusIn:
+                    try:
+                        self.le._ml_saved_sel = None
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+        return False
+
+
 class _PrefFieldRow(QWidget):
     """Baris input + tombol Salin/Tempel yang menyesuaikan lebar layar."""
 
@@ -13370,6 +13424,20 @@ def _pref_add_field_buttons(le, content=None):
         def _copy(_checked=False, le=le):
             try:
                 txt = le.selectedText()
+                saved = getattr(le, "_ml_saved_sel", None)
+                if not txt and saved:
+                    try:
+                        st, ln, ts = saved
+                        if time.time() - float(ts) < 1.2:
+                            cur = le.text() or ""
+                            if ln > 0 and 0 <= st < len(cur):
+                                txt = cur[st : st + ln]
+                    except Exception:
+                        pass
+                    try:
+                        le._ml_saved_sel = None
+                    except Exception:
+                        pass
                 if not txt:
                     txt = le.text() or ""
                 if txt:
@@ -13381,21 +13449,46 @@ def _pref_add_field_buttons(le, content=None):
             try:
                 cb = QApplication.clipboard()
                 txt = cb.text() if cb is not None else ""
-                if txt:
-                    le.setFocus()
-                    # Kalau tidak ada bagian yang dipilih, ganti seluruh isi
-                    # field dengan teks clipboard (lebih masuk akal untuk URL).
+                txt = txt.strip()
+                if not txt:
+                    return
+                le.setFocus()
+                try:
+                    sel = le.selectedText()
+                    if sel:
+                        # Ada seleksi: ganti hanya bagian yang dipilih.
+                        # (Qt paste memakai teks clipboard asli; kalau ada
+                        # newline di ujung, pangkas dulu via setText.)
+                        cur = le.text() or ""
+                        st = int(le.selectionStart())
+                        ln = int(le.selectionLength())
+                        new = cur[:st] + txt + cur[st + ln :]
+                        le.setText(new)
+                        le.setCursorPosition(st + len(txt))
+                    else:
+                        # Jangan panggil selectAll(): di iOS itu memunculkan
+                        # seleksi biru + handle native yang posisinya bisa
+                        # nyasar. Ganti isi field langsung tanpa seleksi.
+                        le.setText(txt)
+                        le.setCursorPosition(len(txt))
+                    le._ml_saved_sel = None
+                except Exception:
                     try:
-                        if not le.selectedText():
-                            le.selectAll()
+                        le.setText(txt)
+                        le.setCursorPosition(len(txt))
                     except Exception:
                         pass
-                    le.paste()
             except Exception:
                 pass
 
         btn_copy.clicked.connect(_copy)
         btn_paste.clicked.connect(_paste)
+        try:
+            if getattr(le, "_ml_sel_guard", None) is None:
+                le._ml_sel_guard = _PrefFieldSelGuard(le)
+                le.installEventFilter(le._ml_sel_guard)
+        except Exception:
+            pass
         row.set_widgets(le, btn_copy, btn_paste)
         if is_box:
             try:
@@ -14043,7 +14136,7 @@ def on_main_window_ready():
             try:
                 _pref_watch_keyboard()
                 _ensure_ios_keyboard_scroll_guard()
-                for _bd in (0, 300, 900, 1800):
+                for _bd in (0, 600, 1600):
                     QTimer.singleShot(_bd, _ios_disable_webview_bounce)
             except Exception:
                 pass
