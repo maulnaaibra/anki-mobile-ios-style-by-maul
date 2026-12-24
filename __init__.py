@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 160
-DISPLAY_VERSION = "1.2.2"
+ADDON_VERSION = 161
+DISPLAY_VERSION = "1.2.3"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7561,6 +7561,12 @@ def on_js_message(handled, message, context):
             if cname in ("DeckBrowser", "Overview", "Reviewer"):
                 if getattr(mw, "_ml_trans_active", False) and not getattr(mw, "_ml_trans_out", False):
                     QTimer.singleShot(15, _finish_page_transition)
+            try:
+                if _is_ios_runtime():
+                    for _bd in (0, 120, 400):
+                        QTimer.singleShot(_bd, _ios_disable_webview_bounce)
+            except Exception:
+                pass
             return (True, None)
         if isinstance(message, str) and message == "ml_page_painted":
             try:
@@ -7569,6 +7575,11 @@ def on_js_message(handled, message, context):
                     mw._ml_topbar_hold_until = 0
                     if getattr(mw, "state", "") != "deckBrowser":
                         _update_topbar_for_state()
+            except Exception:
+                pass
+            try:
+                if _is_ios_runtime():
+                    QTimer.singleShot(80, _ios_disable_webview_bounce)
             except Exception:
                 pass
             return (True, None)
@@ -12092,6 +12103,11 @@ def _pref_scroll_focus(w):
                     p.ensureWidgetVisible(fw, 24, 24)
                 except Exception:
                     pass
+                try:
+                    QTimer.singleShot(0, _ios_refresh_input_cursor)
+                    QTimer.singleShot(120, _ios_refresh_input_cursor)
+                except Exception:
+                    pass
                 break
             p = p.parentWidget()
     except Exception:
@@ -12348,19 +12364,26 @@ def _ios_reset_root_scroll():
                     cls_name = ""
                     if desc.startswith("<"):
                         cls_name = desc[1:].split(":", 1)[0].strip()
-                    low_desc = (cls_name + " " + desc).lower()
-                    if wl >= 500.0 or any(
-                        k in low_desc
+                    low_name = (cls_name or "").lower()
+                    if not low_name:
+                        low_name = desc.lower()
+                    # Jangan skip berdasarkan windowLevel: jendela dialog
+                    # Kioku/Preferences bisa berada di level > 500 dan tetap
+                    # perlu direset transform-nya. Cukup lewati kelas window
+                    # sistem (keyboard, menu salin/tempel, context menu).
+                    # Cocokkan hanya nama kelas, bukan seluruh description
+                    # (description UIWindow bisa menyebut rootViewController).
+                    if any(
+                        k in low_name
                         for k in (
                             "uitexteffectswindow",
                             "uiremotewindow",
                             "uiinputwindow",
-                            "uiwindowcontroller",
                             "uieditinginteraction",
                             "uimenucontroller",
                             "contextmenu",
                             "popupmenu",
-                            "textEffectsWindow".lower(),
+                            "keyboardwindow",
                         )
                     ):
                         continue
@@ -12441,6 +12464,136 @@ def _ios_reset_root_scroll():
                 pass
 
 
+_ios_bounce_attempts = 0
+_ios_bounce_done = False
+
+
+def _ios_disable_webview_bounce():
+    """Matikan rubber-band bounce UIScrollView milik WKWebView di iOS supaya
+    daftar deck tidak goyang/pantul berlebihan saat ditarik di ujung atas atau
+    bawah. Hanya menyentuh scrollView milik WKWebView, bukan scroll lain."""
+    global _ios_bounce_attempts, _ios_bounce_done
+    try:
+        if not _is_ios_runtime():
+            return
+        if _ios_bounce_done:
+            return
+        _ios_bounce_attempts += 1
+        from rubicon.objc import ObjCClass
+        from rubicon.objc.api import ObjCBoundMethod
+        from rubicon.objc.runtime import load_library
+        try:
+            load_library("UIKit")
+        except Exception:
+            pass
+        try:
+            load_library("WebKit")
+        except Exception:
+            pass
+
+        def _p(obj, name):
+            v = getattr(obj, name)
+            if isinstance(v, ObjCBoundMethod):
+                v = v()
+            return v
+
+        WKWebView = None
+        try:
+            WKWebView = ObjCClass("WKWebView")
+        except Exception:
+            WKWebView = None
+        app = _p(ObjCClass("UIApplication"), "sharedApplication")
+        if app is None:
+            return
+        roots = []
+        try:
+            arr = _p(app, "windows")
+            if arr is not None:
+                for i in range(int(_p(arr, "count"))):
+                    w2 = arr.objectAtIndex_(i)
+                    if w2 is not None:
+                        roots.append(w2)
+        except Exception:
+            pass
+        try:
+            scenes = _p(app, "connectedScenes")
+            if scenes is not None:
+                sarr = _p(scenes, "allObjects")
+                if sarr is not None:
+                    for i in range(int(_p(sarr, "count"))):
+                        sc = sarr.objectAtIndex_(i)
+                        if sc is None:
+                            continue
+                        sw = _p(sc, "windows")
+                        if sw is not None:
+                            for j in range(int(_p(sw, "count"))):
+                                w2 = sw.objectAtIndex_(j)
+                                if w2 is not None:
+                                    roots.append(w2)
+        except Exception:
+            pass
+        found = [0]
+        visited = [0]
+
+        def _kill_bounce(sv):
+            try:
+                sv.setBounces_(False)
+                sv.setAlwaysBounceVertical_(False)
+                sv.setAlwaysBounceHorizontal_(False)
+                found[0] += 1
+            except Exception:
+                pass
+
+        def _walk(v, depth=0):
+            if v is None or depth > 18 or visited[0] > 3000 or found[0] > 4:
+                return
+            visited[0] += 1
+            low = ""
+            try:
+                low = str(_p(v, "description") or "").lower()
+            except Exception:
+                low = ""
+            try:
+                if WKWebView is not None and bool(v.isKindOfClass_(WKWebView)):
+                    sv = _p(v, "scrollView")
+                    if sv is not None:
+                        _kill_bounce(sv)
+                    return
+            except Exception:
+                pass
+            if "wkwebview" in low:
+                try:
+                    sv = _p(v, "scrollView")
+                    if sv is not None:
+                        _kill_bounce(sv)
+                    return
+                except Exception:
+                    pass
+            if "wkscrollview" in low:
+                _kill_bounce(v)
+                return
+            try:
+                subs = _p(v, "subviews")
+                if subs is not None:
+                    n = int(_p(subs, "count"))
+                    for i in range(n):
+                        ch = subs.objectAtIndex_(i)
+                        if ch is not None:
+                            _walk(ch, depth + 1)
+            except Exception:
+                pass
+
+        for r in roots:
+            try:
+                _walk(r, 0)
+            except Exception:
+                pass
+        if found[0] > 0:
+            _ios_bounce_done = True
+    except Exception:
+        pass
+
+
 _ios_kbd_guard_timer = None
 _ios_focus_hooked = False
 _pref_scroll_gesture_enabled = True
@@ -12472,6 +12625,32 @@ def _pref_set_scroll_gesture_enabled(enabled):
                             QScroller.ungrabGesture(vp)
                     except Exception:
                         pass
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+def _ios_refresh_input_cursor():
+    """Minta Qt/platform iOS menghitung ulang posisi kursor/seleksi setelah
+    scroll atau geser window, supaya selection handle biru tidak nyangkut di
+    posisi lama (di bawah field)."""
+    try:
+        if not _is_ios_runtime():
+            return
+        im = QGuiApplication.inputMethod()
+        if im is None:
+            return
+        try:
+            from aqt.qt import Qt as _Qt
+            q = getattr(_Qt.InputMethodQuery, "ImQueryAll", None)
+            if q is not None:
+                im.update(q)
+            else:
+                im.update()
+        except Exception:
+            try:
+                im.update()
             except Exception:
                 pass
     except Exception:
@@ -12522,6 +12701,9 @@ def _ios_keyboard_scroll_tick():
             need_reset = True
         if need_reset:
             _ios_reset_root_scroll()
+            if prefs_visible and (native_focus or kb):
+                _pref_scroll_focus_all()
+                _ios_refresh_input_cursor()
     except Exception:
         pass
 
@@ -12620,6 +12802,7 @@ def _pref_watch_keyboard():
                         continue
                     _pref_restore_geometry(w)
                     _pref_scroll_focus(w)
+                _ios_refresh_input_cursor()
             except Exception:
                 pass
 
@@ -13860,6 +14043,8 @@ def on_main_window_ready():
             try:
                 _pref_watch_keyboard()
                 _ensure_ios_keyboard_scroll_guard()
+                for _bd in (0, 300, 900, 1800):
+                    QTimer.singleShot(_bd, _ios_disable_webview_bounce)
             except Exception:
                 pass
             try:
