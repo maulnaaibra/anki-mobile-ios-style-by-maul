@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 159
-DISPLAY_VERSION = "1.2.1"
+ADDON_VERSION = 160
+DISPLAY_VERSION = "1.2.2"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -11986,6 +11986,13 @@ QScrollBar::handle:vertical {{ background: {c['sep']}; border-radius: 2px; min-h
 QScrollBar:horizontal {{ height: 4px; background: transparent; }}
 QScrollBar::handle:horizontal {{ background: {c['sep']}; border-radius: 2px; min-width: 24px; }}
 QDialogButtonBox QPushButton {{ min-width: 74px; }}
+QPushButton#mlPrefFieldBtn {{
+  background: {c['fill']}; color: {c['blue']}; border: none; border-radius: 9px;
+  padding: 0 4px; min-height: 34px; max-height: 34px; min-width: 56px; max-width: 56px;
+  font-size: 12px; font-weight: 700;
+}}
+QPushButton#mlPrefFieldBtn:pressed {{ background: {c['blue']}; color: #ffffff; }}
+QPushButton#mlPrefFieldBtn:disabled {{ color: {c['muted']}; }}
 """
 
 
@@ -13012,11 +13019,243 @@ def _pref_wrap_page_scroll(page):
         return None
 
 
+def _pref_find_layout_with(lay, widget, _depth=0):
+    try:
+        if lay is None or widget is None or _depth > 14:
+            return None, -1
+        for i in range(lay.count()):
+            it = lay.itemAt(i)
+            if it is None:
+                continue
+            ww = it.widget()
+            if ww is widget:
+                return lay, i
+            if ww is not None:
+                subw = ww.layout()
+                if subw is not None:
+                    found, idx = _pref_find_layout_with(subw, widget, _depth + 1)
+                    if found is not None:
+                        return found, idx
+            sub = it.layout()
+            if sub is not None:
+                found, idx = _pref_find_layout_with(sub, widget, _depth + 1)
+                if found is not None:
+                    return found, idx
+    except Exception:
+        pass
+    return None, -1
+
+
+class _PrefFieldRow(QWidget):
+    """Baris input + tombol Salin/Tempel yang menyesuaikan lebar layar."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("mlPrefFieldRow")
+        self.setStyleSheet("QWidget#mlPrefFieldRow { background: transparent; }")
+        from aqt.qt import QGridLayout, QSizePolicy
+        try:
+            self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        except Exception:
+            pass
+        self._grid = QGridLayout(self)
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setHorizontalSpacing(6)
+        self._grid.setVerticalSpacing(6)
+        try:
+            # Jangan diubah oleh penata grid Preferences global.
+            self._grid._ml_rows_stacked = True
+            self._grid._ml_grid_stacked = True
+        except Exception:
+            pass
+        self._ml_narrow = None
+        self._ml_reflowing = False
+        self._le = None
+        self._btn_copy = None
+        self._btn_paste = None
+
+    def set_widgets(self, le, btn_copy, btn_paste):
+        self._le = le
+        self._btn_copy = btn_copy
+        self._btn_paste = btn_paste
+        self._apply_layout(force=True)
+
+    def _apply_layout(self, force=False):
+        if self._ml_reflowing or self._le is None:
+            return
+        try:
+            w = int(self.width())
+            # Di bawah ~292px tombol diletakkan di bawah field supaya
+            # kolom input (mis. Answer Keys) tidak tersisa sempit.
+            narrow = w > 0 and w < 292
+            if not force and narrow == self._ml_narrow:
+                return
+            self._ml_narrow = narrow
+            self._ml_reflowing = True
+            g = self._grid
+            for ww in (self._le, self._btn_copy, self._btn_paste):
+                if ww is not None:
+                    g.removeWidget(ww)
+            if narrow:
+                g.addWidget(self._le, 0, 0, 1, 3)
+                g.addWidget(self._btn_copy, 1, 1)
+                g.addWidget(self._btn_paste, 1, 2)
+            else:
+                g.addWidget(self._le, 0, 0)
+                g.addWidget(self._btn_copy, 0, 1)
+                g.addWidget(self._btn_paste, 0, 2)
+            try:
+                g.setColumnStretch(0, 1)
+                g.setColumnStretch(1, 0)
+                g.setColumnStretch(2, 0)
+            except Exception:
+                pass
+            self.updateGeometry()
+        except Exception:
+            pass
+        finally:
+            self._ml_reflowing = False
+
+    def resizeEvent(self, ev):
+        try:
+            super().resizeEvent(ev)
+            self._apply_layout(force=False)
+        except Exception:
+            pass
+
+
+def _pref_add_field_buttons(le, content=None):
+    try:
+        if le is None:
+            return
+        if getattr(le, "_ml_field_wrapped", False):
+            return
+        from aqt.qt import QAbstractSpinBox, QComboBox, QBoxLayout, QFormLayout
+        par = le.parentWidget()
+        if isinstance(par, (QAbstractSpinBox, QComboBox)):
+            return
+        if le.objectName() in ("qt_spinbox_lineedit",):
+            return
+        if le.isReadOnly():
+            return
+        if content is not None and hasattr(content, "layout"):
+            root = content.layout()
+        else:
+            root = par.layout() if par is not None else None
+        if root is None:
+            return
+        # Kalau line edit sudah berada di dalam row buatan kita, tandai saja.
+        tmp = par
+        for _ in range(4):
+            if isinstance(tmp, _PrefFieldRow):
+                le._ml_field_wrapped = True
+                return
+            tmp = tmp.parentWidget() if tmp is not None else None
+        lay, idx = _pref_find_layout_with(root, le)
+        if lay is None or idx < 0:
+            return
+        is_box = isinstance(lay, QBoxLayout)
+        is_form = isinstance(lay, QFormLayout)
+        pos = None
+        if is_box:
+            lay.removeWidget(le)
+        elif is_form:
+            try:
+                pos = lay.getWidgetPosition(le)
+            except Exception:
+                pos = None
+            lay.removeWidget(le)
+        else:
+            try:
+                pos = lay.getItemPosition(idx)
+            except Exception:
+                pos = (0, 0, 1, 1)
+            lay.removeWidget(le)
+        row = _PrefFieldRow(par if par is not None else le)
+        btn_copy = QPushButton("Salin", row)
+        btn_paste = QPushButton("Tempel", row)
+        for b in (btn_copy, btn_paste):
+            b.setObjectName("mlPrefFieldBtn")
+            b.setFixedSize(56, 34)
+            try:
+                b.setAutoDefault(False)
+                b.setDefault(False)
+                b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            except Exception:
+                pass
+
+        def _copy(_checked=False, le=le):
+            try:
+                txt = le.selectedText()
+                if not txt:
+                    txt = le.text() or ""
+                if txt:
+                    QApplication.clipboard().setText(txt)
+            except Exception:
+                pass
+
+        def _paste(_checked=False, le=le):
+            try:
+                cb = QApplication.clipboard()
+                txt = cb.text() if cb is not None else ""
+                if txt:
+                    le.setFocus()
+                    # Kalau tidak ada bagian yang dipilih, ganti seluruh isi
+                    # field dengan teks clipboard (lebih masuk akal untuk URL).
+                    try:
+                        if not le.selectedText():
+                            le.selectAll()
+                    except Exception:
+                        pass
+                    le.paste()
+            except Exception:
+                pass
+
+        btn_copy.clicked.connect(_copy)
+        btn_paste.clicked.connect(_paste)
+        row.set_widgets(le, btn_copy, btn_paste)
+        if is_box:
+            try:
+                lay.insertWidget(idx, row)
+            except Exception:
+                pass
+        elif is_form:
+            try:
+                if pos is not None and pos[0] >= 0:
+                    lay.setWidget(int(pos[0]), pos[1], row)
+                else:
+                    lay.addRow(row)
+            except Exception:
+                try:
+                    lay.addRow(row)
+                except Exception:
+                    pass
+        else:
+            r, c, rs, cs = pos if pos is not None else (0, 0, 1, 1)
+            try:
+                lay.addWidget(row, r, c, rs, cs)
+            except Exception:
+                pass
+        le._ml_field_wrapped = True
+        le._ml_field_btns = [btn_copy, btn_paste]
+        try:
+            le.setMinimumWidth(0)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
 def _pref_tune_responsive(content):
     try:
         if content is None:
             return
-        from aqt.qt import QComboBox, QCheckBox, QLabel, QSizePolicy
+        from aqt.qt import QComboBox, QCheckBox, QLabel, QSizePolicy, QLineEdit
+        for le in content.findChildren(QLineEdit):
+            try:
+                _pref_add_field_buttons(le, content)
+            except Exception:
+                pass
         try:
             lay_c = content.layout()
             if lay_c is not None:
@@ -13207,9 +13446,39 @@ def _pref_fix_wrapped_labels(w):
         pass
 
 
+def _pref_wrap_all_fields(w):
+    try:
+        from aqt.qt import QTabWidget, QLineEdit
+        if w is None:
+            return
+        tw = w.findChild(QTabWidget)
+        if tw is None:
+            return
+        for i in range(tw.count()):
+            page = tw.widget(i)
+            content = _pref_page_content(page)
+            if content is None:
+                continue
+            for le in content.findChildren(QLineEdit):
+                try:
+                    _pref_add_field_buttons(le, content)
+                except Exception:
+                    pass
+        # Field yang dibuat khusus di luar QTabWidget (jika ada)
+        for le in w.findChildren(QLineEdit):
+            if getattr(le, "_ml_field_wrapped", False):
+                continue
+            try:
+                _pref_add_field_buttons(le, w)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def _fix_preferences_layout(w):
     try:
-        from aqt.qt import QTabWidget, QScrollArea, QGroupBox
+        from aqt.qt import QTabWidget, QScrollArea, QGroupBox, QLineEdit
         tw = w.findChild(QTabWidget)
         if tw is None:
             return
@@ -13228,6 +13497,11 @@ def _fix_preferences_layout(w):
                 _pref_stack_scheduler_rows(content)
                 _pref_stack_responsive_fields(content)
                 _pref_tune_responsive(content)
+                for le in content.findChildren(QLineEdit):
+                    try:
+                        _pref_add_field_buttons(le, content)
+                    except Exception:
+                        pass
                 for gb in content.findChildren(QGroupBox):
                     try:
                         gl = gb.layout()
@@ -13240,7 +13514,7 @@ def _fix_preferences_layout(w):
                                     from aqt.qt import QFormLayout
                                     if isinstance(gl, QFormLayout):
                                         gl.setFieldGrowthPolicy(
-                                            QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint
+                                            QFormLayout.FieldGrowthPolicy.FieldsExpand
                                         )
                                 except Exception:
                                     pass
@@ -13274,7 +13548,7 @@ def _fix_preferences_layout(w):
                 def _pref_tab_changed(_idx, ww=w):
                     for _td in (0, 60, 140, 280, 500):
                         QTimer.singleShot(
-                            _td, lambda w2=ww: _pref_fix_wrapped_labels(w2)
+                            _td, lambda w2=ww: (_pref_wrap_all_fields(w2), _pref_fix_wrapped_labels(w2))
                         )
                 tw.currentChanged.connect(_pref_tab_changed)
         except Exception:
