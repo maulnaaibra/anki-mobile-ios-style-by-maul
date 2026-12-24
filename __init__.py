@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 156
-DISPLAY_VERSION = "1.1.11"
+ADDON_VERSION = 157
+DISPLAY_VERSION = "1.1.12"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -12303,6 +12303,39 @@ def _ios_reset_root_scroll():
         try:
             for win in wins:
                 try:
+                    # Jangan sentuh window sistem (keyboard, text effects,
+                    # menu copy/paste/context menu). Mengubah level/transform
+                    # window tersebut membuat keyboard/menu salin-tempel
+                    # hilang atau tidak bisa dipakai.
+                    wl = 0.0
+                    try:
+                        wl = float(_p(win, "windowLevel"))
+                    except Exception:
+                        wl = 0.0
+                    desc = ""
+                    try:
+                        desc = str(_p(win, "description") or "")
+                    except Exception:
+                        desc = ""
+                    cls_name = ""
+                    if desc.startswith("<"):
+                        cls_name = desc[1:].split(":", 1)[0].strip()
+                    low_desc = (cls_name + " " + desc).lower()
+                    if wl >= 500.0 or any(
+                        k in low_desc
+                        for k in (
+                            "uitexteffectswindow",
+                            "uiremotewindow",
+                            "uiinputwindow",
+                            "uiwindowcontroller",
+                            "uieditinginteraction",
+                            "uimenucontroller",
+                            "contextmenu",
+                            "popupmenu",
+                            "textEffectsWindow".lower(),
+                        )
+                    ):
+                        continue
                     vc = _p(win, "rootViewController")
                     view = None
                     if vc is not None:
@@ -12363,11 +12396,6 @@ def _ios_reset_root_scroll():
                                     )
                                 except Exception:
                                     pass
-                    try:
-                        if float(_p(win, "windowLevel")) >= 1000.0:
-                            win.setWindowLevel_(0.0)
-                    except Exception:
-                        pass
                 except Exception:
                     pass
         finally:
@@ -12387,6 +12415,39 @@ def _ios_reset_root_scroll():
 
 _ios_kbd_guard_timer = None
 _ios_focus_hooked = False
+_pref_scroll_gesture_enabled = True
+
+
+def _pref_set_scroll_gesture_enabled(enabled):
+    """Saat keyboard iOS terbuka, lepas QScroller dari halaman Preferences
+    supaya long-press / seleksi / menu salin-tempel pada QLineEdit tidak
+    direbut gesture scroll. Saat keyboard ditutup, pasang lagi."""
+    global _pref_scroll_gesture_enabled
+    try:
+        enabled = bool(enabled)
+        if _pref_scroll_gesture_enabled == enabled:
+            return
+        _pref_scroll_gesture_enabled = enabled
+        from aqt.qt import QScrollArea, QScroller
+        for w in QApplication.topLevelWidgets():
+            try:
+                if type(w).__name__ != "Preferences" or not w.isVisible():
+                    continue
+                for sc in w.findChildren(QScrollArea):
+                    try:
+                        if sc.objectName() == "kiokuTabStrip":
+                            continue
+                        vp = sc.viewport()
+                        if enabled:
+                            _grab_scroll_gesture(sc)
+                        else:
+                            QScroller.ungrabGesture(vp)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+    except Exception:
+        pass
 
 
 def _ios_keyboard_scroll_tick():
@@ -12418,6 +12479,13 @@ def _ios_keyboard_scroll_tick():
         except Exception:
             pass
         kb = _pref_keyboard_active()
+        try:
+            if prefs_visible:
+                _pref_set_scroll_gesture_enabled(not kb)
+            else:
+                _pref_set_scroll_gesture_enabled(True)
+        except Exception:
+            pass
         if prefs_visible and (native_focus or kb):
             need_reset = True
             for w in prefs_visible:
@@ -12466,7 +12534,7 @@ def _ensure_ios_keyboard_scroll_guard():
             return
         if _ios_kbd_guard_timer is None:
             t = QTimer(mw)
-            t.setInterval(30)
+            t.setInterval(50)
             t.timeout.connect(_ios_keyboard_scroll_tick)
             t.start()
             _ios_kbd_guard_timer = t
@@ -12770,7 +12838,7 @@ class _PrefLayoutGuard(QObject):
                             _pref_style_footer(ww)
                         except Exception:
                             pass
-                    QTimer.singleShot(45, _run)
+                    QTimer.singleShot(50, _run)
         except Exception:
             pass
         return False
@@ -13069,6 +13137,11 @@ def _pref_fix_wrapped_labels(w):
                         txt = lab.text() or ""
                         if not txt or not lab.wordWrap():
                             continue
+                        # Halaman tab yang belum aktif punya lebar layout
+                        # lama; hitung ulang saat benar-benar tampil supaya
+                        # tinggi tidak kurang dan teks tidak terpotong.
+                        if not lab.isVisible():
+                            continue
                         width = int(lab.width())
                         if width < 30:
                             width = max(120, int(content.width()) - 20)
@@ -13076,12 +13149,17 @@ def _pref_fix_wrapped_labels(w):
                         br = fm.boundingRect(
                             0,
                             0,
-                            max(20, width - 2),
+                            max(20, width - 4),
                             10000,
                             int(Qt.TextFlag.TextWordWrap.value),
                             txt,
                         )
-                        need = max(int(fm.height()) + 4, int(br.height()) + 6)
+                        # Beri cadangan 1 baris supaya perbedaan metrik font
+                        # iOS vs Qt tidak memotong baris terakhir.
+                        need = max(
+                            int(fm.height()) + 8,
+                            int(br.height()) + int(fm.lineSpacing()) + 8,
+                        )
                         # Qt6 kadang mengembalikan heightForWidth/sizeHint
                         # yang terlalu tinggi untuk QLabel wordWrap ber-style;
                         # kunci tingginya ke hasil hitungan font metrics.
@@ -13172,9 +13250,12 @@ def _fix_preferences_layout(w):
         try:
             if tw is not None and not getattr(tw, "_ml_pref_tab_hooked", False):
                 tw._ml_pref_tab_hooked = True
-                tw.currentChanged.connect(
-                    lambda _idx, ww=w: QTimer.singleShot(0, lambda: _pref_fix_wrapped_labels(ww))
-                )
+                def _pref_tab_changed(_idx, ww=w):
+                    for _td in (0, 60, 140, 280, 500):
+                        QTimer.singleShot(
+                            _td, lambda w2=ww: _pref_fix_wrapped_labels(w2)
+                        )
+                tw.currentChanged.connect(_pref_tab_changed)
         except Exception:
             pass
     except Exception:
@@ -13216,6 +13297,15 @@ def _style_preferences_window(w):
             if getattr(w, "_ml_pref_layout_guard", None) is None:
                 w._ml_pref_layout_guard = _PrefLayoutGuard(w)
                 w.installEventFilter(w._ml_pref_layout_guard)
+            _guard = getattr(w, "_ml_pref_layout_guard", None)
+            if _guard is not None:
+                for _sc in w.findChildren(QScrollArea):
+                    try:
+                        if _sc.objectName() == "kiokuTabStrip":
+                            continue
+                        _sc.viewport().installEventFilter(_guard)
+                    except Exception:
+                        pass
         except Exception:
             pass
         kw = _kioku_windows_mod()
