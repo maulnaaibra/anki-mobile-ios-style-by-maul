@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 162
-DISPLAY_VERSION = "1.2.4"
+ADDON_VERSION = 163
+DISPLAY_VERSION = "1.3.0"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -627,6 +627,12 @@ html, body {
   -webkit-tap-highlight-color: transparent !important;
 }
 body { overscroll-behavior-y: contain !important; }
+html.ml-bg-paused *,
+html.ml-bg-paused *::before,
+html.ml-bg-paused *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
 @keyframes mlFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -2472,21 +2478,22 @@ html body {
 }
 .toolbar {
   display: grid !important;
-  grid-template-columns: auto 1fr auto !important;
+  grid-template-columns: 1fr auto 1fr !important;
   align-items: center !important;
-  gap: 8px !important;
-  padding: 2px 14px 6px !important;
-  min-height: 48px !important;
+  gap: 6px !important;
+  padding: 2px 12px 6px !important;
+  min-height: 50px !important;
   box-sizing: border-box !important;
 }
 .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right {
   display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
-  min-width: 0;
+  gap: 6px !important;
+  min-width: 0 !important;
+  width: 100% !important;
 }
-.toolbar .ml-toolbar-left { justify-content: flex-start !important; }
-.toolbar .ml-toolbar-right { justify-content: flex-end !important; }
+.toolbar .ml-toolbar-left { justify-content: space-between !important; }
+.toolbar .ml-toolbar-right { justify-content: space-between !important; }
 .toolbar .hitem.ml-nav-btn {
   width: 40px !important;
   height: 40px !important;
@@ -2516,16 +2523,17 @@ html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
 .toolbar .hitem.ml-nav-title {
   grid-column: 2;
   justify-self: center;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif !important;
-  font-size: 22px !important;
-  font-weight: 600 !important;
+  font-family: ui-rounded, "SF Pro Rounded", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif !important;
+  font-size: 26px !important;
+  font-weight: 700 !important;
   color: var(--ios-text) !important;
-  padding: 6px 12px !important;
+  padding: 6px 2px !important;
   margin: 0 !important;
   background: transparent !important;
   text-decoration: none !important;
   white-space: nowrap !important;
-  letter-spacing: -.35px;
+  letter-spacing: -.5px;
+  line-height: 1.1 !important;
 }
 /* menu bar + switch bar tampil rapi di atas navbar */
 .ml-menu-bar { padding: 4px 10px 0 8px !important; }
@@ -2543,10 +2551,12 @@ html.ml-topbar-collapsed .toolbar { padding-top: 4px !important; }
 @media (max-width: 380px) {
   .ml-discord-link { font-size: 7.5px !important; }
   .ml-discord-link svg { width: 10px; height: 10px; }
-  .toolbar { padding: 2px 10px 6px !important; }
+  .toolbar { padding: 2px 10px 6px !important; gap: 4px !important; }
   .toolbar .hitem.ml-nav-btn { width: 36px !important; height: 36px !important; min-width: 36px !important; }
-  .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right { gap: 7px !important; }
-  .toolbar .hitem.ml-nav-title { font-size: 20px !important; }
+  .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right { gap: 4px !important; }
+  .toolbar .hitem.ml-nav-btn.ml-topbar-toggle { width: 32px !important; height: 32px !important; min-width: 32px !important; }
+  .toolbar .hitem.ml-nav-btn.ml-topbar-toggle svg { width: 17px !important; height: 17px !important; }
+  .toolbar .hitem.ml-nav-title { font-size: 24px !important; letter-spacing: -.4px; }
   .ml-ac-bar { gap: 6px !important; font-size: 10px !important; }
 }
 """
@@ -3308,7 +3318,7 @@ html.ml-stats .range-box > div:not(.spin):not(.ml-deck-row) > * {
 }
 html.ml-stats .range-box #statisticsSearchText { display: none !important; }
 html.ml-stats .range-box .ml-deck-row {
-  order: 0 !important;
+  order: -1 !important;
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
@@ -3591,17 +3601,9 @@ STATS_PAGE_JS_TEMPLATE = r"""
           });
           row.appendChild(lab);
           row.appendChild(btn);
-          var ref = null;
-          var kids = rb.children;
-          for (var i = 0; i < kids.length; i++) {
-            var c = kids[i];
-            if (c.id === 'statisticsSearchText' || c.classList.contains('ml-deck-row')) continue;
-            if (c.tagName === 'DIV' && !c.classList.contains('spin')) {
-              ref = c.nextSibling;
-              break;
-            }
-          }
-          if (ref) rb.insertBefore(row, ref); else rb.insertBefore(row, rb.firstChild);
+          rb.insertBefore(row, rb.firstChild);
+        } else if (rb.firstChild !== row) {
+          rb.insertBefore(row, rb.firstChild);
         }
         var b = document.getElementById('ml-stats-deck-btn');
         if (b) b.textContent = DECK_NAME || 'Deck';
@@ -5368,6 +5370,31 @@ def _grab_scroll_gesture(scroll_area):
             else QScroller.ScrollerGestureType.LeftMouseButtonGesture
         )
         QScroller.grabGesture(vp, gesture)
+        try:
+            from aqt.qt import QScrollerProperties
+            scr = QScroller.scroller(vp)
+            props = scr.scrollerProperties()
+            props.setScrollMetric(
+                QScrollerProperties.ScrollMetric.FrameRate,
+                QScrollerProperties.FrameRates.Fps60,
+            )
+            # Matikan pantulan/overshoot supaya scroll tidak terasa goyang.
+            for _m in (
+                QScrollerProperties.ScrollMetric.VerticalOvershootPolicy,
+                QScrollerProperties.ScrollMetric.HorizontalOvershootPolicy,
+            ):
+                try:
+                    props.setScrollMetric(_m, QScrollerProperties.OvershootPolicy.OvershootAlwaysOff)
+                except Exception:
+                    pass
+            # Mulai scroll lebih cepat (default 5mm terasa diam sesaat).
+            try:
+                props.setScrollMetric(QScrollerProperties.ScrollMetric.DragStartDistance, 0.003)
+            except Exception:
+                pass
+            scr.setScrollerProperties(props)
+        except Exception:
+            pass
     except Exception:
         pass
 
@@ -7566,6 +7593,10 @@ def on_js_message(handled, message, context):
                     QTimer.singleShot(60, _ios_disable_webview_bounce)
             except Exception:
                 pass
+            try:
+                QTimer.singleShot(0, lambda: _sync_web_bg_pause(force=True))
+            except Exception:
+                pass
             return (True, None)
         if isinstance(message, str) and message == "ml_page_painted":
             try:
@@ -7888,6 +7919,11 @@ def refresh_ui():
         _ensure_wallpaper_slideshow()
     except Exception:
         pass
+    try:
+        QTimer.singleShot(0, lambda: _sync_web_bg_pause(force=True))
+        QTimer.singleShot(250, lambda: _sync_web_bg_pause(force=True))
+    except Exception:
+        pass
 
 
 def log_error(where):
@@ -8106,9 +8142,9 @@ QSlider::handle:horizontal {{
   background: #ffffff; border: 1px solid rgba(0, 0, 0, .18); width: 26px; height: 26px; margin: -10px 0; border-radius: 13px;
 }}
 QSlider::handle:horizontal:pressed {{ background: #f2f2f7; border-color: {c['blue']}; }}
-QScrollArea {{ border: none; background: transparent; }}
-QScrollArea > QWidget > QWidget {{ background: transparent; }}
-QWidget#mlSetBody {{ background: transparent; }}
+QScrollArea {{ border: none; background: {c['bg']}; }}
+QScrollArea > QWidget > QWidget {{ background: {c['bg']}; }}
+QWidget#mlSetBody {{ background: {c['bg']}; }}
 QScrollBar:vertical, QScrollBar:horizontal {{
   width: 0px; height: 0px; background: transparent; margin: 0; border: none;
 }}
@@ -10621,6 +10657,59 @@ def _style_external_mobile_windows():
         pass
 
 
+_ml_web_bg_paused = None
+
+
+def _sync_web_bg_pause(force=False):
+    """Pause animasi latar di webview saat ada dialog Qt yang terbuka di
+    atasnya. Animasi add-on (mis. Memory Forest) tetap berjalan di belakang
+    dialog dan membuat scroll dialog Qt patah-patah di iPhone."""
+    global _ml_web_bg_paused
+    try:
+        if not is_mobile_device() or not _use_ios_ui():
+            return
+        paused = False
+        try:
+            for w in QApplication.topLevelWidgets():
+                try:
+                    if w is mw or not w.isVisible():
+                        continue
+                    if isinstance(w, QDialog):
+                        paused = True
+                        break
+                    if type(w).__name__ in (
+                        "Browser",
+                        "AddCards",
+                        "NewDeckStats",
+                        "StudyDeck",
+                        "FilteredDeckConfigDialog",
+                        "AddonsDialog",
+                        "SettingsDialog",
+                        "Preferences",
+                        "DeckOptionsDialog",
+                        "Leaderboard",
+                    ):
+                        paused = True
+                        break
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        if not force and paused is _ml_web_bg_paused:
+            return
+        _ml_web_bg_paused = paused
+        js = "window.__mlPauseBg && window.__mlPauseBg(%s);" % ("true" if paused else "false")
+        for attr in ("web", "bottomWeb", "toolbarWeb"):
+            ww = getattr(mw, attr, None)
+            if ww is not None:
+                try:
+                    ww.eval(js)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+
 def _restore_native_toolbar():
     try:
         tb = getattr(mw, "toolbarWeb", None)
@@ -11357,6 +11446,7 @@ def _mobile_ui_tick():
             _style_external_mobile_windows()
             _relax_mobile_main_widths()
             _update_topbar_for_state()
+            _sync_web_bg_pause()
             if getattr(mw, "state", "") == "review":
                 try:
                     bw = getattr(mw, "bottomWeb", None)
@@ -12703,6 +12793,16 @@ def _ios_keyboard_scroll_tick():
                     native_focus = True
         except Exception:
             pass
+        # Cepat keluar kalau tidak ada Preferences/text-field aktif. Timer ini
+        # jalan 20x/detik di iOS; jangan panggil bridge keyboard/platform saat
+        # user cuma scroll dialog Pengaturan/Stats (bikin frame drop).
+        if not prefs_visible and not native_focus:
+            try:
+                if not _pref_scroll_gesture_enabled:
+                    _pref_set_scroll_gesture_enabled(True)
+            except Exception:
+                pass
+            return
         kb = _pref_keyboard_active()
         try:
             if prefs_visible:
@@ -14067,10 +14167,22 @@ def on_main_window_ready():
             class _MLEarlyFilter(QObject):
                 def eventFilter(self, obj, ev):
                     try:
-                        if ev.type() != QEvent.Type.Show or not isinstance(obj, QWidget) or not obj.isWindow():
+                        et = ev.type()
+                        if not isinstance(obj, QWidget) or not obj.isWindow():
+                            return False
+                        if et in (QEvent.Type.Hide, QEvent.Type.Close, QEvent.Type.Destroy):
+                            if obj is not mw:
+                                QTimer.singleShot(0, _sync_web_bg_pause)
+                                QTimer.singleShot(120, _sync_web_bg_pause)
+                                QTimer.singleShot(320, _sync_web_bg_pause)
+                            return False
+                        if et != QEvent.Type.Show:
                             return False
                         if not _use_ios_ui() and type(obj).__name__ != "DeckOptionsDialog":
                             return False
+                        if isinstance(obj, QDialog):
+                            QTimer.singleShot(0, _sync_web_bg_pause)
+                            QTimer.singleShot(120, _sync_web_bg_pause)
                         if True:
                             _hide_splitters_in(obj)
                             cls = type(obj).__name__
