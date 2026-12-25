@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 163
-DISPLAY_VERSION = "1.3.0"
+ADDON_VERSION = 164
+DISPLAY_VERSION = "1.3.1"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1203,7 +1203,9 @@ html body { background-image: none !important; }
   gap: 1px;
 }
 #middle button[data-ease="2"], #middle button[data-ease="4"] { display: none !important; }
-#middle td.ml-hide-ease { display: none !important; }
+#middle td.ml-hide-ease,
+#middle td:has(button[data-ease="2"]),
+#middle td:has(button[data-ease="4"]) { display: none !important; }
 #middle button[data-ease="1"] { background: #c9342b !important; box-shadow: 0 5px 16px rgba(201, 52, 43, .30) !important; }
 #middle button[data-ease="3"] { background: #1a9e00 !important; box-shadow: 0 5px 16px rgba(26, 158, 0, .28) !important; }
 #middle button#defease { box-shadow: none !important; }
@@ -2478,26 +2480,26 @@ html body {
 }
 .toolbar {
   display: grid !important;
-  grid-template-columns: 1fr auto 1fr !important;
+  grid-template-columns: auto 1fr auto !important;
   align-items: center !important;
   gap: 6px !important;
   padding: 2px 12px 6px !important;
-  min-height: 50px !important;
+  min-height: 52px !important;
   box-sizing: border-box !important;
 }
 .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right {
   display: flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 8px !important;
   min-width: 0 !important;
-  width: 100% !important;
+  width: auto !important;
 }
-.toolbar .ml-toolbar-left { justify-content: space-between !important; }
-.toolbar .ml-toolbar-right { justify-content: space-between !important; }
+.toolbar .ml-toolbar-left { justify-content: flex-start !important; }
+.toolbar .ml-toolbar-right { justify-content: flex-end !important; }
 .toolbar .hitem.ml-nav-btn {
-  width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
   padding: 0 !important;
   margin: 0 !important;
   border-radius: 50% !important;
@@ -2514,8 +2516,8 @@ html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
   background: rgba(120, 120, 128, .3) !important;
 }
 .toolbar .hitem.ml-nav-btn svg {
-  width: 20px !important;
-  height: 20px !important;
+  width: 21px !important;
+  height: 21px !important;
   display: block !important;
   pointer-events: none;
 }
@@ -2524,7 +2526,7 @@ html.ml-dark .toolbar .hitem.ml-nav-btn { background: #2c2c2e !important; }
   grid-column: 2;
   justify-self: center;
   font-family: ui-rounded, "SF Pro Rounded", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif !important;
-  font-size: 26px !important;
+  font-size: 28px !important;
   font-weight: 700 !important;
   color: var(--ios-text) !important;
   padding: 6px 2px !important;
@@ -2542,21 +2544,22 @@ html.ml-topbar-collapsed #ml-menu-bar,
 html.ml-topbar-collapsed .ml-ac-bar { display: none !important; }
 html.ml-topbar-collapsed .toolbar { padding-top: 4px !important; }
 .toolbar .hitem.ml-nav-btn.ml-topbar-toggle {
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
   opacity: .9;
 }
-.toolbar .hitem.ml-nav-btn.ml-topbar-toggle svg { width: 18px !important; height: 18px !important; }
+.toolbar .hitem.ml-nav-btn.ml-topbar-toggle svg { width: 19px !important; height: 19px !important; }
 @media (max-width: 380px) {
   .ml-discord-link { font-size: 7.5px !important; }
   .ml-discord-link svg { width: 10px; height: 10px; }
   .toolbar { padding: 2px 10px 6px !important; gap: 4px !important; }
-  .toolbar .hitem.ml-nav-btn { width: 36px !important; height: 36px !important; min-width: 36px !important; }
-  .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right { gap: 4px !important; }
+  .toolbar .hitem.ml-nav-btn { width: 38px !important; height: 38px !important; min-width: 38px !important; }
+  .toolbar .hitem.ml-nav-btn svg { width: 19px !important; height: 19px !important; }
+  .toolbar .ml-toolbar-left, .toolbar .ml-toolbar-right { gap: 5px !important; }
   .toolbar .hitem.ml-nav-btn.ml-topbar-toggle { width: 32px !important; height: 32px !important; min-width: 32px !important; }
   .toolbar .hitem.ml-nav-btn.ml-topbar-toggle svg { width: 17px !important; height: 17px !important; }
-  .toolbar .hitem.ml-nav-title { font-size: 24px !important; letter-spacing: -.4px; }
+  .toolbar .hitem.ml-nav-title { font-size: 25px !important; letter-spacing: -.4px; }
   .ml-ac-bar { gap: 6px !important; font-size: 10px !important; }
 }
 """

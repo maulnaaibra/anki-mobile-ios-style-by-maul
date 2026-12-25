@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "163";
+  var ML_JS_VERSION = "164";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   // Pause animasi latar (Memory Forest / CSS animation) saat dialog native
   // terbuka supaya UI Qt di atasnya tetap 60fps dan tidak ngelag.
@@ -1727,6 +1727,22 @@
     } catch (err) {}
   }
 
+  // Anki mengganti isi #middle saat Show Answer ditekan; pasang observer
+  // supaya filter 2-tombol (Again/Good) tetap jalan setelah tombol jawaban
+  // dibuat ulang.
+  function bindBottomAnswerObserver() {
+    try {
+      var mid = document.getElementById("middle");
+      if (!mid || mid.__mlAnsObs) return;
+      mid.__mlAnsObs = true;
+      var obs = new MutationObserver(function () {
+        filterAnswerButtons();
+        fixShowAnswerCounts();
+      });
+      obs.observe(mid, { childList: true, subtree: true });
+    } catch (err) {}
+  }
+
   // Swipe tepi kiri/kanan = kembali ke daftar deck
   function installSwipeBack() {
     try {
@@ -2357,6 +2373,7 @@
     disableDeckDrag();
     fixShowAnswerCounts();
     filterAnswerButtons();
+    bindBottomAnswerObserver();
     setupACToggle();
     setupBottomBar();
     setupFloatingBar();
