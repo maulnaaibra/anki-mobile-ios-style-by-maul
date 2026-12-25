@@ -63,8 +63,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 164
-DISPLAY_VERSION = "1.3.1"
+ADDON_VERSION = 165
+DISPLAY_VERSION = "1.3.2"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1790,17 +1790,10 @@ html.ml-dark .ml-ios-pillbar button { color: #6cb6ff !important; }
   top: 4px !important;
   z-index: 9997 !important;
 }
-#ml-review-topbar-wrap { animation: mlPageIn .16s ease-out both; }
-#ml-review-topbar { position: static !important; }
-@keyframes mlPageIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-body > center { animation: mlPageIn .16s ease-out both; }
-#ml-review-topbar { animation: mlPageIn .16s ease-out both; }
-@media (prefers-reduced-motion: reduce) {
-  body > center, #ml-review-topbar { animation: none !important; }
-}
+#ml-review-topbar-wrap { animation: none !important; }
+#ml-review-topbar { position: static !important; animation: none !important; }
+body > center { animation: none !important; }
+#ml-review-topbar { animation: none !important; }
 """
 
 DECKBROWSER_CSS = """
@@ -2134,7 +2127,7 @@ OVERVIEW_CSS = """
 html { background-color: var(--ios-bg) !important; }
 html body {
   margin: 0 !important;
-  padding: 14px 16px calc(104px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 16px !important;
+  padding: 14px 16px calc(16px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) 16px !important;
   min-height: 100vh;
   box-sizing: border-box;
   color: var(--ios-text) !important;
@@ -7600,6 +7593,10 @@ def on_js_message(handled, message, context):
                 QTimer.singleShot(0, lambda: _sync_web_bg_pause(force=True))
             except Exception:
                 pass
+            try:
+                QTimer.singleShot(0, _apply_web_page_backgrounds)
+            except Exception:
+                pass
             return (True, None)
         if isinstance(message, str) and message == "ml_page_painted":
             try:
@@ -10713,6 +10710,34 @@ def _sync_web_bg_pause(force=False):
         pass
 
 
+def _apply_web_page_backgrounds():
+    """Samakan warna latar webview dengan tema supaya tidak ada kilatan
+    putih/terang sesaat ketika pindah halaman (Beranda/Overview/Review)."""
+    try:
+        if not is_mobile_device():
+            return
+        from aqt.qt import QColor
+        c = _qt_palette(effective_dark())
+        col = QColor(c["bg"])
+        for attr in ("web", "bottomWeb", "toolbarWeb"):
+            ww = getattr(mw, attr, None)
+            if ww is None:
+                continue
+            try:
+                pg = ww.page() if hasattr(ww, "page") else None
+                if pg is not None and hasattr(pg, "setBackgroundColor"):
+                    pg.setBackgroundColor(col)
+            except Exception:
+                pass
+            try:
+                if hasattr(ww, "setBackgroundColor"):
+                    ww.setBackgroundColor(col)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def _restore_native_toolbar():
     try:
         tb = getattr(mw, "toolbarWeb", None)
@@ -11973,6 +11998,10 @@ def _apply_global_qt_theme(force=False):
         if not force and getattr(mw, "_ml_global_qss_dark", None) == dark:
             return
         mw._ml_global_qss_dark = dark
+        try:
+            _apply_web_page_backgrounds()
+        except Exception:
+            pass
         app = QApplication.instance()
         if app is not None:
             try:
@@ -14245,6 +14274,8 @@ def on_main_window_ready():
         if is_mobile_device():
             _relax_mobile_main_widths()
             _mobile_ui_tick()
+            for _bgd in (0, 220, 700, 1500):
+                QTimer.singleShot(_bgd, _apply_web_page_backgrounds)
             _ensure_topbar_overlay()
             _update_topbar_for_state()
             _hide_all_splitters()

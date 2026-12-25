@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "164";
+  var ML_JS_VERSION = "165";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   // Pause animasi latar (Memory Forest / CSS animation) saat dialog native
   // terbuka supaya UI Qt di atasnya tetap 60fps dan tidak ngelag.
@@ -2040,7 +2040,13 @@
       if (document.getElementById("ml-select-bar")) return;
       var isDeck = !!(document.querySelector("tr.deck") || document.getElementById("ml-deck-list"));
       var isOverview = !!document.getElementById("study");
-      if (!isDeck && !isOverview) return;
+      // Overview dibiarkan bersih tanpa floating bar Add/Export & Wallpaper.
+      if (isOverview) {
+        var oldBar = document.getElementById("ml-floating-bar");
+        if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
+        return;
+      }
+      if (!isDeck) return;
       var bar = document.createElement("div");
       bar.id = "ml-floating-bar";
       var addBtn = document.createElement("button");
