@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "165";
+  var ML_JS_VERSION = "166";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   // Pause animasi latar (Memory Forest / CSS animation) saat dialog native
   // terbuka supaya UI Qt di atasnya tetap 60fps dan tidak ngelag.
@@ -1943,6 +1943,7 @@
         stop(e);
         var next = !document.documentElement.classList.contains("ml-topbar-collapsed");
         try { localStorage.setItem("ml_topbar_collapsed", next ? "1" : "0"); } catch (err) {}
+        try { if (window.pycmd) pycmd("ml_topbar_collapsed:" + (next ? "1" : "0")); } catch (err) {}
         applyTopbarCollapsed(next);
       });
       right.appendChild(topToggle);
@@ -1951,7 +1952,12 @@
       tb.appendChild(decks);
       tb.appendChild(right);
       var savedCollapsed = false;
-      try { savedCollapsed = localStorage.getItem("ml_topbar_collapsed") === "1"; } catch (err) {}
+      try { savedCollapsed = window.__ML_TOPBAR_COLLAPSED === true; } catch (err) {}
+      try {
+        if (!savedCollapsed && localStorage.getItem("ml_topbar_collapsed") === "1" && window.__ML_TOPBAR_COLLAPSED !== false) {
+          savedCollapsed = true;
+        }
+      } catch (err) {}
       applyTopbarCollapsed(savedCollapsed);
       setTimeout(function () { try { if (window.pycmd) pycmd("ml_topbar_fit"); } catch (err) {} }, 120);
     } catch (err) {}
