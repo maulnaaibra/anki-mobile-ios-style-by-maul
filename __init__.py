@@ -81,8 +81,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 174
-DISPLAY_VERSION = "1.4.6"
+ADDON_VERSION = 175
+DISPLAY_VERSION = "1.4.7"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -4000,6 +4000,262 @@ def _stats_early_js():
 
 
 # ============================================================
+# Congrats page (SvelteKit /congrats) - deck selesai / kosong
+# ============================================================
+
+CONGRATS_PAGE_CSS = """
+html.ml-congrats, html.ml-congrats:root {
+  --ml-bg: #f2f2f7;
+  --ml-card: #ffffff;
+  --ml-text: #000000;
+  --ml-muted: rgba(60, 60, 67, .60);
+  --ml-sep: rgba(60, 60, 67, .18);
+  --ml-fill: rgba(118, 118, 128, .12);
+  --ml-blue: #007aff;
+  background: var(--ml-bg) !important;
+  min-height: 100% !important;
+}
+html.ml-congrats.ml-dark, html.ml-congrats.ml-dark:root {
+  --ml-bg: #000000;
+  --ml-card: #1c1c1e;
+  --ml-text: #ffffff;
+  --ml-muted: rgba(235, 235, 245, .62);
+  --ml-sep: rgba(84, 84, 88, .55);
+  --ml-fill: rgba(120, 120, 128, .24);
+  --ml-blue: #0a84ff;
+  background: var(--ml-bg) !important;
+}
+html.ml-congrats body {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100vh !important;
+  background: var(--ml-bg) !important;
+  color: var(--ml-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif !important;
+  text-align: left !important;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html.ml-congrats .container {
+  width: 100% !important;
+  max-width: 520px !important;
+  margin: 0 auto !important;
+  padding: calc(72px + env(safe-area-inset-top, 0px)) 14px calc(26px + env(safe-area-inset-bottom, 0px)) 14px !important;
+  box-sizing: border-box !important;
+  display: block !important;
+}
+html.ml-congrats .col {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: block !important;
+}
+html.ml-congrats .congrats {
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: var(--ml-card) !important;
+  color: var(--ml-text) !important;
+  border: 1px solid var(--ml-sep) !important;
+  border-radius: 20px !important;
+  padding: 20px 18px 16px 18px !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .16) !important;
+  text-align: left !important;
+}
+html.ml-dark.ml-congrats .congrats {
+  background: rgba(28, 28, 30, .94) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .48) !important;
+}
+html.ml-congrats .congrats h1 {
+  font-family: inherit !important;
+  font-size: 23px !important;
+  line-height: 1.28 !important;
+  font-weight: 800 !important;
+  letter-spacing: -.3px !important;
+  color: var(--ml-text) !important;
+  margin: 0 0 13px 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+  white-space: normal !important;
+}
+html.ml-congrats .congrats p {
+  font-family: inherit !important;
+  font-size: 15.5px !important;
+  line-height: 1.55 !important;
+  font-weight: 400 !important;
+  color: var(--ml-text) !important;
+  opacity: .9 !important;
+  margin: 0 0 11px 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+}
+html.ml-congrats .congrats p:empty { display: none !important; }
+html.ml-congrats .congrats a {
+  color: var(--ml-blue) !important;
+  font-weight: 650 !important;
+  text-decoration: none !important;
+}
+html.ml-congrats .congrats a:active { opacity: .6 !important; }
+html.ml-congrats #ml-congrats-nav {
+  position: fixed !important;
+  top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+  left: 10px !important;
+  right: 10px !important;
+  width: auto !important;
+  max-width: 500px !important;
+  margin: 0 auto !important;
+  z-index: 99999 !important;
+  text-align: left !important;
+}
+html.ml-congrats #ml-congrats-nav button {
+  font-size: 15px !important;
+  padding: 12px 4px !important;
+}
+@media (max-width: 380px) {
+  html.ml-congrats #ml-congrats-nav button { font-size: 13px !important; padding: 10px 2px !important; }
+}
+"""
+
+
+def congrats_page_js():
+    conf = get_conf()
+    mode = conf.get("theme_mode", "system")
+    if mode not in ("system", "light", "dark"):
+        mode = "system"
+    css = IOS_VARS + IOS_PILLBAR_CSS + CONGRATS_PAGE_CSS
+    try:
+        wu = wallpaper_url(conf, "overview")
+    except Exception:
+        wu = ""
+    if wu:
+        try:
+            dim = max(0, min(90, int(conf.get("dim", 35) or 0))) / 100.0
+        except Exception:
+            dim = 0.35
+        rgba = f"rgba(0, 0, 0, {dim:.2f})"
+        css += (
+            "html.ml-congrats body { background: linear-gradient(" + rgba + "," + rgba + "), "
+            "url(" + json.dumps(wu) + ") center center / cover no-repeat fixed !important; }"
+        )
+    return (
+        r"""
+(function(){
+  try {
+    var MODE = __MODE__;
+    var DARK_DEFAULT = __DARK_DEFAULT__;
+    var CSS = __CSS__;
+    function isDark(){
+      if (MODE === 'dark') return true;
+      if (MODE === 'light') return false;
+      try {
+        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        return mq ? mq.matches : DARK_DEFAULT;
+      } catch (e) { return DARK_DEFAULT; }
+    }
+    function applyTheme(){
+      try {
+        var h = document.documentElement;
+        if (!h) return;
+        h.classList.add('ml-congrats');
+        var d = isDark();
+        h.classList.toggle('ml-dark', !!d);
+        h.classList.toggle('ml-light', !d);
+        try { h.style.colorScheme = d ? 'dark' : 'light'; } catch (e) {}
+      } catch (e) {}
+    }
+    function injectStyle(){
+      try {
+        if (document.getElementById('ml-congrats-style')) return;
+        var st = document.createElement('style');
+        st.id = 'ml-congrats-style';
+        st.textContent = CSS;
+        (document.head || document.documentElement).appendChild(st);
+      } catch (e) {}
+    }
+    function makeNav(){
+      try {
+        if (!document.body || document.getElementById('ml-congrats-nav')) return;
+        var nav = document.createElement('div');
+        nav.id = 'ml-congrats-nav';
+        nav.className = 'ml-ios-pillbar';
+        var items = [
+          ['Decks', 'decks'],
+          ['Add', 'add'],
+          ['Edit', 'edit'],
+          ['Browse', 'browse'],
+          ['Stats', 'stats']
+        ];
+        for (var i = 0; i < items.length; i++) {
+          (function(label, action){
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = label;
+            b.setAttribute('data-nav', action);
+            b.addEventListener('click', function (e) {
+              try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+              try { if (window.pycmd) pycmd('ml_nav:' + action); } catch (err) {}
+            });
+            nav.appendChild(b);
+          })(items[i][0], items[i][1]);
+        }
+        document.body.insertBefore(nav, document.body.firstChild);
+      } catch (e) {}
+    }
+    function run(){ applyTheme(); injectStyle(); makeNav(); }
+    run();
+    try { document.addEventListener('DOMContentLoaded', run, { once: true }); } catch (e) {}
+    try { window.addEventListener('load', run, { once: true }); } catch (e) {}
+    try {
+      var mo = new MutationObserver(function(){
+        injectStyle();
+        makeNav();
+        if (document.getElementById('ml-congrats-nav')) {
+          try { mo.disconnect(); } catch (e) {}
+        }
+      });
+      mo.observe(document.documentElement || document, { childList: true, subtree: true });
+      setTimeout(function(){ try { mo.disconnect(); } catch (e) {} run(); }, 3500);
+    } catch (e) {}
+    window.__mlCongratsApplyTheme = applyTheme;
+    window.__mlApplyThemeMode = function(m){ MODE = m || 'system'; applyTheme(); };
+    // Swipe dari tepi kiri = kembali ke daftar deck.
+    try {
+      if (!window.__mlCongratsSwipe) {
+        window.__mlCongratsSwipe = true;
+        var sx = 0, sy = 0, st = 0, tr = false;
+        document.addEventListener('touchstart', function (e) {
+          try {
+            if (!e.touches || e.touches.length !== 1) return;
+            var t = e.touches[0];
+            if (t.clientX > 38) { tr = false; return; }
+            tr = true; sx = t.clientX; sy = t.clientY; st = Date.now();
+          } catch (err) { tr = false; }
+        }, { passive: true, capture: true });
+        document.addEventListener('touchend', function (e) {
+          try {
+            if (!tr) return;
+            tr = false;
+            if (Date.now() - st > 900) return;
+            var t = e.changedTouches && e.changedTouches[0];
+            if (!t) return;
+            var dx = t.clientX - sx, dy = t.clientY - sy;
+            if (dx > 65 && Math.abs(dy) < 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              try { if (window.pycmd) pycmd('ml_back'); } catch (err) {}
+            }
+          } catch (err) {}
+        }, { passive: true, capture: true });
+      }
+    } catch (e) {}
+  } catch (e) {}
+})();
+""".replace("__MODE__", json.dumps(mode))
+        .replace("__DARK_DEFAULT__", "true" if system_is_dark() else "false")
+        .replace("__CSS__", json.dumps(css))
+    )
+
+# ============================================================
 # Editor page (SvelteKit /editor) - iOS style
 # ============================================================
 
@@ -4800,6 +5056,8 @@ def on_webview_did_inject_style_into_page(webview):
             webview.eval(stats_page_js())
         elif path.rstrip("/").endswith("/editor"):
             webview.eval(editor_page_js())
+        elif path.rstrip("/").endswith("/congrats"):
+            webview.eval(congrats_page_js())
     except Exception:
         log_error("svelte page style")
 
@@ -4815,7 +5073,7 @@ def _push_theme_to_open_pages():
                 if not hasattr(w, "eval") or not hasattr(w, "url"):
                     continue
                 path = _webview_path_only(w)
-                if "/deck-options/" in path or (ios and (path.rstrip("/").endswith("/graphs") or path.rstrip("/").endswith("/editor") or "legacyPageData" in path)):
+                if "/deck-options/" in path or (ios and (path.rstrip("/").endswith("/graphs") or path.rstrip("/").endswith("/editor") or path.rstrip("/").endswith("/congrats") or "legacyPageData" in path)):
                     w.eval("window.__mlApplyThemeMode && window.__mlApplyThemeMode(%s);" % json.dumps(mode))
             except Exception:
                 pass
