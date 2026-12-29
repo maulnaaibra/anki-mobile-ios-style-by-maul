@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "167";
+  var ML_JS_VERSION = "168";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   // Pause animasi latar (Memory Forest / CSS animation) saat dialog native
   // terbuka supaya UI Qt di atasnya tetap 60fps dan tidak ngelag.
@@ -1770,7 +1770,7 @@
           if (!e.touches || e.touches.length !== 1) return;
           var t = e.touches[0];
           var tg = e.target;
-          if (tg && tg.closest && tg.closest("input,textarea,select,button,a,[contenteditable='true']")) {
+          if (tg && tg.closest && tg.closest("input,textarea,select,button,a,[contenteditable='true'],#ml-dict-popup")) {
             tracking = false;
             return;
           }
@@ -1990,6 +1990,292 @@
       })(items[i][0], items[i][1]);
     }
     return nav;
+  }
+
+  var _mlDictSeq = 0;
+
+  function mlDictHide() {
+    try {
+      var p = document.getElementById("ml-dict-popup");
+      if (p) p.classList.remove("ml-open");
+    } catch (err) {}
+  }
+
+  function mlDictEnsurePopup() {
+    var pop = document.getElementById("ml-dict-popup");
+    if (pop) return pop;
+    pop = document.createElement("div");
+    pop.id = "ml-dict-popup";
+    pop.innerHTML =
+      '<div class="ml-dict-sheet">' +
+      '<div class="ml-dict-headbar">' +
+      '<div class="ml-dict-title"></div>' +
+      '<button type="button" class="ml-dict-close" aria-label="Tutup">×</button>' +
+      '</div>' +
+      '<div class="ml-dict-body"></div>' +
+      '</div>';
+    try { document.body.appendChild(pop); } catch (err) { return pop; }
+    var stopEv = function (e) {
+      try { e.stopPropagation(); } catch (err) {}
+    };
+    var evs = ["pointerdown", "pointerup", "pointermove", "touchstart", "touchend", "click"];
+    for (var i = 0; i < evs.length; i++) {
+      pop.addEventListener(evs[i], stopEv, false);
+    }
+    var closeBtn = pop.querySelector(".ml-dict-close");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function (e) {
+        try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+        mlDictHide();
+      });
+    }
+    var body = pop.querySelector(".ml-dict-body");
+    if (body) {
+      body.addEventListener("click", function (e) {
+        try {
+          var t = e.target;
+          if (!t || !t.closest) return;
+          var kb = t.closest(".ml-dict-kanji");
+          if (kb) {
+            e.preventDefault();
+            e.stopPropagation();
+            var ch = kb.getAttribute("data-k");
+            if (ch) mlDictOpenKanji(ch);
+            return;
+          }
+          var bk = t.closest(".ml-dict-back");
+          if (bk) {
+            e.preventDefault();
+            e.stopPropagation();
+            mlDictBack();
+            return;
+          }
+        } catch (err) {}
+      });
+    }
+    return pop;
+  }
+
+  function mlDictOpenKanji(ch) {
+    if (!ch) return;
+    var rid = "k" + (++_mlDictSeq) + "_" + Date.now();
+    window.__mlDictLastRid = rid;
+    window.__mlDictSuppressClick = Date.now();
+    try { if (window.pycmd) pycmd("ml_dict_kanji:" + JSON.stringify({ rid: rid, char: ch })); } catch (err) {}
+  }
+
+  function mlDictBack() {
+    try {
+      var prev = window.__mlDictLastTermHtml;
+      if (!prev) return;
+      var pop = document.getElementById("ml-dict-popup");
+      if (!pop) return;
+      var body = pop.querySelector(".ml-dict-body");
+      var title = pop.querySelector(".ml-dict-title");
+      if (body) {
+        body.innerHTML = prev;
+        body.scrollTop = 0;
+      }
+      if (title) title.textContent = window.__mlDictLastTermQuery || "Kamus";
+    } catch (err) {}
+  }
+
+  function mlDictSelectionAt(x, y) {
+    try {
+      var s = window.getSelection && window.getSelection();
+      if (!s || s.isCollapsed || !s.rangeCount) return "";
+      var snap = s.anchorNode;
+      var el = snap && snap.nodeType === 1 ? snap : (snap && snap.parentElement);
+      if (!el || !el.closest || !el.closest("#qa")) return "";
+      var rng = s.getRangeAt(0);
+      var rects = rng.getClientRects ? rng.getClientRects() : [];
+      var inside = false;
+      for (var i = 0; i < rects.length; i++) {
+        var r = rects[i];
+        if (x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8) {
+          inside = true;
+          break;
+        }
+      }
+      if (!inside) return "";
+      var t = String(s.toString() || "").trim();
+      if (t && t.length <= 48) return t;
+    } catch (err) {}
+    return "";
+  }
+
+  function mlDictCaretAt(x, y) {
+    var node = null;
+    var offset = 0;
+    try {
+      if (document.caretRangeFromPoint) {
+        var r = document.caretRangeFromPoint(x, y);
+        if (r) { node = r.startContainer; offset = r.startOffset; }
+      } else if (document.caretPositionFromPoint) {
+        var p = document.caretPositionFromPoint(x, y);
+        if (p) { node = p.offsetNode; offset = p.offset; }
+      }
+    } catch (err) { return null; }
+    if (!node) return null;
+    if (node.nodeType !== 3 && node.nodeType === 1) {
+      try {
+        if (node.firstChild && node.firstChild.nodeType === 3) {
+          node = node.firstChild;
+          offset = 0;
+        }
+      } catch (err) {}
+    }
+    if (!node || node.nodeType !== 3) return null;
+    var par = node.parentElement;
+    if (!par || !par.closest || !par.closest("#qa")) return null;
+    try {
+      if (par.closest("button, a, input, textarea, select, label, audio, video, .replay-button, #ml-dict-popup")) return null;
+    } catch (err) {}
+    var full = node.nodeValue || "";
+    if (!full) return null;
+    var off = Math.max(0, Math.min(full.length, offset || 0));
+    var start = Math.max(0, off - 18);
+    var end = Math.min(full.length, off + 18);
+    var snippet = full.slice(start, end);
+    if (!snippet) return null;
+    if (!/[A-Za-z0-9\u00C0-\u024F\u3040-\u30ff\u3400-\u9fff]/.test(snippet)) return null;
+    return { text: snippet, pos: off - start };
+  }
+
+  function mlDictHandleTap(x, y) {
+    var info = mlDictCaretAt(x, y);
+    if (!info) return false;
+    var sel = mlDictSelectionAt(x, y);
+    var rid = "d" + (++_mlDictSeq) + "_" + Date.now();
+    window.__mlDictLastRid = rid;
+    window.__mlDictLastTermHtml = null;
+    window.__mlDictLastTermQuery = "";
+    window.__mlDictSuppressClick = Date.now();
+    try {
+      if (window.pycmd) {
+        pycmd("ml_dict_lookup:" + JSON.stringify({ rid: rid, text: info.text, pos: info.pos, sel: sel }));
+      }
+    } catch (err) {}
+    return true;
+  }
+
+  function watchDictQa() {
+    try {
+      var qa = document.getElementById("qa");
+      if (!qa || qa === window.__mlDictQaEl) return;
+      window.__mlDictQaEl = qa;
+      if (window.__mlDictQaObs) {
+        try { window.__mlDictQaObs.disconnect(); } catch (err) {}
+      }
+      window.__mlDictQaObs = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var m = muts[i];
+          if (m.type === "childList" && m.target === qa) {
+            mlDictHide();
+            break;
+          }
+        }
+      });
+      window.__mlDictQaObs.observe(qa, { childList: true });
+    } catch (err) {}
+  }
+
+  function setupDictLookup() {
+    try {
+      if (window.__ML_IS_TOPBAR === true) return;
+      if (window.__ML_DICT_ENABLED === false) return;
+      watchDictQa();
+      if (window.__mlDictInit) return;
+      window.__mlDictInit = true;
+
+      window.__mlDictReceive = function (data) {
+        try {
+          if (!data || !data.html || data.kind === "none" || !data.kind) return;
+          if (window.__mlDictLastRid && data.rid && data.rid !== window.__mlDictLastRid) return;
+          var pop = mlDictEnsurePopup();
+          if (!pop) return;
+          var body = pop.querySelector(".ml-dict-body");
+          var title = pop.querySelector(".ml-dict-title");
+          if (!body) return;
+          if (data.kind === "terms") {
+            window.__mlDictLastTermHtml = data.html;
+            window.__mlDictLastTermQuery = data.query || "";
+            body.innerHTML = data.html;
+            if (title) title.textContent = data.query || "Kamus";
+          } else if (data.kind === "kanji") {
+            var prev = window.__mlDictLastTermHtml;
+            body.innerHTML = (prev ? '<button type="button" class="ml-dict-back">← Kembali</button>' : "") + data.html;
+            if (title) title.textContent = "Kanji " + (data.query || "");
+          } else {
+            return;
+          }
+          body.scrollTop = 0;
+          pop.classList.add("ml-open");
+        } catch (err) {}
+      };
+
+      var tapStart = null;
+
+      document.addEventListener("pointerdown", function (e) {
+        try {
+          if (e.isPrimary === false) return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          window.__mlDictSuppressClick = 0;
+          var pop = document.getElementById("ml-dict-popup");
+          if (pop && pop.classList.contains("ml-open")) {
+            if (pop.contains(e.target)) { tapStart = null; return; }
+            mlDictHide();
+          }
+          if (!e.target || !e.target.closest || !e.target.closest("#qa")) {
+            tapStart = null;
+            return;
+          }
+          if (e.target.closest("button, a, input, textarea, select, label, audio, video, .replay-button, #ml-dict-popup")) {
+            tapStart = null;
+            return;
+          }
+          tapStart = {
+            x: e.clientX,
+            y: e.clientY,
+            t: Date.now(),
+            id: e.pointerId,
+            target: e.target
+          };
+        } catch (err) { tapStart = null; }
+      }, true);
+
+      document.addEventListener("pointerup", function (e) {
+        try {
+          if (!tapStart) return;
+          var st = tapStart;
+          if (e.pointerId !== undefined && st.id !== undefined && e.pointerId !== st.id) return;
+          tapStart = null;
+          if (Math.abs(e.clientX - st.x) > 12 || Math.abs(e.clientY - st.y) > 12) return;
+          if (Date.now() - st.t > 650) return;
+          if (!st.target || !st.target.closest || !st.target.closest("#qa")) return;
+          var handled = mlDictHandleTap(e.clientX, e.clientY);
+          if (handled) {
+            try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+          }
+        } catch (err) {}
+      }, true);
+
+      document.addEventListener("pointercancel", function () { tapStart = null; }, true);
+
+      document.addEventListener("click", function (e) {
+        try {
+          if (!window.__mlDictSuppressClick) return;
+          if (Date.now() - window.__mlDictSuppressClick > 500) {
+            window.__mlDictSuppressClick = 0;
+            return;
+          }
+          if (e.target && e.target.closest && e.target.closest("#ml-dict-popup")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          window.__mlDictSuppressClick = 0;
+        } catch (err) {}
+      }, true);
+    } catch (err) {}
   }
 
   function setupOverviewNav() {
@@ -2391,6 +2677,8 @@
     setupFloatingBar();
     setupOverviewNav();
     setupReviewTopbar();
+    setupDictLookup();
+    watchDictQa();
     installSwipeBack();
     lockBars();
     syncSelectionUI();
@@ -2510,6 +2798,8 @@
         setupFloatingBar();
         setupOverviewNav();
         setupReviewTopbar();
+        setupDictLookup();
+        watchDictQa();
         syncSelectionUI();
       }, 60);
     });

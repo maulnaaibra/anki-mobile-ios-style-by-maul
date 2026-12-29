@@ -59,12 +59,20 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
+try:
+    from . import philia_dict as _philia_dict
+except Exception:
+    try:
+        import philia_dict as _philia_dict
+    except Exception:
+        _philia_dict = None
+
 DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "wallpaper_slideshow_photos": [], "wallpaper_slideshow_active": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios", "topbar_collapsed": False}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 167
-DISPLAY_VERSION = "1.3.4"
+ADDON_VERSION = 168
+DISPLAY_VERSION = "1.4.0"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1733,6 +1741,164 @@ DECK_SELECT_CSS = """
 }
 """
 
+DICT_POPUP_CSS = """
+#ml-dict-popup {
+  position: fixed !important;
+  left: 8px !important;
+  right: 8px !important;
+  bottom: calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
+  z-index: 2147483000 !important;
+  display: none !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  font-family: var(--ios-font) !important;
+  box-sizing: border-box !important;
+}
+#ml-dict-popup.ml-open { display: flex !important; }
+#ml-dict-popup .ml-dict-sheet {
+  pointer-events: auto !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  max-height: 60vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: var(--ios-card) !important;
+  border: 1px solid var(--ios-sep) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .45) !important;
+  overflow: hidden !important;
+  animation: mlDeckIn .16s ease-out both !important;
+  box-sizing: border-box !important;
+}
+html:not(.ml-dark) #ml-dict-popup .ml-dict-sheet { background: rgba(255, 255, 255, .97) !important; border-color: rgba(0, 0, 0, .10) !important; }
+html.ml-dark #ml-dict-popup .ml-dict-sheet { background: rgba(28, 28, 30, .97) !important; }
+#ml-dict-popup .ml-dict-headbar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 8px 6px 14px !important;
+  border-bottom: 1px solid var(--ios-sep) !important;
+  flex: 0 0 auto !important;
+}
+#ml-dict-popup .ml-dict-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  color: var(--ios-text) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+#ml-dict-popup .ml-dict-close {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  flex: 0 0 auto !important;
+  width: 40px !important;
+  height: 36px !important;
+  min-width: 40px !important;
+  border: none !important;
+  border-radius: 12px !important;
+  background: var(--ios-fill) !important;
+  color: var(--ios-text) !important;
+  font-size: 22px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+#ml-dict-popup .ml-dict-body {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  padding: 6px 12px 10px 12px !important;
+  color: var(--ios-text) !important;
+  font-size: 15px !important;
+  line-height: 1.42 !important;
+  word-break: break-word !important;
+  box-sizing: border-box !important;
+}
+#ml-dict-popup .ml-dict-entry {
+  padding: 10px 0 9px 0 !important;
+  border-bottom: 1px solid var(--ios-sep) !important;
+}
+#ml-dict-popup .ml-dict-entry:last-child { border-bottom: none !important; }
+#ml-dict-popup .ml-dict-head {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  gap: 4px 8px !important;
+  margin-bottom: 4px !important;
+}
+#ml-dict-popup .ml-dict-expr {
+  color: var(--ios-text) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+}
+#ml-dict-popup .ml-dict-reading {
+  color: var(--ios-muted) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+#ml-dict-popup .ml-dict-tags {
+  color: var(--ios-faint) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+#ml-dict-popup .ml-dict-def { color: var(--ios-text) !important; font-size: 15px !important; }
+#ml-dict-popup .ml-dict-sense { margin: 2px 0 !important; }
+#ml-dict-popup .ml-dict-def ul, #ml-dict-popup .ml-dict-def ol { margin: 4px 0 !important; padding-left: 20px !important; }
+#ml-dict-popup .ml-dict-def li { margin: 1px 0 !important; }
+#ml-dict-popup .ml-dict-src {
+  margin-top: 5px !important;
+  color: var(--ios-faint) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+#ml-dict-popup .ml-dict-kanji {
+  display: inline-block !important;
+  color: var(--ios-blue) !important;
+  border-bottom: 1px dotted var(--ios-blue) !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+#ml-dict-popup .ml-dict-kanji-big {
+  color: var(--ios-text) !important;
+  font-size: 52px !important;
+  font-weight: 700 !important;
+  line-height: 1.05 !important;
+}
+#ml-dict-popup .ml-dict-kanji-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  margin: 2px 0 8px 0 !important;
+}
+#ml-dict-popup .ml-dict-kanji-meta { flex: 1 1 auto !important; font-size: 13px !important; line-height: 1.5 !important; }
+#ml-dict-popup .ml-dict-k { color: var(--ios-muted) !important; font-weight: 700 !important; }
+#ml-dict-popup .ml-dict-kmeta { color: var(--ios-muted) !important; font-size: 12px !important; margin-top: 2px !important; }
+#ml-dict-popup .ml-dict-back {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  display: inline-block !important;
+  margin: 2px 0 6px 0 !important;
+  padding: 7px 12px !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: var(--ios-fill) !important;
+  color: var(--ios-blue) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+#ml-dict-popup .ml-dict-more { color: var(--ios-faint) !important; font-size: 12px !important; }
+"""
+
 IOS_PILLBAR_CSS = """
 .ml-ios-pillbar {
   display: flex !important;
@@ -3177,6 +3343,8 @@ def css_for_context(context):
         extra += DECK_SELECT_CSS
     if name in ("DeckBrowser", "Overview"):
         extra += MF_COMPAT_CSS + LB_COMPAT_CSS
+    if name in ("Reviewer", "Previewer", "MultiCardPreviewer", "CardLayout", "AddCards"):
+        extra += DICT_POPUP_CSS
 
     layers = ""
     if wu and name in ("Reviewer", "ReviewerBottomBar", "DeckBrowser", "Overview"):
@@ -7599,6 +7767,30 @@ def on_js_message(handled, message, context):
         if isinstance(message, str) and message == "ml_pre_trans":
             QTimer.singleShot(0, _start_page_transition)
             return (True, None)
+        if isinstance(message, str) and message.startswith("ml_dict_lookup:"):
+            try:
+                raw = message.split(":", 1)[1]
+                payload = json.loads(raw)
+                if _philia_dict is not None:
+                    dbp = _dict_db_path()
+                    if dbp:
+                        resp = _philia_dict.lookup(dbp, payload)
+                        _dict_eval_js(resp)
+            except Exception:
+                log_error("dict lookup")
+            return (True, None)
+        if isinstance(message, str) and message.startswith("ml_dict_kanji:"):
+            try:
+                raw = message.split(":", 1)[1]
+                payload = json.loads(raw)
+                if _philia_dict is not None:
+                    dbp = _dict_db_path()
+                    if dbp:
+                        resp = _philia_dict.lookup_kanji(dbp, payload)
+                        _dict_eval_js(resp)
+            except Exception:
+                log_error("dict kanji")
+            return (True, None)
         if isinstance(message, str) and message.startswith("ml_nav:"):
             action = message.split(":", 1)[1].strip()
             if action == "decks":
@@ -7827,12 +8019,17 @@ def on_webview_will_set_content(web_content, context):
         page_cls = ""
         if name in ("Editor", "NewEditor"):
             page_cls = "ml-editor"
+        try:
+            _dict_on = bool(_dict_available())
+        except Exception:
+            _dict_on = False
         theme_js = (
             "<script>(function(){try{"
             "window.__ML_THEME_MODE=" + json.dumps(mode) + ";"
             "window.__ML_PY_VERSION=" + json.dumps(str(ADDON_VERSION)) + ";"
             "window.__ML_UI_STYLE=" + json.dumps(style) + ";"
             "window.__ML_WP_SLOT=" + json.dumps(_wallpaper_slot_for_context(context)) + ";"
+            "window.__ML_DICT_ENABLED=" + ("true" if _dict_on else "false") + ";"
             "window.__ML_DECK_ORDER=" + json.dumps(conf.get("deck_order") if isinstance(conf.get("deck_order"), dict) else {}) + ";"
             + _safe_vars_js() + _layout_vars_js() +
             "var PAGE_CLS=" + json.dumps(page_cls) + ";"
@@ -8139,10 +8336,10 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 """
 
 
-def _confirm_remove_photo(parent, body_text):
+def _confirm_remove_photo(parent, body_text, title_text="Hapus foto ini?"):
     try:
         dlg = QDialog(parent)
-        dlg.setWindowTitle("Hapus Foto")
+        dlg.setWindowTitle("Hapus")
         dlg.setModal(True)
         c = _qt_palette(effective_dark())
         dlg.setStyleSheet(
@@ -8156,7 +8353,7 @@ QLabel#mlDelBody {{ color: {c['muted']}; font-size: 14px; font-weight: 500; back
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(20, 18, 20, 16)
         lay.setSpacing(12)
-        title = QLabel("Hapus foto ini?")
+        title = QLabel(title_text)
         title.setObjectName("mlDelTitle")
         lay.addWidget(title)
         body = QLabel(body_text)
@@ -8217,6 +8414,58 @@ QLabel#mlDelBody {{ color: {c['muted']}; font-size: 14px; font-weight: 500; back
     except Exception:
         log_error("confirm remove photo")
         return False
+
+
+def _dict_db_path():
+    try:
+        if _philia_dict is None:
+            return ""
+        base = ""
+        try:
+            base = mw.pm.profileFolder()
+        except Exception:
+            base = ""
+        if not base:
+            try:
+                base = os.path.dirname(mw.col.path)
+            except Exception:
+                base = ADDON_DIR
+        d = os.path.join(base, "philia_dict")
+        try:
+            os.makedirs(d, exist_ok=True)
+        except Exception:
+            pass
+        return os.path.join(d, "dict.sqlite")
+    except Exception:
+        return ""
+
+
+def _dict_available():
+    try:
+        if _philia_dict is None:
+            return False
+        dbp = _dict_db_path()
+        return bool(dbp and _philia_dict.has_dictionaries(dbp))
+    except Exception:
+        return False
+
+
+def _dict_eval_js(resp):
+    try:
+        w = getattr(mw, "web", None)
+        if w is None:
+            return
+        payload = (
+            json.dumps(resp, ensure_ascii=False)
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029")
+        )
+        w.eval(
+            "try{if(window.__mlDictReceive)window.__mlDictReceive(%s);}catch(e){}"
+            % payload
+        )
+    except Exception:
+        log_error("dict eval")
 
 
 class SettingsDialog(QDialog):
@@ -8482,6 +8731,39 @@ class SettingsDialog(QDialog):
         self._update_slideshow_label()
         layout.addWidget(card_sl)
 
+        # Card 2c: kamus Yomitan/Yomichan
+        card_dict, vdict = make_card()
+        vdict.setSpacing(10)
+        sec_dict = QLabel("KAMUS (YOMITAN / YOMICHAN)")
+        sec_dict.setObjectName("mlSetSection")
+        vdict.addWidget(sec_dict)
+        desc_dict = QLabel(
+            "Import file ZIP kamus Yomitan/Yomichan. Setelah terpasang, ketuk teks di kartu saat review untuk melihat arti; ketuk kanji untuk detail kanji."
+        )
+        desc_dict.setWordWrap(True)
+        desc_dict.setObjectName("mlSetHint")
+        vdict.addWidget(desc_dict)
+        self.dict_status = QLabel("")
+        self.dict_status.setWordWrap(True)
+        self.dict_status.setObjectName("mlSetStatus")
+        vdict.addWidget(self.dict_status)
+        self.dict_list_wrap = QWidget(body)
+        self._dict_list_lay = QVBoxLayout(self.dict_list_wrap)
+        self._dict_list_lay.setContentsMargins(0, 0, 0, 0)
+        self._dict_list_lay.setSpacing(8)
+        vdict.addWidget(self.dict_list_wrap)
+        self.dict_import_btn = QPushButton("Import Kamus (.zip)")
+        self.dict_import_btn.clicked.connect(self.pick_dictionary_zip)
+        vdict.addWidget(self.dict_import_btn)
+        layout.addWidget(card_dict)
+        self._dict_was_running = False
+        self._dict_timer = QTimer(self)
+        self._dict_timer.setInterval(220)
+        self._dict_timer.timeout.connect(self._poll_dict_state)
+        self._dict_timer.start()
+        self._refresh_dict_list()
+        self._poll_dict_state()
+
         # Card 3: slider
         card3, v3 = make_card()
         for label_text, attr, lo, hi, default, suffix in [
@@ -8536,6 +8818,11 @@ class SettingsDialog(QDialog):
             pass
 
     def done(self, r):
+        try:
+            if getattr(self, "_dict_timer", None) is not None:
+                self._dict_timer.stop()
+        except Exception:
+            pass
         try:
             self._release_scroll()
         except Exception:
@@ -9127,6 +9414,183 @@ class SettingsDialog(QDialog):
 
     def clear_wallpaper(self):
         self.reset_wallpaper()
+
+    def _clear_dict_list(self):
+        try:
+            lay = getattr(self, "_dict_list_lay", None)
+            if lay is None:
+                return
+            while lay.count():
+                it = lay.takeAt(0)
+                if it is None:
+                    continue
+                w = it.widget()
+                if w is not None:
+                    try:
+                        w.setParent(None)
+                    except Exception:
+                        pass
+                    try:
+                        w.deleteLater()
+                    except Exception:
+                        pass
+                else:
+                    sub = it.layout()
+                    if sub is not None:
+                        try:
+                            sub.deleteLater()
+                        except Exception:
+                            pass
+        except Exception:
+            pass
+
+    def _refresh_dict_list(self):
+        try:
+            self._clear_dict_list()
+            lay = getattr(self, "_dict_list_lay", None)
+            if lay is None:
+                return
+            if _philia_dict is None:
+                lbl = QLabel("Modul kamus tidak tersedia.")
+                lbl.setObjectName("mlSetHint")
+                lay.addWidget(lbl)
+                return
+            dicts = _philia_dict.list_dictionaries(_dict_db_path())
+            if not dicts:
+                lbl = QLabel("Belum ada kamus terpasang.")
+                lbl.setObjectName("mlSetHint")
+                lay.addWidget(lbl)
+                return
+            for d in dicts:
+                row_w = QWidget(self.dict_list_wrap)
+                row_w.setStyleSheet("background: transparent;")
+                rl = QHBoxLayout(row_w)
+                rl.setContentsMargins(0, 0, 0, 0)
+                rl.setSpacing(8)
+                left = QVBoxLayout()
+                left.setContentsMargins(0, 0, 0, 0)
+                left.setSpacing(1)
+                name_lbl = QLabel(str(d.get("title") or "Kamus"))
+                name_lbl.setWordWrap(True)
+                name_lbl.setStyleSheet("font-size: 14px; font-weight: 600; background: transparent;")
+                meta_bits = []
+                tc = int(d.get("term_count") or 0)
+                kc = int(d.get("kanji_count") or 0)
+                if tc:
+                    meta_bits.append(f"{tc} kata")
+                if kc:
+                    meta_bits.append(f"{kc} kanji")
+                if not meta_bits:
+                    meta_bits.append("kosong")
+                meta_lbl = QLabel(" · ".join(meta_bits))
+                meta_lbl.setObjectName("mlSetHint")
+                left.addWidget(name_lbl)
+                left.addWidget(meta_lbl)
+                rl.addLayout(left, 1)
+                del_btn = QPushButton("Hapus")
+                del_btn.setObjectName("mlSetDanger")
+                del_btn.setAutoDefault(False)
+                del_btn.setDefault(False)
+                del_btn.setMinimumWidth(64)
+                del_btn.setMinimumHeight(38)
+                try:
+                    del_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+                except Exception:
+                    pass
+                did = d.get("id")
+                dtitle = str(d.get("title") or "Kamus")
+                del_btn.clicked.connect(
+                    lambda _checked=False, i=did, t=dtitle: self._delete_dictionary(i, t)
+                )
+                rl.addWidget(del_btn, 0)
+                lay.addWidget(row_w)
+        except Exception as e:
+            log_error("refresh dict list: " + str(e))
+
+    def _poll_dict_state(self):
+        try:
+            if _philia_dict is None:
+                return
+            st = _philia_dict.get_import_state()
+            running = bool(st.get("running"))
+            if running:
+                self._dict_was_running = True
+                try:
+                    self.dict_import_btn.setEnabled(False)
+                except Exception:
+                    pass
+                self.dict_status.setText(str(st.get("msg") or "Mengimpor kamus..."))
+                return
+            if getattr(self, "_dict_was_running", False):
+                self._dict_was_running = False
+                try:
+                    self.dict_import_btn.setEnabled(True)
+                except Exception:
+                    pass
+                self._refresh_dict_list()
+            msg = str(st.get("msg") or "")
+            if msg:
+                self.dict_status.setText(msg)
+            else:
+                try:
+                    n = len(_philia_dict.list_dictionaries(_dict_db_path()))
+                    self.dict_status.setText(f"{n} kamus terpasang" if n else "Belum ada kamus terpasang")
+                except Exception:
+                    pass
+            if st.get("error") and not msg:
+                self.dict_status.setText("Gagal import: " + str(st.get("error")))
+        except Exception:
+            pass
+
+    def pick_dictionary_zip(self):
+        try:
+            if _philia_dict is None:
+                QMessageBox.warning(self, "Philia UI Mobile", "Modul kamus tidak tersedia.")
+                return
+            st = _philia_dict.get_import_state()
+            if st.get("running"):
+                self.dict_status.setText("Import kamus masih berjalan...")
+                return
+            path, _ = QFileDialog.getOpenFileName(
+                self,
+                "Import kamus Yomitan/Yomichan",
+                os.path.expanduser("~"),
+                "Kamus Yomitan/Yomichan (*.zip);;Semua File (*)",
+            )
+            if not path:
+                return
+            if not _philia_dict.start_import(_dict_db_path(), path):
+                self.dict_status.setText("Import kamus masih berjalan...")
+                return
+            self._dict_was_running = True
+            try:
+                self.dict_import_btn.setEnabled(False)
+            except Exception:
+                pass
+            self.dict_status.setText("Membaca file kamus...")
+            self._poll_dict_state()
+        except Exception as e:
+            show_error(self, "import kamus", e)
+
+    def _delete_dictionary(self, did, title):
+        try:
+            if _philia_dict is None:
+                return
+            if not _confirm_remove_photo(
+                self,
+                f"Kamus '{title}' akan dihapus dari perangkat.",
+                "Hapus kamus ini?",
+            ):
+                return
+            _philia_dict.delete_dictionary(_dict_db_path(), did)
+            try:
+                _philia_dict.reset_import_state()
+            except Exception:
+                pass
+            self._refresh_dict_list()
+            self._poll_dict_state()
+        except Exception as e:
+            log_error("hapus kamus: " + str(e))
 
     def save_and_close(self):
         try:
