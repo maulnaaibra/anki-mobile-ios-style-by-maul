@@ -1120,8 +1120,10 @@ html body.card {
   backdrop-filter: none !important;
   overflow-x: hidden;
 }
-/* Kartu dengan judul panjang / definisi grammar: bungkus, jangan dipotong. */
-html body #qa .background-box {
+/* Kartu Grammar CEFR saja: judul panjang dibungkus, definisi tidak dipotong. Deck lain (Kaishi dll) jangan disentuh. */
+html body #senren-metadata[data-deck^="Grammar CEFR"] ~ .front .background-box,
+html body #senren-metadata-back[data-deck^="Grammar CEFR"] ~ .back .background-box,
+html body #senren-back-deck[data-deck^="Grammar CEFR"] ~ .back .background-box {
   display: block !important;
   white-space: normal !important;
   overflow: visible !important;
@@ -1131,7 +1133,9 @@ html body #qa .background-box {
   box-sizing: border-box !important;
   text-align: center !important;
 }
-html body #qa .background-box > #word {
+html body #senren-metadata[data-deck^="Grammar CEFR"] ~ .front .background-box > #word,
+html body #senren-metadata-back[data-deck^="Grammar CEFR"] ~ .back .background-box > #word,
+html body #senren-back-deck[data-deck^="Grammar CEFR"] ~ .back .background-box > #word {
   display: block !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -1143,15 +1147,21 @@ html body #qa .background-box > #word {
   line-height: 1.25 !important;
   box-sizing: border-box !important;
 }
-html body #qa .definition-box,
-html body #qa .glossary-box,
-html body #qa .definition-box.is-collapsed,
-html body #qa .glossary-box.is-collapsed {
+html body #qa:has(li[data-dictionary="Grammar CEFR"]) .definition-box,
+html body #qa:has(li[data-dictionary="Grammar CEFR"]) .glossary-box,
+html body #qa:has(li[data-dictionary="Grammar CEFR"]) .definition-box.is-collapsed,
+html body #qa:has(li[data-dictionary="Grammar CEFR"]) .glossary-box.is-collapsed,
+html body #senren-metadata-back[data-deck^="Grammar CEFR"] ~ .back .definition-box,
+html body #senren-metadata-back[data-deck^="Grammar CEFR"] ~ .back .glossary-box,
+html body #senren-back-deck[data-deck^="Grammar CEFR"] ~ .back .definition-box,
+html body #senren-back-deck[data-deck^="Grammar CEFR"] ~ .back .glossary-box {
   max-height: none !important;
   overflow: visible !important;
 }
-html body #qa .definition-box .yomitan-glossary,
-html body #qa .glossary-box .yomitan-glossary {
+html body #qa:has(li[data-dictionary="Grammar CEFR"]) .definition-box .yomitan-glossary,
+html body #qa:has(li[data-dictionary="Grammar CEFR"]) .glossary-box .yomitan-glossary,
+html body #senren-metadata-back[data-deck^="Grammar CEFR"] ~ .back .definition-box .yomitan-glossary,
+html body #senren-metadata-back[data-deck^="Grammar CEFR"] ~ .back .glossary-box .yomitan-glossary {
   display: block !important;
   max-height: none !important;
   overflow: visible !important;
