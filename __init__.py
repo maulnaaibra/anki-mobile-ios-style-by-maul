@@ -81,8 +81,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 172
-DISPLAY_VERSION = "1.4.4"
+ADDON_VERSION = 173
+DISPLAY_VERSION = "1.4.5"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1119,6 +1119,42 @@ html body.card {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   overflow-x: hidden;
+}
+/* Kartu dengan judul panjang / definisi grammar: bungkus, jangan dipotong. */
+html body #qa .background-box {
+  display: block !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  width: auto !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+}
+html body #qa .background-box > #word {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  line-height: 1.25 !important;
+  box-sizing: border-box !important;
+}
+html body #qa .definition-box,
+html body #qa .glossary-box,
+html body #qa .definition-box.is-collapsed,
+html body #qa .glossary-box.is-collapsed {
+  max-height: none !important;
+  overflow: visible !important;
+}
+html body #qa .definition-box .yomitan-glossary,
+html body #qa .glossary-box .yomitan-glossary {
+  display: block !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 @media (max-width: 600px) {
   html body { padding: 8px 10px 12px !important; }
