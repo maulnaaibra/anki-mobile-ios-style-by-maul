@@ -59,20 +59,30 @@ try:
 except Exception as e:
     print("MobileLook setWebExports error:", e)
 
-try:
-    from . import philia_dict as _philia_dict
-except Exception:
+_philia_dict = None
+
+
+def _get_dict_mod():
+    """Import modul kamus secara lazy (jangan sentuh sqlite3 saat startup)."""
+    global _philia_dict
+    if _philia_dict is not None:
+        return _philia_dict
     try:
-        import philia_dict as _philia_dict
+        from . import philia_dict as mod
     except Exception:
-        _philia_dict = None
+        try:
+            import philia_dict as mod
+        except Exception:
+            return None
+    _philia_dict = mod
+    return _philia_dict
 
 DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "wallpaper_slideshow_photos": [], "wallpaper_slideshow_active": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios", "topbar_collapsed": False}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 168
-DISPLAY_VERSION = "1.4.0"
+ADDON_VERSION = 169
+DISPLAY_VERSION = "1.4.1"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -7771,10 +7781,11 @@ def on_js_message(handled, message, context):
             try:
                 raw = message.split(":", 1)[1]
                 payload = json.loads(raw)
-                if _philia_dict is not None:
+                mod = _get_dict_mod()
+                if mod is not None:
                     dbp = _dict_db_path()
                     if dbp:
-                        resp = _philia_dict.lookup(dbp, payload)
+                        resp = mod.lookup(dbp, payload)
                         _dict_eval_js(resp)
             except Exception:
                 log_error("dict lookup")
@@ -7783,10 +7794,11 @@ def on_js_message(handled, message, context):
             try:
                 raw = message.split(":", 1)[1]
                 payload = json.loads(raw)
-                if _philia_dict is not None:
+                mod = _get_dict_mod()
+                if mod is not None:
                     dbp = _dict_db_path()
                     if dbp:
-                        resp = _philia_dict.lookup_kanji(dbp, payload)
+                        resp = mod.lookup_kanji(dbp, payload)
                         _dict_eval_js(resp)
             except Exception:
                 log_error("dict kanji")
@@ -8418,8 +8430,6 @@ QLabel#mlDelBody {{ color: {c['muted']}; font-size: 14px; font-weight: 500; back
 
 def _dict_db_path():
     try:
-        if _philia_dict is None:
-            return ""
         base = ""
         try:
             base = mw.pm.profileFolder()
@@ -8430,22 +8440,18 @@ def _dict_db_path():
                 base = os.path.dirname(mw.col.path)
             except Exception:
                 base = ADDON_DIR
-        d = os.path.join(base, "philia_dict")
-        try:
-            os.makedirs(d, exist_ok=True)
-        except Exception:
-            pass
-        return os.path.join(d, "dict.sqlite")
+        return os.path.join(base, "philia_dict", "dict.sqlite")
     except Exception:
         return ""
 
 
 def _dict_available():
+    """Cek murah tanpa import sqlite3/modul kamus agar startup aman."""
     try:
-        if _philia_dict is None:
-            return False
         dbp = _dict_db_path()
-        return bool(dbp and _philia_dict.has_dictionaries(dbp))
+        if not dbp:
+            return False
+        return os.path.isfile(dbp) and os.path.getsize(dbp) > 0
     except Exception:
         return False
 
@@ -9450,12 +9456,13 @@ class SettingsDialog(QDialog):
             lay = getattr(self, "_dict_list_lay", None)
             if lay is None:
                 return
-            if _philia_dict is None:
+            dict_mod = _get_dict_mod()
+            if dict_mod is None:
                 lbl = QLabel("Modul kamus tidak tersedia.")
                 lbl.setObjectName("mlSetHint")
                 lay.addWidget(lbl)
                 return
-            dicts = _philia_dict.list_dictionaries(_dict_db_path())
+            dicts = dict_mod.list_dictionaries(_dict_db_path())
             if not dicts:
                 lbl = QLabel("Belum ada kamus terpasang.")
                 lbl.setObjectName("mlSetHint")
@@ -9509,9 +9516,10 @@ class SettingsDialog(QDialog):
 
     def _poll_dict_state(self):
         try:
-            if _philia_dict is None:
+            dict_mod = _get_dict_mod()
+            if dict_mod is None:
                 return
-            st = _philia_dict.get_import_state()
+            st = dict_mod.get_import_state()
             running = bool(st.get("running"))
             if running:
                 self._dict_was_running = True
@@ -9533,7 +9541,7 @@ class SettingsDialog(QDialog):
                 self.dict_status.setText(msg)
             else:
                 try:
-                    n = len(_philia_dict.list_dictionaries(_dict_db_path()))
+                    n = len(dict_mod.list_dictionaries(_dict_db_path()))
                     self.dict_status.setText(f"{n} kamus terpasang" if n else "Belum ada kamus terpasang")
                 except Exception:
                     pass
@@ -9544,10 +9552,11 @@ class SettingsDialog(QDialog):
 
     def pick_dictionary_zip(self):
         try:
-            if _philia_dict is None:
+            dict_mod = _get_dict_mod()
+            if dict_mod is None:
                 QMessageBox.warning(self, "Philia UI Mobile", "Modul kamus tidak tersedia.")
                 return
-            st = _philia_dict.get_import_state()
+            st = dict_mod.get_import_state()
             if st.get("running"):
                 self.dict_status.setText("Import kamus masih berjalan...")
                 return
@@ -9559,7 +9568,7 @@ class SettingsDialog(QDialog):
             )
             if not path:
                 return
-            if not _philia_dict.start_import(_dict_db_path(), path):
+            if not dict_mod.start_import(_dict_db_path(), path):
                 self.dict_status.setText("Import kamus masih berjalan...")
                 return
             self._dict_was_running = True
@@ -9574,7 +9583,8 @@ class SettingsDialog(QDialog):
 
     def _delete_dictionary(self, did, title):
         try:
-            if _philia_dict is None:
+            dict_mod = _get_dict_mod()
+            if dict_mod is None:
                 return
             if not _confirm_remove_photo(
                 self,
@@ -9582,9 +9592,9 @@ class SettingsDialog(QDialog):
                 "Hapus kamus ini?",
             ):
                 return
-            _philia_dict.delete_dictionary(_dict_db_path(), did)
+            dict_mod.delete_dictionary(_dict_db_path(), did)
             try:
-                _philia_dict.reset_import_state()
+                dict_mod.reset_import_state()
             except Exception:
                 pass
             self._refresh_dict_list()
@@ -9764,12 +9774,19 @@ def _clean_pycache():
 
 
 def _quit_app_for_update():
+    # Tutup dengan rapi supaya Kioku tidak mengira app crash saat startup
+    # berikutnya (os._exit membuat marker shutdown tidak terhapus).
     try:
-        time.sleep(0.05)
-    except Exception:
-        pass
-    try:
-        os._exit(0)
+        try:
+            mw.close()
+        except Exception:
+            pass
+        app = QApplication.instance()
+        if app is not None:
+            try:
+                app.quit()
+            except Exception:
+                pass
     except Exception:
         pass
 

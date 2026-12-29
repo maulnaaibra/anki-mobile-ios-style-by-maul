@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "168";
+  var ML_JS_VERSION = "169";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   // Pause animasi latar (Memory Forest / CSS animation) saat dialog native
   // terbuka supaya UI Qt di atasnya tetap 60fps dan tidak ngelag.
@@ -2161,6 +2161,7 @@
 
   function watchDictQa() {
     try {
+      if (window.__ML_DICT_ENABLED === false) return;
       var qa = document.getElementById("qa");
       if (!qa || qa === window.__mlDictQaEl) return;
       window.__mlDictQaEl = qa;

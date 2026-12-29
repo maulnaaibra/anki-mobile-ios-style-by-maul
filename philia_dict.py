@@ -4,7 +4,6 @@ import html as _html
 import json
 import os
 import re
-import sqlite3
 import threading
 import time
 import zipfile
@@ -26,6 +25,7 @@ _has_cache = {"key": None, "ts": 0.0, "value": False}
 
 
 def _connect(db_path):
+    import sqlite3
     con = sqlite3.connect(db_path, timeout=20)
     try:
         con.execute("PRAGMA busy_timeout=20000")
