@@ -1024,6 +1024,46 @@ def _esc(text):
     return _html.escape(str(text or ""), quote=True)
 
 
+_STYLE_KEYS = {
+    "fontWeight": "font-weight",
+    "fontStyle": "font-style",
+    "fontSize": "font-size",
+    "textDecorationLine": "text-decoration-line",
+    "verticalAlign": "vertical-align",
+    "marginTop": "margin-top",
+    "marginBottom": "margin-bottom",
+    "marginLeft": "margin-left",
+    "marginRight": "margin-right",
+    "paddingTop": "padding-top",
+    "paddingBottom": "padding-bottom",
+    "paddingLeft": "padding-left",
+    "paddingRight": "padding-right",
+    "lineHeight": "line-height",
+    "letterSpacing": "letter-spacing",
+    "whiteSpace": "white-space",
+    "wordBreak": "word-break",
+}
+
+
+def _safe_style_attr(style):
+    if not isinstance(style, dict):
+        return ""
+    bits = []
+    for k, v in style.items():
+        css_k = _STYLE_KEYS.get(str(k))
+        if not css_k:
+            continue
+        val = str(v or "").strip()
+        if not val or len(val) > 80:
+            continue
+        if not re.fullmatch(r"[#(),.%\-\w\s]+", val):
+            continue
+        bits.append(f"{css_k}:{val}")
+    if not bits:
+        return ""
+    return " style='" + _esc(";".join(bits)) + "'"
+
+
 def _structured_html(node):
     if node is None:
         return ""
@@ -1046,11 +1086,18 @@ def _structured_html(node):
             return _structured_html(node.get("content"))
         tag = str(node.get("tag") or "").lower()
         content = node.get("content")
-        inner = _structured_html(content) if content is not None else _structured_html(node.get("data"))
+        if content is None:
+            data = node.get("data")
+            if isinstance(data, (str, list, tuple)) or (
+                isinstance(data, dict) and ("content" in data or "tag" in data or "type" in data)
+            ):
+                content = data
+        inner = _structured_html(content)
         if tag in _ALLOWED_TAGS:
             if tag == "br":
                 return "<br>"
-            return f"<{tag}>{inner}</{tag}>"
+            attrs = _safe_style_attr(node.get("style"))
+            return f"<{tag}{attrs}>{inner}</{tag}>"
         return inner
     return _esc(node)
 

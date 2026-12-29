@@ -81,8 +81,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 171
-DISPLAY_VERSION = "1.4.3"
+ADDON_VERSION = 172
+DISPLAY_VERSION = "1.4.4"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1754,8 +1754,8 @@ DECK_SELECT_CSS = """
 DICT_POPUP_CSS = """
 #ml-dict-popup {
   position: fixed !important;
-  left: 8px !important;
-  right: 8px !important;
+  left: 10px !important;
+  right: 10px !important;
   bottom: calc(10px + var(--ml-safe-bottom, var(--kioku-safe-bottom, env(safe-area-inset-bottom, 0px)))) !important;
   z-index: 2147483000 !important;
   display: none !important;
@@ -1763,58 +1763,66 @@ DICT_POPUP_CSS = """
   pointer-events: none !important;
   font-family: var(--ios-font) !important;
   box-sizing: border-box !important;
+  text-align: left !important;
 }
 #ml-dict-popup.ml-open { display: flex !important; }
 #ml-dict-popup .ml-dict-sheet {
   pointer-events: auto !important;
   width: 100% !important;
-  max-width: 520px !important;
-  max-height: 60vh !important;
+  max-width: 500px !important;
+  max-height: 64vh !important;
   display: flex !important;
   flex-direction: column !important;
-  background: var(--ios-card) !important;
-  border: 1px solid var(--ios-sep) !important;
-  border-radius: 18px !important;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, .45) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, .08) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .42), 0 2px 10px rgba(0, 0, 0, .10) !important;
   overflow: hidden !important;
   animation: mlDeckIn .16s ease-out both !important;
   box-sizing: border-box !important;
+  text-align: left !important;
 }
-html:not(.ml-dark) #ml-dict-popup .ml-dict-sheet { background: rgba(255, 255, 255, .97) !important; border-color: rgba(0, 0, 0, .10) !important; }
-html.ml-dark #ml-dict-popup .ml-dict-sheet { background: rgba(28, 28, 30, .97) !important; }
+html.ml-dark #ml-dict-popup .ml-dict-sheet {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, .10) !important;
+  box-shadow: 0 22px 64px rgba(0, 0, 0, .62), 0 0 0 .5px rgba(255, 255, 255, .04) !important;
+}
 #ml-dict-popup .ml-dict-headbar {
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 8px 8px 6px 14px !important;
+  padding: 12px 10px 10px 16px !important;
   border-bottom: 1px solid var(--ios-sep) !important;
   flex: 0 0 auto !important;
+  text-align: left !important;
 }
 #ml-dict-popup .ml-dict-title {
   flex: 1 1 auto !important;
   min-width: 0 !important;
   color: var(--ios-text) !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   font-weight: 700 !important;
+  letter-spacing: .1px !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
+  text-align: left !important;
 }
 #ml-dict-popup .ml-dict-close {
   appearance: none !important;
   -webkit-appearance: none !important;
   flex: 0 0 auto !important;
-  width: 40px !important;
-  height: 36px !important;
-  min-width: 40px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
   border: none !important;
-  border-radius: 12px !important;
+  border-radius: 50% !important;
   background: var(--ios-fill) !important;
-  color: var(--ios-text) !important;
-  font-size: 22px !important;
-  font-weight: 500 !important;
+  color: var(--ios-muted) !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
   line-height: 1 !important;
-  padding: 0 !important;
+  padding: 0 0 2px 0 !important;
   cursor: pointer !important;
   -webkit-tap-highlight-color: transparent !important;
 }
@@ -1824,15 +1832,20 @@ html.ml-dark #ml-dict-popup .ml-dict-sheet { background: rgba(28, 28, 30, .97) !
   -webkit-overflow-scrolling: touch !important;
   overscroll-behavior: contain !important;
   touch-action: pan-y !important;
-  padding: 6px 12px 10px 12px !important;
+  padding: 2px 16px 14px 16px !important;
   color: var(--ios-text) !important;
   font-size: 15px !important;
-  line-height: 1.42 !important;
+  line-height: 1.52 !important;
   word-break: break-word !important;
   box-sizing: border-box !important;
+  text-align: left !important;
+}
+#ml-dict-popup .ml-dict-body,
+#ml-dict-popup .ml-dict-body * {
+  text-align: left !important;
 }
 #ml-dict-popup .ml-dict-entry {
-  padding: 10px 0 9px 0 !important;
+  padding: 12px 0 11px 0 !important;
   border-bottom: 1px solid var(--ios-sep) !important;
 }
 #ml-dict-popup .ml-dict-entry:last-child { border-bottom: none !important; }
@@ -1840,14 +1853,15 @@ html.ml-dark #ml-dict-popup .ml-dict-sheet { background: rgba(28, 28, 30, .97) !
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: baseline !important;
-  gap: 4px 8px !important;
-  margin-bottom: 4px !important;
+  gap: 5px 9px !important;
+  margin-bottom: 5px !important;
 }
 #ml-dict-popup .ml-dict-expr {
   color: var(--ios-text) !important;
-  font-size: 20px !important;
+  font-size: 23px !important;
   font-weight: 700 !important;
-  line-height: 1.25 !important;
+  line-height: 1.2 !important;
+  letter-spacing: .2px !important;
 }
 #ml-dict-popup .ml-dict-reading {
   color: var(--ios-muted) !important;
@@ -1855,32 +1869,65 @@ html.ml-dark #ml-dict-popup .ml-dict-sheet { background: rgba(28, 28, 30, .97) !
   font-weight: 500 !important;
 }
 #ml-dict-popup .ml-dict-tags {
-  color: var(--ios-faint) !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
+  color: var(--ios-blue) !important;
+  background: rgba(10, 132, 255, .13) !important;
+  border-radius: 999px !important;
+  padding: 2px 7px !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
 }
-#ml-dict-popup .ml-dict-def { color: var(--ios-text) !important; font-size: 15px !important; }
-#ml-dict-popup .ml-dict-sense { margin: 2px 0 !important; }
-#ml-dict-popup .ml-dict-def ul, #ml-dict-popup .ml-dict-def ol { margin: 4px 0 !important; padding-left: 20px !important; }
-#ml-dict-popup .ml-dict-def li { margin: 1px 0 !important; }
+#ml-dict-popup .ml-dict-def {
+  color: var(--ios-text) !important;
+  font-size: 15px !important;
+  line-height: 1.52 !important;
+  text-align: left !important;
+}
+#ml-dict-popup .ml-dict-sense { margin: 5px 0 !important; text-align: left !important; }
+#ml-dict-popup .ml-dict-def ul,
+#ml-dict-popup .ml-dict-def ol {
+  margin: 5px 0 !important;
+  padding-left: 20px !important;
+  text-align: left !important;
+}
+#ml-dict-popup .ml-dict-def li { margin: 2px 0 !important; padding-left: 1px !important; }
+#ml-dict-popup .ml-dict-def ruby { ruby-position: over !important; }
+#ml-dict-popup .ml-dict-def rt {
+  font-size: .55em !important;
+  color: var(--ios-muted) !important;
+  font-weight: 400 !important;
+}
+#ml-dict-popup .ml-dict-def table {
+  border-collapse: collapse !important;
+  width: 100% !important;
+  margin: 6px 0 !important;
+}
+#ml-dict-popup .ml-dict-def td,
+#ml-dict-popup .ml-dict-def th {
+  border-bottom: 1px solid var(--ios-sep) !important;
+  padding: 3px 6px !important;
+  vertical-align: top !important;
+}
 #ml-dict-popup .ml-dict-src {
-  margin-top: 5px !important;
+  margin-top: 7px !important;
   color: var(--ios-faint) !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: .35px !important;
+  text-transform: uppercase !important;
 }
 #ml-dict-popup .ml-dict-kanji {
   display: inline-block !important;
   color: var(--ios-blue) !important;
-  border-bottom: 1px dotted var(--ios-blue) !important;
+  border-bottom: 1px dotted rgba(10, 132, 255, .65) !important;
   cursor: pointer !important;
   -webkit-tap-highlight-color: transparent !important;
 }
 #ml-dict-popup .ml-dict-kanji-big {
   color: var(--ios-text) !important;
-  font-size: 52px !important;
+  font-size: 50px !important;
   font-weight: 700 !important;
-  line-height: 1.05 !important;
+  line-height: 1.02 !important;
 }
 #ml-dict-popup .ml-dict-kanji-head {
   display: flex !important;
@@ -1895,18 +1942,22 @@ html.ml-dark #ml-dict-popup .ml-dict-sheet { background: rgba(28, 28, 30, .97) !
   appearance: none !important;
   -webkit-appearance: none !important;
   display: inline-block !important;
-  margin: 2px 0 6px 0 !important;
-  padding: 7px 12px !important;
+  margin: 4px 0 6px 0 !important;
+  padding: 7px 13px !important;
   border: none !important;
   border-radius: 999px !important;
   background: var(--ios-fill) !important;
   color: var(--ios-blue) !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
   cursor: pointer !important;
   -webkit-tap-highlight-color: transparent !important;
 }
 #ml-dict-popup .ml-dict-more { color: var(--ios-faint) !important; font-size: 12px !important; }
+@media (max-height: 620px) {
+  #ml-dict-popup .ml-dict-sheet { max-height: 70vh !important; }
+  #ml-dict-popup .ml-dict-body { font-size: 14px !important; }
+}
 """
 
 IOS_PILLBAR_CSS = """
