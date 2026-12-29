@@ -81,8 +81,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 170
-DISPLAY_VERSION = "1.4.2"
+ADDON_VERSION = 171
+DISPLAY_VERSION = "1.4.3"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -10566,6 +10566,10 @@ def _presence_on_editor(*args, **kwargs):
 
 def add_menu():
     try:
+        cfg = QAction("Philia UI Mobile: Pengaturan", mw)
+        cfg.triggered.connect(lambda: QTimer.singleShot(0, open_settings))
+        mw.form.menuTools.addAction(cfg)
+        mw._mobilelook_settings_action = cfg
         upd = QAction("Philia UI Mobile: Cek Update", mw)
         upd.triggered.connect(lambda: check_for_updates(manual=True))
         mw.form.menuTools.addAction(upd)
