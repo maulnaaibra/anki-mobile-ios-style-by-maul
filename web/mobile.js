@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "176";
+  var ML_JS_VERSION = "177";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   // Pause animasi latar (Memory Forest / CSS animation) saat dialog native
   // terbuka supaya UI Qt di atasnya tetap 60fps dan tidak ngelag.
@@ -1963,11 +1963,11 @@
     } catch (err) {}
   }
 
-  function createIOSPillBar(id, extraItems) {
+  function createIOSPillBar(id, extraItems, baseItems) {
     var nav = document.createElement("div");
     nav.id = id;
     nav.className = "ml-ios-pillbar";
-    var items = [
+    var items = (baseItems && baseItems.length) ? baseItems.slice() : [
       ["Decks", "decks"],
       ["Add", "add"],
       ["Edit", "edit"],
@@ -2009,8 +2009,18 @@
     pop.innerHTML =
       '<div class="ml-dict-sheet">' +
       '<div class="ml-dict-headbar">' +
-      '<div class="ml-dict-title"></div>' +
-      '<button type="button" class="ml-dict-close" aria-label="Tutup">×</button>' +
+      '<div class="ml-dict-head-main">' +
+      '<div class="ml-dict-head-title">' +
+      '<svg class="ml-dict-head-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>' +
+      '<span class="ml-dict-dict-name">Kamus</span>' +
+      '</div>' +
+      '<div class="ml-dict-head-meta"></div>' +
+      '</div>' +
+      '<div class="ml-dict-head-actions">' +
+      '<button type="button" class="ml-dict-close" aria-label="Tutup">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>' +
+      '</button>' +
+      '</div>' +
       '</div>' +
       '<div class="ml-dict-body"></div>' +
       '</div>';
@@ -2061,6 +2071,7 @@
     var rid = "k" + (++_mlDictSeq) + "_" + Date.now();
     window.__mlDictLastRid = rid;
     window.__mlDictSuppressClick = Date.now();
+    window.__mlDictTapAt = (window.performance && performance.now) ? performance.now() : Date.now();
     try { if (window.pycmd) pycmd("ml_dict_kanji:" + JSON.stringify({ rid: rid, char: ch })); } catch (err) {}
   }
 
@@ -2071,12 +2082,14 @@
       var pop = document.getElementById("ml-dict-popup");
       if (!pop) return;
       var body = pop.querySelector(".ml-dict-body");
-      var title = pop.querySelector(".ml-dict-title");
+      var name = pop.querySelector(".ml-dict-dict-name");
+      var meta = pop.querySelector(".ml-dict-head-meta");
       if (body) {
         body.innerHTML = prev;
         body.scrollTop = 0;
       }
-      if (title) title.textContent = window.__mlDictLastTermQuery || "Kamus";
+      if (name) name.textContent = window.__mlDictLastTermTitle || "Kamus";
+      if (meta) meta.textContent = window.__mlDictLastTermMeta || "";
     } catch (err) {}
   }
 
@@ -2150,6 +2163,9 @@
     window.__mlDictLastRid = rid;
     window.__mlDictLastTermHtml = null;
     window.__mlDictLastTermQuery = "";
+    window.__mlDictLastTermTitle = "";
+    window.__mlDictLastTermMeta = "";
+    window.__mlDictTapAt = (window.performance && performance.now) ? performance.now() : Date.now();
     window.__mlDictSuppressClick = Date.now();
     try {
       if (window.pycmd) {
@@ -2196,17 +2212,32 @@
           var pop = mlDictEnsurePopup();
           if (!pop) return;
           var body = pop.querySelector(".ml-dict-body");
-          var title = pop.querySelector(".ml-dict-title");
+          var nameEl = pop.querySelector(".ml-dict-dict-name");
+          var metaEl = pop.querySelector(".ml-dict-head-meta");
           if (!body) return;
+          var elapsed = 0;
+          try {
+            var nowT = (window.performance && performance.now) ? performance.now() : Date.now();
+            elapsed = Math.max(0, Math.round(nowT - (window.__mlDictTapAt || nowT)));
+          } catch (err) { elapsed = 0; }
+          var dictTitle = data.title || "Kamus";
+          var count = data.count || 1;
+          var metaText = "";
           if (data.kind === "terms") {
+            metaText = count + " ENTRI · " + elapsed + "MS";
             window.__mlDictLastTermHtml = data.html;
             window.__mlDictLastTermQuery = data.query || "";
+            window.__mlDictLastTermTitle = dictTitle;
+            window.__mlDictLastTermMeta = metaText;
             body.innerHTML = data.html;
-            if (title) title.textContent = data.query || "Kamus";
+            if (nameEl) nameEl.textContent = dictTitle;
+            if (metaEl) metaEl.textContent = metaText;
           } else if (data.kind === "kanji") {
+            metaText = count + " KANJI · " + elapsed + "MS";
             var prev = window.__mlDictLastTermHtml;
             body.innerHTML = (prev ? '<button type="button" class="ml-dict-back">← Kembali</button>' : "") + data.html;
-            if (title) title.textContent = "Kanji " + (data.query || "");
+            if (nameEl) nameEl.textContent = dictTitle;
+            if (metaEl) metaEl.textContent = metaText;
           } else {
             return;
           }
@@ -2310,7 +2341,11 @@
       if (document.getElementById("ml-review-topbar")) return;
       var wrap = document.createElement("div");
       wrap.id = "ml-review-topbar-wrap";
-      var bar = createIOSPillBar("ml-review-topbar", [["More", "more"]]);
+      var bar = createIOSPillBar(
+        "ml-review-topbar",
+        [],
+        [["Decks", "decks"], ["Edit", "edit"], ["Browse", "browse"], ["Sync", "sync"]]
+      );
       wrap.appendChild(bar);
       if (qa.parentNode) qa.parentNode.insertBefore(wrap, qa);
       else document.body.insertBefore(wrap, document.body.firstChild);

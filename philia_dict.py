@@ -968,6 +968,8 @@ def lookup(db_path, payload):
                     "kind": "terms",
                     "html": html_str,
                     "query": matched_surface,
+                    "title": str(matched_rows[0][7] or "Kamus"),
+                    "count": max(1, html_str.count("class='ml-dict-entry'")),
                 }
 
         # Fallback kanji: karakter di sekitar posisi tap atau selection 1 char
@@ -984,7 +986,14 @@ def lookup(db_path, payload):
             if krows:
                 html_str = _render_kanji_html(krows)
                 if html_str:
-                    return {"rid": rid, "kind": "kanji", "html": html_str, "query": ch}
+                    return {
+                        "rid": rid,
+                        "kind": "kanji",
+                        "html": html_str,
+                        "query": ch,
+                        "title": str(krows[0][11] or "Kamus"),
+                        "count": max(1, html_str.count("class='ml-dict-entry ml-dict-kanji-entry'")),
+                    }
         return {"rid": rid, "kind": "none", "html": "", "query": ""}
     finally:
         con.close()
@@ -1004,7 +1013,15 @@ def lookup_kanji(db_path, payload):
         krows = _query_kanji(con, ch)
         if not krows:
             return {"rid": rid, "kind": "none", "html": "", "query": ch}
-        return {"rid": rid, "kind": "kanji", "html": _render_kanji_html(krows), "query": ch}
+        html_str = _render_kanji_html(krows)
+        return {
+            "rid": rid,
+            "kind": "kanji",
+            "html": html_str,
+            "query": ch,
+            "title": str(krows[0][11] or "Kamus"),
+            "count": max(1, html_str.count("class='ml-dict-entry ml-dict-kanji-entry'")),
+        }
     finally:
         con.close()
 
@@ -1019,10 +1036,8 @@ _ALLOWED_TAGS = {
     "tbody", "tr", "td", "th", "details", "summary",
 }
 
-
 def _esc(text):
     return _html.escape(str(text or ""), quote=True)
-
 
 _STYLE_KEYS = {
     "fontWeight": "font-weight",
@@ -1102,7 +1117,440 @@ def _structured_html(node):
     return _esc(node)
 
 
-def _glossary_html(glossary, budget=12000):
+# ---------------------------------------------------------------------------
+# Parser structured-content ala Yomitan/Jitendex (Konsep, Catatan, contoh)
+# ---------------------------------------------------------------------------
+
+_TAG_CONTENT_TYPES = {
+    "part-of-speech-info",
+    "misc-info",
+    "field-info",
+    "dialect-info",
+}
+
+
+def _clean_text(value):
+    return re.sub(r"[\u00a0\s]+", " ", str(value or "")).strip()
+
+
+def _clip_text(value, max_chars=420):
+    clean = _clean_text(value)
+    if len(clean) <= max_chars:
+        return clean
+    return clean[: max_chars - 1].rstrip() + "…"
+
+
+def _node_text(node):
+    if node is None:
+        return ""
+    if isinstance(node, (str, int, float)):
+        return str(node)
+    if isinstance(node, (list, tuple)):
+        return "".join(_node_text(x) for x in node)
+    if isinstance(node, dict):
+        if str(node.get("type") or "").lower() == "image":
+            return ""
+        tag = str(node.get("tag") or "").lower()
+        if tag in ("rt", "rp"):
+            return ""
+        if tag == "br":
+            return " "
+        data = node.get("data") if isinstance(node.get("data"), dict) else {}
+        ct = str(data.get("content") or "")
+        if ct in (
+            "attribution",
+            "attribution-footnote",
+            "backlink",
+            "graphic-attribution",
+        ):
+            return ""
+        return _node_text(node.get("content"))
+    return ""
+
+
+def _find_node_by_content(node, target):
+    if node is None:
+        return None
+    if isinstance(node, (list, tuple)):
+        for child in node:
+            found = _find_node_by_content(child, target)
+            if found is not None:
+                return found
+        return None
+    if not isinstance(node, dict):
+        return None
+    data = node.get("data") if isinstance(node.get("data"), dict) else {}
+    if data.get("content") == target:
+        return node
+    return _find_node_by_content(node.get("content"), target)
+
+
+def _find_text_by_content(node, target):
+    found = _find_node_by_content(node, target)
+    return _node_text(found.get("content")) if found is not None else ""
+
+
+def _collect_group_tags(content):
+    tags = []
+
+    def walk(node):
+        if node is None:
+            return
+        if isinstance(node, (list, tuple)):
+            for child in node:
+                walk(child)
+            return
+        if not isinstance(node, dict):
+            return
+        data = node.get("data") if isinstance(node.get("data"), dict) else {}
+        ct = str(data.get("content") or "")
+        if ct == "sense":
+            return
+        if ct in _TAG_CONTENT_TYPES:
+            txt = _clip_text(_node_text(node.get("content")), 42)
+            if txt and txt not in tags:
+                tags.append(txt)
+        walk(node.get("content"))
+
+    walk(content)
+    return tags[:6]
+
+
+def _collect_link_texts(content):
+    links = []
+
+    def walk(node):
+        if node is None:
+            return
+        if isinstance(node, (list, tuple)):
+            for child in node:
+                walk(child)
+            return
+        if not isinstance(node, dict):
+            return
+        tag = str(node.get("tag") or "").lower()
+        if tag == "a":
+            txt = _clip_text(_node_text(node.get("content")), 60)
+            if txt and txt not in links:
+                links.append(txt)
+            return
+        walk(node.get("content"))
+
+    walk(content)
+    return links
+
+
+def _parse_jitendex_display(raw):
+    """Ubah glossary Jitendex/Yomitan jadi blok info/sense/catatan/contoh."""
+    if not isinstance(raw, list):
+        return None
+    display = {"info": [], "senses": [], "notes": [], "examples": [], "xrefs": []}
+    plain_lines = []
+    saw_structured = False
+
+    def clip(v, n=420):
+        return _clip_text(v, n)
+
+    def push_note(target, label, text):
+        if text and len(target) < 3:
+            target.append({"label": label, "text": text})
+
+    def push_example(target, a, b):
+        if a or b:
+            if len(target) < 2:
+                target.append({"ja": a, "id": b})
+
+    def push_xref(target, line):
+        if line and len(target) < 4:
+            target.append(line)
+
+    def walk(node, group_tags, sense, parent_ct):
+        nonlocal saw_structured
+        if node is None:
+            return
+        if isinstance(node, (str, int, float)):
+            if parent_ct in ("glossary", "redirect-glossary"):
+                txt = clip(str(node), 280)
+                if txt and sense is not None and len(sense["glosses"]) < 7:
+                    sense["glosses"].append(txt)
+            return
+        if isinstance(node, (list, tuple)):
+            for child in node:
+                walk(child, group_tags, sense, parent_ct)
+            return
+        if not isinstance(node, dict):
+            return
+        if str(node.get("type") or "").lower() == "image":
+            return
+        data = node.get("data") if isinstance(node.get("data"), dict) else {}
+        ct = str(data.get("content") or "")
+        tag = str(node.get("tag") or "").lower()
+        if ct in (
+            "attribution",
+            "attribution-footnote",
+            "backlink",
+            "graphic",
+            "graphic-attribution",
+            "forms",
+        ):
+            return
+        if str(node.get("type") or "").lower() == "structured-content":
+            saw_structured = True
+            walk(node.get("content"), group_tags, sense, parent_ct)
+            return
+
+        if ct == "info-gloss":
+            label = (
+                clip(_find_text_by_content(node.get("content"), "info-gloss-label"), 40)
+                or "Konsep"
+            )
+            text = clip(
+                _find_text_by_content(node.get("content"), "info-gloss-content"), 460
+            )
+            if text and len(display["info"]) < 3:
+                display["info"].append({"label": label, "text": text})
+            return
+
+        if ct == "sense-groups":
+            walk(node.get("content"), group_tags, sense, ct)
+            return
+
+        if ct == "sense-group":
+            tags = _collect_group_tags(node.get("content"))
+            walk(node.get("content"), tags, None, ct)
+            return
+
+        if ct == "sense":
+            new_sense = {
+                "tags": list(group_tags),
+                "glosses": [],
+                "notes": [],
+                "examples": [],
+                "xrefs": [],
+            }
+            display["senses"].append(new_sense)
+            walk(node.get("content"), group_tags, new_sense, ct)
+            return
+
+        if ct == "sense-note":
+            label = (
+                clip(_find_text_by_content(node.get("content"), "sense-note-label"), 40)
+                or "Catatan"
+            )
+            text = clip(
+                _find_text_by_content(node.get("content"), "sense-note-content"), 460
+            )
+            if text:
+                if sense is not None:
+                    push_note(sense["notes"], label, text)
+                else:
+                    push_note(display["notes"], label, text)
+            return
+
+        if ct == "examples":
+            walk(node.get("content"), group_tags, sense, ct)
+            return
+
+        if ct == "examples-label":
+            return
+
+        if ct == "example":
+            en_text = clip(_find_text_by_content(node.get("content"), "example-en"), 240)
+            id_text = clip(_find_text_by_content(node.get("content"), "example-id"), 240)
+            if sense is not None:
+                push_example(sense["examples"], en_text, id_text)
+            else:
+                push_example(display["examples"], en_text, id_text)
+            return
+
+        if ct == "example-sentence":
+            ja = clip(_find_text_by_content(node.get("content"), "example-sentence-a"), 240)
+            tr = clip(_find_text_by_content(node.get("content"), "example-sentence-b"), 240)
+            if sense is not None:
+                push_example(sense["examples"], ja, tr)
+            else:
+                push_example(display["examples"], ja, tr)
+            return
+
+        if ct in ("xref", "antonym"):
+            label = (
+                clip(_find_text_by_content(node.get("content"), "reference-label"), 30)
+                or ("Antonim" if ct == "antonym" else "Lihat juga")
+            )
+            content_node = _find_node_by_content(node.get("content"), "xref-content") or _find_node_by_content(
+                node.get("content"), "antonym-content"
+            )
+            if content_node is None:
+                content_node = node
+            links = _collect_link_texts(content_node.get("content") if "content" in content_node else content_node)
+            target = ", ".join(links)
+            if not target:
+                raw_t = _clean_text(_node_text(content_node.get("content")))
+                target = raw_t[len(label):].strip() if raw_t.startswith(label) else raw_t
+            gloss = clip(
+                _find_text_by_content(node.get("content"), "xref-glossary")
+                or _find_text_by_content(node.get("content"), "antonym-glossary"),
+                160,
+            )
+            line = clip(
+                f"{label}{': ' + target if target else ''}{' — ' + gloss if gloss else ''}",
+                240,
+            )
+            if sense is not None:
+                push_xref(sense["xrefs"], line)
+            else:
+                push_xref(display["xrefs"], line)
+            return
+
+        if ct == "glossary" or ct == "redirect-glossary":
+            walk(node.get("content"), group_tags, sense, ct)
+            return
+
+        if ct in ("xref-glossary", "antonym-glossary"):
+            if tag == "li":
+                txt = clip(_node_text(node.get("content")), 200)
+                if sense is not None:
+                    push_xref(sense["xrefs"], txt)
+                else:
+                    push_xref(display["xrefs"], txt)
+                return
+            walk(node.get("content"), group_tags, sense, ct)
+            return
+
+        if tag == "li":
+            txt = clip(_node_text(node.get("content")), 280)
+            if txt:
+                if parent_ct in ("glossary", "redirect-glossary") and sense is not None:
+                    if len(sense["glosses"]) < 7:
+                        sense["glosses"].append(txt)
+                else:
+                    plain_lines.append(txt)
+            return
+
+        if ct == "gloss":
+            txt = clip(_node_text(node.get("content")), 280)
+            if txt:
+                if sense is not None and len(sense["glosses"]) < 7:
+                    sense["glosses"].append(txt)
+                else:
+                    plain_lines.append(txt)
+            return
+
+        if ct in _TAG_CONTENT_TYPES:
+            return
+
+        content = node.get("content")
+        if isinstance(content, str):
+            if not ct:
+                txt = clip(content, 280)
+                if txt:
+                    plain_lines.append(txt)
+            return
+        if content is not None:
+            walk(content, group_tags, sense, ct or parent_ct)
+
+    for item in raw:
+        if isinstance(item, str):
+            txt = clip(item, 320)
+            if txt:
+                plain_lines.append(txt)
+        elif isinstance(item, (list, tuple)):
+            if item and isinstance(item[0], str):
+                txt = clip(item[0], 320)
+                if txt:
+                    plain_lines.append(txt)
+        elif isinstance(item, dict):
+            walk(item, [], None, "")
+
+    display["senses"] = [
+        s
+        for s in display["senses"]
+        if s["glosses"] or s["notes"] or s["examples"] or s["xrefs"]
+    ]
+    if display["senses"]:
+        return display
+    if display["info"] or display["notes"] or display["examples"] or display["xrefs"]:
+        return display
+    return None
+
+
+def _render_note_block(label, text, kind="note"):
+    cls = "ml-dict-note" + (" is-info" if kind == "info" else "")
+    label_html = f"<span class='ml-dict-section-label'>{_esc(label)}</span>" if label else ""
+    return f"<div class='{cls}'>{label_html}<p>{_esc(text)}</p></div>"
+
+
+def _render_example_block(ja, tr):
+    ja_html = f"<div class='ml-dict-example-ja'>{_esc(ja)}</div>" if ja else ""
+    tr_html = f"<div class='ml-dict-example-id'>{_esc(tr)}</div>" if tr else ""
+    return f"<div class='ml-dict-example'>{ja_html}{tr_html}</div>"
+
+
+def _render_display_html(display):
+    parts = []
+    for info in display.get("info", []):
+        parts.append(_render_note_block(info["label"], info["text"], "info"))
+    for sense in display.get("senses", []):
+        s_parts = []
+        if sense.get("tags"):
+            pills = "".join(
+                f"<span class='ml-dict-pill is-pos'>{_esc(t)}</span>"
+                for t in sense["tags"]
+            )
+            s_parts.append(f"<div class='ml-dict-chip-row'>{pills}</div>")
+        if sense.get("glosses"):
+            lis = "".join(f"<li>{_esc(g)}</li>" for g in sense["glosses"])
+            s_parts.append(f"<ul class='ml-dict-glosses'>{lis}</ul>")
+        for note in sense.get("notes", []):
+            s_parts.append(_render_note_block(note["label"], note["text"], "note"))
+        for ex in sense.get("examples", []):
+            s_parts.append(_render_example_block(ex.get("ja"), ex.get("id")))
+        if sense.get("xrefs"):
+            chips = "".join(
+                f"<span class='ml-dict-xref'>{_esc(x)}</span>" for x in sense["xrefs"]
+            )
+            s_parts.append(f"<div class='ml-dict-xrefs'>{chips}</div>")
+        if s_parts:
+            parts.append("<div class='ml-dict-sense'>" + "".join(s_parts) + "</div>")
+    for note in display.get("notes", []):
+        parts.append(_render_note_block(note["label"], note["text"], "note"))
+    for ex in display.get("examples", []):
+        parts.append(_render_example_block(ex.get("ja"), ex.get("id")))
+    if display.get("xrefs"):
+        chips = "".join(
+            f"<span class='ml-dict-xref'>{_esc(x)}</span>" for x in display["xrefs"]
+        )
+        parts.append(f"<div class='ml-dict-xrefs'>{chips}</div>")
+    return "".join(parts)
+
+
+def _glossary_html(glossary, budget=14000):
+    if isinstance(glossary, str):
+        try:
+            raw = json.loads(glossary)
+        except Exception:
+            raw = glossary
+    else:
+        raw = glossary
+    # 1) Jitendex / Yomitan structured-content (Konsep, sense, catatan, contoh)
+    try:
+        display = _parse_jitendex_display(raw)
+    except Exception:
+        display = None
+    if display:
+        html = _render_display_html(display)
+        if html:
+            return html
+    # 2) Daftar arti polos
+    if isinstance(raw, list) and raw and all(isinstance(x, str) for x in raw):
+        lis = "".join(f"<li>{_esc(_clean_text(x))}</li>" for x in raw if _clean_text(x))
+        if lis:
+            return f"<div class='ml-dict-sense'><ul class='ml-dict-glosses'>{lis}</ul></div>"
+    if isinstance(raw, str):
+        txt = _clean_text(raw)
+        if txt:
+            return f"<div class='ml-dict-sense'><ul class='ml-dict-glosses'><li>{_esc(txt)}</li></ul></div>"
+    # 3) Fallback: structured content umum
     parts = []
     used = 0
 
@@ -1111,26 +1559,25 @@ def _glossary_html(glossary, budget=12000):
         if used >= budget:
             return
         if isinstance(item, str):
-            txt = _esc(item).replace("\n", "<br>")
+            txt = _esc(_clean_text(item)).replace("\\n", "<br>")
             if txt:
-                piece = f"<div class='ml-dict-sense'>{txt}</div>"
-                parts.append(piece)
+                parts.append(f"<div class='ml-dict-sense'><p class='ml-dict-plain'>{txt}</p></div>")
                 used += len(txt)
         elif isinstance(item, dict):
             if str(item.get("type") or "").lower() == "structured-content" or item.get("tag"):
                 txt = _structured_html(item)
                 if txt:
-                    parts.append(f"<div class='ml-dict-sense'>{txt}</div>")
+                    parts.append(f"<div class='ml-dict-sense ml-dict-generic'>{txt}</div>")
                     used += len(txt)
             elif "text" in item:
-                txt = _esc(item.get("text") or "").replace("\n", "<br>")
+                txt = _esc(item.get("text") or "").replace("\\n", "<br>")
                 if txt:
-                    parts.append(f"<div class='ml-dict-sense'>{txt}</div>")
+                    parts.append(f"<div class='ml-dict-sense'><p class='ml-dict-plain'>{txt}</p></div>")
                     used += len(txt)
             else:
                 txt = _structured_html(item)
                 if txt:
-                    parts.append(f"<div class='ml-dict-sense'>{txt}</div>")
+                    parts.append(f"<div class='ml-dict-sense ml-dict-generic'>{txt}</div>")
                     used += len(txt)
         elif isinstance(item, (list, tuple)):
             for sub in item:
@@ -1138,24 +1585,17 @@ def _glossary_html(glossary, budget=12000):
         elif item is not None:
             txt = _esc(item)
             if txt:
-                parts.append(f"<div class='ml-dict-sense'>{txt}</div>")
+                parts.append(f"<div class='ml-dict-sense'><p class='ml-dict-plain'>{txt}</p></div>")
                 used += len(txt)
 
-    if isinstance(glossary, str):
-        try:
-            parsed = json.loads(glossary)
-        except Exception:
-            parsed = glossary
-    else:
-        parsed = glossary
-    if isinstance(parsed, list):
-        for it in parsed:
+    if isinstance(raw, list):
+        for it in raw:
             add_item(it)
     else:
-        add_item(parsed)
+        add_item(raw)
     if used >= budget:
         parts.append("<div class='ml-dict-more'>…</div>")
-    return "".join(parts) or "<div class='ml-dict-sense'>-</div>"
+    return "".join(parts) or "<div class='ml-dict-sense'><ul class='ml-dict-glosses'><li>-</li></ul></div>"
 
 
 def _expr_html(expr):
@@ -1166,6 +1606,81 @@ def _expr_html(expr):
         else:
             out.append(_esc(ch))
     return "".join(out)
+
+
+_RULE_LABELS = {
+    "v1": "verba",
+    "v1-s": "verba",
+    "v5": "verba",
+    "vk": "verba",
+    "vs": "verba",
+    "v5u": "verba",
+    "v5k": "verba",
+    "v5s": "verba",
+    "v5t": "verba",
+    "v5n": "verba",
+    "v5b": "verba",
+    "v5m": "verba",
+    "v5r": "verba",
+    "v5aru": "verba",
+    "v5k-s": "verba",
+    "v5r-i": "verba",
+    "vt": "transitif",
+    "vi": "intransitif",
+    "n": "nomina",
+    "adj-i": "adjektiva-i",
+    "adj-na": "adjektiva-na",
+    "adj-no": "adjektiva-no",
+    "adj-t": "adjektiva-taru",
+    "adv": "adverbia",
+    "prt": "partikel",
+    "conj": "konjungsi",
+    "int": "interjeksi",
+    "pref": "prefiks",
+    "suf": "sufiks",
+    "exp": "ungkapan",
+}
+
+
+def _split_badges(raw):
+    if not raw:
+        return []
+    if isinstance(raw, (list, tuple)):
+        return [str(x).strip() for x in raw if str(x).strip()]
+    return [x.strip() for x in re.split(r"[,]", str(raw)) if x.strip()]
+
+
+def _render_entry_badges(tags_raw, rules_raw):
+    chips = []
+    seen = set()
+
+    def add(label, kind):
+        key = label.lower().strip()
+        if not key or key in seen:
+            return
+        seen.add(key)
+        chips.append(f"<span class='ml-dict-pill is-{kind}'>{_esc(label)}</span>")
+
+    for t in _split_badges(tags_raw):
+        low = t.lower()
+        if "★" in t or "priority" in low or "prioritas" in low or "popular" in low:
+            add(t, "priority")
+        elif re.fullmatch(r"n[1-5]", low) or "jlpt" in low or "freq" in low or "frequency" in low:
+            add(t, "freq")
+        elif low in _RULE_LABELS:
+            add(_RULE_LABELS[low], "pos")
+        else:
+            add(t, "neutral")
+    for r in _split_badges(rules_raw):
+        low = r.lower()
+        mapped = _RULE_LABELS.get(low)
+        if mapped:
+            add(mapped, "pos")
+        elif low.startswith("v5"):
+            add("verba", "pos")
+        elif low:
+            add(r, "pos")
+    return "".join(chips)
 
 
 def _render_terms_html(rows):
@@ -1186,25 +1701,28 @@ def _render_terms_html(rows):
         count += 1
         expr_s = str(expr or "")
         reading_s = str(reading or "")
-        head = f"<span class='ml-dict-expr'>{_expr_html(expr_s)}</span>"
+        main_html = ""
         if reading_s and reading_s != expr_s:
-            head += f"<span class='ml-dict-reading'>{_esc(reading_s)}</span>"
-        tags_s = str(tags or "").strip()
-        if tags_s:
-            head += f"<span class='ml-dict-tags'>{_esc(tags_s)}</span>"
+            main_html += f"<div class='ml-dict-entry-reading'>{_esc(reading_s)}</div>"
+        main_html += f"<div class='ml-dict-entry-word'>{_expr_html(expr_s)}</div>"
+        badges = f"<div class='ml-dict-entry-badges'><span class='ml-dict-pill is-dict'>{_esc(title)}</span></div>"
+        chips = _render_entry_badges(tags, rules)
+        chips_html = f"<div class='ml-dict-chip-row'>{chips}</div>" if chips else ""
         defs = _glossary_html(glossary)
-        src = f"<div class='ml-dict-src'>{_esc(title)}</div>"
         parts.append(
-            "<div class='ml-dict-entry'>"
-            f"<div class='ml-dict-head'>{head}</div>"
-            f"<div class='ml-dict-def'>{defs}</div>"
-            f"{src}"
+            "<article class='ml-dict-entry'>"
+            "<div class='ml-dict-entry-head'>"
+            f"<div class='ml-dict-entry-main'>{main_html}</div>"
+            f"{badges}"
             "</div>"
+            f"{chips_html}"
+            f"<div class='ml-dict-def'>{defs}</div>"
+            "</article>"
         )
     return "".join(parts)
 
 
-def _kanji_defs_html(raw):
+def _kanji_defs_list(raw):
     if isinstance(raw, str):
         try:
             val = json.loads(raw)
@@ -1212,21 +1730,22 @@ def _kanji_defs_html(raw):
             val = raw
     else:
         val = raw
+    out = []
     if isinstance(val, list):
-        items = []
         for x in val:
             if x is None:
                 continue
-            t = _structured_html(x) if not isinstance(x, str) else _esc(x).replace("\n", "<br>")
-            if t:
-                items.append(t)
-        if items:
-            return "<br>".join(items) if all(len(i) < 60 for i in items) else "".join(
-                f"<div class='ml-dict-sense'>{i}</div>" for i in items
-            )
+            if isinstance(x, str):
+                t = _clean_text(x)
+            else:
+                t = _clean_text(_node_text(x)) or _clean_text(_structured_html(x))
+            if t and t not in out:
+                out.append(t)
     elif val:
-        return _structured_html(val)
-    return ""
+        t = _clean_text(str(val))
+        if t:
+            out.append(t)
+    return out
 
 
 def _render_kanji_html(rows):
@@ -1255,31 +1774,35 @@ def _render_kanji_html(rows):
         if key in seen:
             continue
         seen.add(key)
-        meta = []
+        chips = []
         if onyomi:
-            meta.append(f"<div><span class='ml-dict-k'>On</span> {_esc(onyomi)}</div>")
+            chips.append(f"<span class='ml-dict-pill is-pos'>On {_esc(onyomi)}</span>")
         if kunyomi:
-            meta.append(f"<div><span class='ml-dict-k'>Kun</span> {_esc(kunyomi)}</div>")
-        extra = []
+            chips.append(f"<span class='ml-dict-pill is-pos'>Kun {_esc(kunyomi)}</span>")
         if strokes is not None:
-            extra.append(f"{strokes} coretan")
+            chips.append(f"<span class='ml-dict-pill is-neutral'>{_esc(strokes)} coretan</span>")
         if grade is not None:
-            extra.append(f"Grade {grade}")
+            chips.append(f"<span class='ml-dict-pill is-freq'>Grade {_esc(grade)}</span>")
         if frequency is not None:
-            extra.append(f"Frekuensi {frequency}")
+            chips.append(f"<span class='ml-dict-pill is-freq'>Frek {_esc(frequency)}</span>")
         if radical:
-            extra.append(f"Radikal {radical}")
-        extra_html = (
-            f"<div class='ml-dict-kmeta'>{_esc(' · '.join(extra))}</div>" if extra else ""
-        )
-        d = _kanji_defs_html(defs)
-        defs_html = f"<div class='ml-dict-def'><div class='ml-dict-sense'>{d}</div></div>" if d else ""
+            chips.append(f"<span class='ml-dict-pill is-neutral'>Radikal {_esc(radical)}</span>")
+        chips_html = f"<div class='ml-dict-chip-row'>{''.join(chips)}</div>" if chips else ""
+        dlist = _kanji_defs_list(defs)
+        defs_html = ""
+        if dlist:
+            lis = "".join(f"<li>{_esc(x)}</li>" for x in dlist)
+            defs_html = f"<div class='ml-dict-def'><div class='ml-dict-sense'><ul class='ml-dict-glosses'>{lis}</ul></div></div>"
         parts.append(
-            "<div class='ml-dict-entry ml-dict-kanji-entry'>"
-            f"<div class='ml-dict-kanji-head'><div class='ml-dict-kanji-big'>{_esc(ch)}</div>"
-            f"<div class='ml-dict-kanji-meta'>{''.join(meta)}{extra_html}</div></div>"
-            f"{defs_html}"
-            f"<div class='ml-dict-src'>{_esc(title)}</div>"
+            "<article class='ml-dict-entry ml-dict-kanji-entry'>"
+            "<div class='ml-dict-entry-head'>"
+            "<div class='ml-dict-entry-main'>"
+            f"<div class='ml-dict-entry-word ml-dict-kanji-big'>{_esc(ch)}</div>"
             "</div>"
+            f"<div class='ml-dict-entry-badges'><span class='ml-dict-pill is-dict'>{_esc(title)}</span></div>"
+            "</div>"
+            f"{chips_html}"
+            f"{defs_html}"
+            "</article>"
         )
     return "".join(parts)

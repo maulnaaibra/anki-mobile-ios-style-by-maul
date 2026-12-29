@@ -81,8 +81,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 176
-DISPLAY_VERSION = "1.4.8"
+ADDON_VERSION = 177
+DISPLAY_VERSION = "1.5.0"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -1799,6 +1799,35 @@ DECK_SELECT_CSS = """
 
 DICT_POPUP_CSS = """
 #ml-dict-popup {
+  --pd-accent: #0284c7;
+  --pd-accent-2: #0ea5e9;
+  --pd-accent-soft: rgba(2, 132, 199, .10);
+  --pd-bg-rgb: 248, 250, 252;
+  --pd-bg-alpha: .97;
+  --pd-border: rgba(2, 132, 199, .26);
+  --pd-border-soft: rgba(15, 23, 42, .10);
+  --pd-text: #0f172a;
+  --pd-text-soft: #475569;
+  --pd-text-faint: #64748b;
+  --pd-bg-chip: rgba(15, 23, 42, .055);
+  --pd-entry-bg: rgba(255, 255, 255, .58);
+  --pd-info-bg: rgba(2, 132, 199, .09);
+  --pd-info-border: rgba(2, 132, 199, .28);
+  --pd-info-label: #0369a1;
+  --pd-note-bg: #f1f5f9;
+  --pd-note-border: #dbe2ea;
+  --pd-note-accent: #94a3b8;
+  --pd-example-bg: #f1f5f9;
+  --pd-example-border: #dbe2ea;
+  --pd-amber: #b45309;
+  --pd-amber-soft: #fef3c7;
+  --pd-violet: #6d28d9;
+  --pd-violet-soft: #ede9fe;
+  --pd-green: #047857;
+  --pd-green-soft: #dcfce7;
+  --pd-rose: #be123c;
+  --pd-rose-soft: #ffe4e6;
+  --pd-shadow: 0 20px 50px -16px rgba(15, 23, 42, .24), 0 4px 14px -6px rgba(2, 132, 199, .16);
   position: fixed !important;
   left: 10px !important;
   right: 10px !important;
@@ -1807,202 +1836,459 @@ DICT_POPUP_CSS = """
   display: none !important;
   justify-content: center !important;
   pointer-events: none !important;
-  font-family: var(--ios-font) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif !important;
   box-sizing: border-box !important;
   text-align: left !important;
+  line-height: 1.5 !important;
+}
+html.ml-dark #ml-dict-popup {
+  --pd-accent: #38bdf8;
+  --pd-accent-2: #7dd3fc;
+  --pd-accent-soft: rgba(56, 189, 248, .13);
+  --pd-bg-rgb: 24, 26, 31;
+  --pd-bg-alpha: .97;
+  --pd-border: rgba(56, 189, 248, .26);
+  --pd-border-soft: rgba(255, 255, 255, .11);
+  --pd-text: #f3f4f6;
+  --pd-text-soft: #cbd5e1;
+  --pd-text-faint: #94a3b8;
+  --pd-bg-chip: rgba(255, 255, 255, .08);
+  --pd-entry-bg: rgba(255, 255, 255, .03);
+  --pd-info-bg: rgba(56, 189, 248, .12);
+  --pd-info-border: rgba(56, 189, 248, .28);
+  --pd-info-label: #7dd3fc;
+  --pd-note-bg: rgba(255, 255, 255, .045);
+  --pd-note-border: rgba(255, 255, 255, .12);
+  --pd-note-accent: rgba(255, 255, 255, .28);
+  --pd-example-bg: rgba(255, 255, 255, .045);
+  --pd-example-border: rgba(255, 255, 255, .11);
+  --pd-amber: #fbbf24;
+  --pd-amber-soft: rgba(245, 158, 11, .16);
+  --pd-violet: #c4b5fd;
+  --pd-violet-soft: rgba(139, 92, 246, .20);
+  --pd-green: #6ee7b7;
+  --pd-green-soft: rgba(16, 185, 129, .16);
+  --pd-rose: #fda4af;
+  --pd-rose-soft: rgba(244, 63, 94, .16);
+  --pd-shadow: 0 26px 70px -16px rgba(0, 0, 0, .72), 0 8px 24px -10px rgba(0, 0, 0, .55);
 }
 #ml-dict-popup.ml-open { display: flex !important; }
 #ml-dict-popup .ml-dict-sheet {
   pointer-events: auto !important;
   width: 100% !important;
   max-width: 500px !important;
-  max-height: 64vh !important;
+  max-height: 66vh !important;
   display: flex !important;
   flex-direction: column !important;
-  background: #ffffff !important;
-  border: 1px solid rgba(0, 0, 0, .08) !important;
-  border-radius: 22px !important;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .42), 0 2px 10px rgba(0, 0, 0, .10) !important;
+  background: rgba(var(--pd-bg-rgb), var(--pd-bg-alpha)) !important;
+  border: 1px solid var(--pd-border) !important;
+  border-radius: 16px !important;
+  color: var(--pd-text) !important;
+  box-shadow: var(--pd-shadow) !important;
   overflow: hidden !important;
   animation: mlDeckIn .16s ease-out both !important;
   box-sizing: border-box !important;
   text-align: left !important;
 }
-html.ml-dark #ml-dict-popup .ml-dict-sheet {
-  background: #1c1c1e !important;
-  border-color: rgba(255, 255, 255, .10) !important;
-  box-shadow: 0 22px 64px rgba(0, 0, 0, .62), 0 0 0 .5px rgba(255, 255, 255, .04) !important;
-}
 #ml-dict-popup .ml-dict-headbar {
+  position: relative !important;
+  z-index: 3 !important;
   display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  padding: 12px 10px 10px 16px !important;
-  border-bottom: 1px solid var(--ios-sep) !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 11px 12px 10px 12px !important;
+  border-bottom: 1px solid var(--pd-border-soft) !important;
+  background: radial-gradient(120% 140% at 0% 0%, var(--pd-accent-soft), transparent 58%), rgba(var(--pd-bg-rgb), var(--pd-bg-alpha)) !important;
   flex: 0 0 auto !important;
   text-align: left !important;
+  box-sizing: border-box !important;
 }
-#ml-dict-popup .ml-dict-title {
-  flex: 1 1 auto !important;
+#ml-dict-popup .ml-dict-head-main {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
   min-width: 0 !important;
-  color: var(--ios-text) !important;
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  letter-spacing: .1px !important;
+  flex: 1 1 auto !important;
+}
+#ml-dict-popup .ml-dict-head-title {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+}
+#ml-dict-popup .ml-dict-head-icon {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  flex: 0 0 auto !important;
+  color: var(--pd-accent) !important;
+}
+#ml-dict-popup .ml-dict-dict-name {
+  color: var(--pd-accent) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em !important;
+  white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
+  line-height: 1.3 !important;
+}
+#ml-dict-popup .ml-dict-head-meta {
+  color: var(--pd-text-faint) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: .04em !important;
+  text-transform: uppercase !important;
+  line-height: 1.35 !important;
   white-space: nowrap !important;
-  text-align: left !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#ml-dict-popup .ml-dict-head-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex: 0 0 auto !important;
 }
 #ml-dict-popup .ml-dict-close {
   appearance: none !important;
   -webkit-appearance: none !important;
-  flex: 0 0 auto !important;
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
-  border: none !important;
-  border-radius: 50% !important;
-  background: var(--ios-fill) !important;
-  color: var(--ios-muted) !important;
-  font-size: 20px !important;
-  font-weight: 600 !important;
-  line-height: 1 !important;
-  padding: 0 0 2px 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--pd-border-soft) !important;
+  background: var(--pd-bg-chip) !important;
+  color: var(--pd-text-soft) !important;
   cursor: pointer !important;
   -webkit-tap-highlight-color: transparent !important;
+  box-sizing: border-box !important;
+}
+#ml-dict-popup .ml-dict-close:active {
+  transform: scale(.94) !important;
+  background: var(--pd-rose-soft) !important;
+  border-color: var(--pd-rose) !important;
+  color: var(--pd-rose) !important;
+}
+#ml-dict-popup .ml-dict-close svg {
+  display: block !important;
+  width: 15px !important;
+  height: 15px !important;
+  pointer-events: none !important;
 }
 #ml-dict-popup .ml-dict-body {
+  position: relative !important;
+  z-index: 2 !important;
   flex: 1 1 auto !important;
+  min-height: 0 !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch !important;
   overscroll-behavior: contain !important;
   touch-action: pan-y !important;
-  padding: 2px 16px 14px 16px !important;
-  color: var(--ios-text) !important;
-  font-size: 15px !important;
-  line-height: 1.52 !important;
+  padding: 10px 12px 12px 12px !important;
+  color: var(--pd-text) !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
   word-break: break-word !important;
   box-sizing: border-box !important;
   text-align: left !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
 }
 #ml-dict-popup .ml-dict-body,
 #ml-dict-popup .ml-dict-body * {
   text-align: left !important;
 }
 #ml-dict-popup .ml-dict-entry {
-  padding: 12px 0 11px 0 !important;
-  border-bottom: 1px solid var(--ios-sep) !important;
+  padding: 11px 12px 12px 12px !important;
+  border-radius: 13px !important;
+  border: 1px solid var(--pd-border-soft) !important;
+  background: var(--pd-entry-bg) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  box-sizing: border-box !important;
 }
-#ml-dict-popup .ml-dict-entry:last-child { border-bottom: none !important; }
-#ml-dict-popup .ml-dict-head {
+#ml-dict-popup .ml-dict-entry + .ml-dict-entry { margin-top: 0 !important; }
+#ml-dict-popup .ml-dict-entry-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+#ml-dict-popup .ml-dict-entry-main {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+#ml-dict-popup .ml-dict-entry-reading {
+  color: var(--pd-accent) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  margin-bottom: 2px !important;
+}
+#ml-dict-popup .ml-dict-entry-word {
+  color: var(--pd-text) !important;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  line-height: 1.22 !important;
+  letter-spacing: -.005em !important;
+  font-family: var(--ios-font, -apple-system, system-ui, sans-serif) !important;
+}
+#ml-dict-popup .ml-dict-kanji-big {
+  font-size: 46px !important;
+  line-height: 1.05 !important;
+  font-weight: 800 !important;
+}
+#ml-dict-popup .ml-dict-entry-badges {
   display: flex !important;
   flex-wrap: wrap !important;
-  align-items: baseline !important;
-  gap: 5px 9px !important;
-  margin-bottom: 5px !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  max-width: 56% !important;
+  flex: 0 0 auto !important;
 }
-#ml-dict-popup .ml-dict-expr {
-  color: var(--ios-text) !important;
-  font-size: 23px !important;
-  font-weight: 700 !important;
-  line-height: 1.2 !important;
-  letter-spacing: .2px !important;
+#ml-dict-popup .ml-dict-chip-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
 }
-#ml-dict-popup .ml-dict-reading {
-  color: var(--ios-muted) !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-}
-#ml-dict-popup .ml-dict-tags {
-  color: var(--ios-blue) !important;
-  background: rgba(10, 132, 255, .13) !important;
+#ml-dict-popup .ml-dict-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  padding: 1.5px 7px !important;
   border-radius: 999px !important;
-  padding: 2px 7px !important;
-  font-size: 10.5px !important;
+  border: 1px solid transparent !important;
+  font-size: 10px !important;
   font-weight: 700 !important;
-  line-height: 1.25 !important;
+  line-height: 1.5 !important;
+  letter-spacing: .01em !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-sizing: border-box !important;
+}
+#ml-dict-popup .ml-dict-pill.is-neutral {
+  background: var(--pd-bg-chip) !important;
+  border-color: var(--pd-border-soft) !important;
+  color: var(--pd-text-soft) !important;
+}
+#ml-dict-popup .ml-dict-pill.is-dict {
+  background: var(--pd-accent-soft) !important;
+  border-color: var(--pd-accent) !important;
+  color: var(--pd-accent) !important;
+}
+#ml-dict-popup .ml-dict-pill.is-priority {
+  background: var(--pd-amber-soft) !important;
+  border-color: var(--pd-amber) !important;
+  color: var(--pd-amber) !important;
+}
+#ml-dict-popup .ml-dict-pill.is-freq {
+  background: var(--pd-green-soft) !important;
+  border-color: var(--pd-green) !important;
+  color: var(--pd-green) !important;
+}
+#ml-dict-popup .ml-dict-pill.is-pos {
+  background: var(--pd-violet-soft) !important;
+  border-color: var(--pd-violet) !important;
+  color: var(--pd-violet) !important;
 }
 #ml-dict-popup .ml-dict-def {
-  color: var(--ios-text) !important;
-  font-size: 15px !important;
-  line-height: 1.52 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  color: var(--pd-text) !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
   text-align: left !important;
 }
-#ml-dict-popup .ml-dict-sense { margin: 5px 0 !important; text-align: left !important; }
-#ml-dict-popup .ml-dict-def ul,
-#ml-dict-popup .ml-dict-def ol {
-  margin: 5px 0 !important;
-  padding-left: 20px !important;
+#ml-dict-popup .ml-dict-sense {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  padding-left: 9px !important;
+  border-left: 2px solid var(--pd-border) !important;
   text-align: left !important;
 }
-#ml-dict-popup .ml-dict-def li { margin: 2px 0 !important; padding-left: 1px !important; }
-#ml-dict-popup .ml-dict-def ruby { ruby-position: over !important; }
-#ml-dict-popup .ml-dict-def rt {
-  font-size: .55em !important;
-  color: var(--ios-muted) !important;
-  font-weight: 400 !important;
+#ml-dict-popup .ml-dict-glosses {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
 }
-#ml-dict-popup .ml-dict-def table {
-  border-collapse: collapse !important;
-  width: 100% !important;
-  margin: 6px 0 !important;
+#ml-dict-popup .ml-dict-glosses li {
+  position: relative !important;
+  padding-left: 13px !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: var(--pd-text) !important;
+  line-height: 1.55 !important;
+  text-align: left !important;
 }
-#ml-dict-popup .ml-dict-def td,
-#ml-dict-popup .ml-dict-def th {
-  border-bottom: 1px solid var(--ios-sep) !important;
-  padding: 3px 6px !important;
-  vertical-align: top !important;
+#ml-dict-popup .ml-dict-glosses li::before {
+  content: '' !important;
+  position: absolute !important;
+  left: 1px !important;
+  top: .64em !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 999px !important;
+  background: var(--pd-accent) !important;
 }
-#ml-dict-popup .ml-dict-src {
-  margin-top: 7px !important;
-  color: var(--ios-faint) !important;
-  font-size: 10.5px !important;
-  font-weight: 700 !important;
-  letter-spacing: .35px !important;
+#ml-dict-popup .ml-dict-section-label {
+  display: block !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: .07em !important;
   text-transform: uppercase !important;
+  color: var(--pd-text-faint) !important;
+  line-height: 1.4 !important;
+}
+#ml-dict-popup .ml-dict-note {
+  padding: 7px 9px !important;
+  border-radius: 10px !important;
+  background: var(--pd-note-bg) !important;
+  border: 1px solid var(--pd-note-border) !important;
+  border-left: 3px solid var(--pd-note-accent) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+  text-align: left !important;
+}
+#ml-dict-popup .ml-dict-note.is-info {
+  background: var(--pd-info-bg) !important;
+  border: 1px solid var(--pd-info-border) !important;
+  border-left: 3px solid var(--pd-accent) !important;
+}
+#ml-dict-popup .ml-dict-note.is-info .ml-dict-section-label {
+  color: var(--pd-info-label) !important;
+}
+#ml-dict-popup .ml-dict-note p {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 12.5px !important;
+  color: var(--pd-text-soft) !important;
+  line-height: 1.55 !important;
+  text-align: left !important;
+}
+#ml-dict-popup .ml-dict-note.is-info p {
+  color: var(--pd-text) !important;
+}
+#ml-dict-popup .ml-dict-example {
+  padding: 7px 9px !important;
+  border-radius: 10px !important;
+  background: var(--pd-example-bg) !important;
+  border: 1px solid var(--pd-example-border) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+  text-align: left !important;
+}
+#ml-dict-popup .ml-dict-example-ja {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--pd-text) !important;
+  line-height: 1.55 !important;
+  text-align: left !important;
+}
+#ml-dict-popup .ml-dict-example-id {
+  font-size: 11.5px !important;
+  color: var(--pd-text-soft) !important;
+  line-height: 1.45 !important;
+  text-align: left !important;
+}
+#ml-dict-popup .ml-dict-xrefs {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+}
+#ml-dict-popup .ml-dict-xref {
+  display: inline-flex !important;
+  padding: 2px 7px !important;
+  border-radius: 8px !important;
+  background: var(--pd-bg-chip) !important;
+  border: 1px solid var(--pd-border-soft) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: var(--pd-text-soft) !important;
+  line-height: 1.45 !important;
 }
 #ml-dict-popup .ml-dict-kanji {
-  display: inline-block !important;
-  color: var(--ios-blue) !important;
-  border-bottom: 1px dotted rgba(10, 132, 255, .65) !important;
+  display: inline !important;
+  color: inherit !important;
+  border-bottom: 1px dotted rgba(56, 189, 248, .45) !important;
   cursor: pointer !important;
   -webkit-tap-highlight-color: transparent !important;
 }
-#ml-dict-popup .ml-dict-kanji-big {
-  color: var(--ios-text) !important;
-  font-size: 50px !important;
-  font-weight: 700 !important;
-  line-height: 1.02 !important;
-}
-#ml-dict-popup .ml-dict-kanji-head {
-  display: flex !important;
-  align-items: center !important;
-  gap: 14px !important;
-  margin: 2px 0 8px 0 !important;
-}
-#ml-dict-popup .ml-dict-kanji-meta { flex: 1 1 auto !important; font-size: 13px !important; line-height: 1.5 !important; }
-#ml-dict-popup .ml-dict-k { color: var(--ios-muted) !important; font-weight: 700 !important; }
-#ml-dict-popup .ml-dict-kmeta { color: var(--ios-muted) !important; font-size: 12px !important; margin-top: 2px !important; }
 #ml-dict-popup .ml-dict-back {
   appearance: none !important;
   -webkit-appearance: none !important;
-  display: inline-block !important;
-  margin: 4px 0 6px 0 !important;
-  padding: 7px 13px !important;
-  border: none !important;
-  border-radius: 999px !important;
-  background: var(--ios-fill) !important;
-  color: var(--ios-blue) !important;
-  font-size: 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  align-self: flex-start !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  border: 1px solid var(--pd-border) !important;
+  border-radius: 9px !important;
+  background: var(--pd-bg-chip) !important;
+  color: var(--pd-text) !important;
+  font-size: 11.5px !important;
   font-weight: 700 !important;
+  line-height: 1.4 !important;
   cursor: pointer !important;
   -webkit-tap-highlight-color: transparent !important;
 }
-#ml-dict-popup .ml-dict-more { color: var(--ios-faint) !important; font-size: 12px !important; }
+#ml-dict-popup .ml-dict-back:active {
+  background: var(--pd-accent-soft) !important;
+  border-color: var(--pd-accent) !important;
+  color: var(--pd-accent) !important;
+}
+#ml-dict-popup .ml-dict-more { color: var(--pd-text-faint) !important; font-size: 12px !important; }
+#ml-dict-popup .ml-dict-plain { margin: 0 !important; font-size: 13px !important; line-height: 1.55 !important; }
+#ml-dict-popup .ml-dict-def p { margin: 0 0 5px 0 !important; font-size: 13px !important; line-height: 1.55 !important; }
+#ml-dict-popup .ml-dict-def ul:not(.ml-dict-glosses),
+#ml-dict-popup .ml-dict-def ol {
+  margin: 4px 0 !important;
+  padding-left: 19px !important;
+  display: block !important;
+}
+#ml-dict-popup .ml-dict-def ul:not(.ml-dict-glosses) {
+  list-style: disc outside !important;
+}
+#ml-dict-popup .ml-dict-def ol { list-style: decimal outside !important; }
+#ml-dict-popup .ml-dict-def li { margin: 2px 0 !important; }
+#ml-dict-popup .ml-dict-def ruby { ruby-position: over !important; }
+#ml-dict-popup .ml-dict-def rt {
+  font-size: .55em !important;
+  color: var(--pd-text-faint) !important;
+  font-weight: 400 !important;
+}
+#ml-dict-popup .ml-dict-def table { border-collapse: collapse !important; width: 100% !important; margin: 6px 0 !important; }
+#ml-dict-popup .ml-dict-def td,
+#ml-dict-popup .ml-dict-def th { border-bottom: 1px solid var(--pd-border-soft) !important; padding: 3px 6px !important; vertical-align: top !important; }
+@media (max-width: 380px) {
+  #ml-dict-popup .ml-dict-headbar { padding: 9px 10px 8px 10px !important; }
+  #ml-dict-popup .ml-dict-body { padding: 8px 9px 10px 9px !important; gap: 8px !important; }
+  #ml-dict-popup .ml-dict-entry { padding: 9px 10px 10px 10px !important; gap: 7px !important; }
+  #ml-dict-popup .ml-dict-entry-word { font-size: 20px !important; }
+  #ml-dict-popup .ml-dict-glosses li { font-size: 13px !important; }
+}
 @media (max-height: 620px) {
-  #ml-dict-popup .ml-dict-sheet { max-height: 70vh !important; }
-  #ml-dict-popup .ml-dict-body { font-size: 14px !important; }
+  #ml-dict-popup .ml-dict-sheet { max-height: 72vh !important; }
 }
 """
 
