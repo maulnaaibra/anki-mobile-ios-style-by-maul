@@ -81,8 +81,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 175
-DISPLAY_VERSION = "1.4.7"
+ADDON_VERSION = 176
+DISPLAY_VERSION = "1.4.8"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -12504,10 +12504,15 @@ def on_state_will_change(new_state, old_state):
             return
         if _use_ios_ui():
             if old_state == "deckBrowser" and new_state != "deckBrowser":
+                # Jangan tahan topbar lama menutupi halaman baru (penyebab
+                # tampilan congrats/overview bertumpuk & berkedip).
                 try:
-                    mw._ml_topbar_hold_until = time.time() + 2.0
+                    mw._ml_topbar_hold_until = 0
                 except Exception:
                     pass
+                _update_topbar_for_state(new_state)
+                for _hd in (0, 60, 180):
+                    QTimer.singleShot(_hd, lambda st=new_state: _update_topbar_for_state(st))
             elif new_state == "deckBrowser":
                 try:
                     mw._ml_topbar_hold_until = 0
@@ -12515,6 +12520,10 @@ def on_state_will_change(new_state, old_state):
                     pass
                 _update_topbar_for_state("deckBrowser")
             else:
+                try:
+                    mw._ml_topbar_hold_until = 0
+                except Exception:
+                    pass
                 _update_topbar_for_state(new_state)
     except Exception:
         pass
