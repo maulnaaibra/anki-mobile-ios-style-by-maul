@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var ML_JS_VERSION = "169";
+  var ML_JS_VERSION = "170";
   window.__ML_JS_VERSION = ML_JS_VERSION;
   // Pause animasi latar (Memory Forest / CSS animation) saat dialog native
   // terbuka supaya UI Qt di atasnya tetap 60fps dan tidak ngelag.

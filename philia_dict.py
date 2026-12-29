@@ -532,6 +532,11 @@ def _import_worker(db_path, zip_path):
                 con.close()
         except Exception:
             pass
+        try:
+            if zip_path and os.path.basename(zip_path).startswith("philia_pick_"):
+                os.remove(zip_path)
+        except Exception:
+            pass
 
 
 # ---------------------------------------------------------------------------

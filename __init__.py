@@ -81,8 +81,8 @@ DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_en
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 169
-DISPLAY_VERSION = "1.4.1"
+ADDON_VERSION = 170
+DISPLAY_VERSION = "1.4.2"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -8258,6 +8258,223 @@ def pick_from_photos_ios(on_result):
         return False
 
 
+def _is_ios_device():
+    try:
+        home = os.path.expanduser("~").replace("\\", "/").lower()
+        blob = (sys.platform + " " + platform.system() + " " + home).lower()
+        if os.environ.get("MOBILELOOK_FORCE_MOBILE") == "1" and "ios" not in blob and "/var/mobile" not in blob and "/containers/data/application" not in blob:
+            return False
+        if "ios" in blob or "/var/mobile" in blob or "/containers/data/application" in blob:
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _ios_top_view_controller():
+    try:
+        from rubicon.objc import ObjCClass
+        UIApplication = ObjCClass("UIApplication")
+        app = UIApplication.sharedApplication
+        root = None
+        try:
+            windows = app.windows
+            for i in range(int(windows.count)):
+                w = windows.objectAtIndex_(i)
+                if w.isKeyWindow:
+                    root = w.rootViewController
+                    break
+        except Exception:
+            pass
+        if root is None:
+            try:
+                root = app.keyWindow.rootViewController
+            except Exception:
+                root = None
+        if root is None:
+            return None
+        while True:
+            try:
+                p = root.presentedViewController
+            except Exception:
+                p = None
+            if p is None:
+                break
+            root = p
+        return root
+    except Exception:
+        return None
+
+
+def _ios_doc_pick_deliver(path, err):
+    cb = _PICKER_REF.get("doc_cb")
+    if _PICKER_REF.get("doc_done"):
+        return
+    _PICKER_REF["doc_done"] = True
+    if callable(cb):
+        try:
+            cb(path, err)
+        except Exception:
+            log_error("ios doc picker callback")
+
+
+def _ios_copy_picked_url(url):
+    import ctypes
+    import tempfile
+    import time as _time
+    base_dir = os.path.join(tempfile.gettempdir(), "philia_dict_pick")
+    try:
+        os.makedirs(base_dir, exist_ok=True)
+    except Exception:
+        base_dir = tempfile.gettempdir()
+    dst = os.path.join(base_dir, "philia_pick_%d_%d.zip" % (int(_time.time() * 1000), os.getpid()))
+    started = False
+    try:
+        try:
+            started = bool(url.startAccessingSecurityScopedResource())
+        except Exception:
+            started = False
+        from rubicon.objc import ObjCClass
+        ok = False
+        try:
+            NSURL = ObjCClass("NSURL")
+            NSFileManager = ObjCClass("NSFileManager")
+            dst_url = NSURL.fileURLWithPath_(dst)
+            fm = NSFileManager.defaultManager
+            ok = bool(fm.copyItemAtURL_toURL_error_(url, dst_url, None))
+        except Exception:
+            ok = False
+        if not ok:
+            NSData = ObjCClass("NSData")
+            data = NSData.dataWithContentsOfURL_(url)
+            if data is None:
+                raise RuntimeError("File tidak bisa dibaca dari Files")
+            n = int(data.length)
+            if n <= 0:
+                raise RuntimeError("File kosong")
+            buf = ctypes.create_string_buffer(n)
+            data.getBytes_length_(buf, n)
+            with open(dst, "wb") as f:
+                f.write(buf.raw)
+        if not os.path.isfile(dst) or os.path.getsize(dst) <= 0:
+            raise RuntimeError("Gagal menyalin file kamus")
+        return dst
+    finally:
+        if started:
+            try:
+                url.stopAccessingSecurityScopedResource()
+            except Exception:
+                pass
+
+
+def _ios_pick_zip(on_result):
+    """Pilih file ZIP kamus dari aplikasi Files (iOS/Kioku)."""
+    try:
+        import ctypes
+        from rubicon.objc import ObjCClass, ObjCInstance, objc_method
+
+        _PICKER_REF["doc_cb"] = on_result
+        _PICKER_REF["doc_done"] = False
+
+        cls = _PICKER_REF.get("doc_delegate_cls")
+        if cls is None:
+            NSObject = ObjCClass("NSObject")
+
+            class DocPickerDelegate(NSObject):
+                @objc_method
+                def documentPicker_didPickDocumentsAtURLs_(self, picker, urls):
+                    try:
+                        u = None
+                        try:
+                            u = urls.objectAtIndex_(0)
+                        except Exception:
+                            try:
+                                u = urls[0]
+                            except Exception:
+                                u = None
+                        if u is None:
+                            _ios_doc_pick_deliver(None, "File tidak ditemukan")
+                        else:
+                            p = _ios_copy_picked_url(u)
+                            _ios_doc_pick_deliver(p, None)
+                    except Exception as e:
+                        log_error("ios doc picker urls")
+                        _ios_doc_pick_deliver(None, str(e))
+                    finally:
+                        try:
+                            picker.dismissViewControllerAnimated_completion_(True, None)
+                        except Exception:
+                            pass
+
+                @objc_method
+                def documentPicker_didPickDocumentAtURL_(self, picker, url):
+                    try:
+                        p = _ios_copy_picked_url(url)
+                        _ios_doc_pick_deliver(p, None)
+                    except Exception as e:
+                        log_error("ios doc picker url")
+                        _ios_doc_pick_deliver(None, str(e))
+                    finally:
+                        try:
+                            picker.dismissViewControllerAnimated_completion_(True, None)
+                        except Exception:
+                            pass
+
+                @objc_method
+                def documentPickerWasCancelled_(self, picker):
+                    _ios_doc_pick_deliver(None, None)
+                    try:
+                        picker.dismissViewControllerAnimated_completion_(True, None)
+                    except Exception:
+                        pass
+
+            cls = DocPickerDelegate
+            _PICKER_REF["doc_delegate_cls"] = cls
+
+        root = _ios_top_view_controller()
+        if root is None:
+            return False
+        UIDocPicker = ObjCClass("UIDocumentPickerViewController")
+        picker = None
+        # iOS 14+: pakai UTType + asCopy kalau tersedia.
+        try:
+            try:
+                ctypes.CDLL(
+                    "/System/Library/Frameworks/UniformTypeIdentifiers.framework/UniformTypeIdentifiers"
+                )
+            except Exception:
+                pass
+            UTType = ObjCClass("UTType")
+            ut = None
+            try:
+                ut = UTType.typeWithFilenameExtension_("zip")
+            except Exception:
+                ut = None
+            if ut is None:
+                try:
+                    ut = UTType.typeWithIdentifier_("public.zip-archive")
+                except Exception:
+                    ut = None
+            if ut is not None:
+                try:
+                    picker = UIDocPicker.alloc().initForOpeningContentTypes_asCopy_([ut], True)
+                except Exception:
+                    picker = UIDocPicker.alloc().initForOpeningContentTypes_([ut])
+        except Exception:
+            picker = None
+        if picker is None:
+            picker = UIDocPicker.alloc().initWithDocumentTypes_inMode_(["public.zip-archive", "public.data"], 0)
+        delegate = cls.alloc().init()
+        picker.delegate = delegate
+        _PICKER_REF["doc_delegate"] = delegate
+        _PICKER_REF["doc_picker"] = picker
+        root.presentViewController_animated_completion_(picker, True, None)
+        return True
+    except Exception:
+        log_error("ios doc picker")
+        return False
+
+
 def _settings_dialog_qss(c):
     try:
         _ensure_ui_icons()
@@ -9550,8 +9767,10 @@ class SettingsDialog(QDialog):
         except Exception:
             pass
 
-    def pick_dictionary_zip(self):
+    def _start_dict_import(self, path):
         try:
+            if not path:
+                return
             dict_mod = _get_dict_mod()
             if dict_mod is None:
                 QMessageBox.warning(self, "Philia UI Mobile", "Modul kamus tidak tersedia.")
@@ -9559,14 +9778,6 @@ class SettingsDialog(QDialog):
             st = dict_mod.get_import_state()
             if st.get("running"):
                 self.dict_status.setText("Import kamus masih berjalan...")
-                return
-            path, _ = QFileDialog.getOpenFileName(
-                self,
-                "Import kamus Yomitan/Yomichan",
-                os.path.expanduser("~"),
-                "Kamus Yomitan/Yomichan (*.zip);;Semua File (*)",
-            )
-            if not path:
                 return
             if not dict_mod.start_import(_dict_db_path(), path):
                 self.dict_status.setText("Import kamus masih berjalan...")
@@ -9578,6 +9789,60 @@ class SettingsDialog(QDialog):
                 pass
             self.dict_status.setText("Membaca file kamus...")
             self._poll_dict_state()
+        except Exception as e:
+            show_error(self, "import kamus", e)
+
+    def pick_dictionary_zip(self):
+        try:
+            dict_mod = _get_dict_mod()
+            if dict_mod is None:
+                QMessageBox.warning(self, "Philia UI Mobile", "Modul kamus tidak tersedia.")
+                return
+            st = dict_mod.get_import_state()
+            if st.get("running"):
+                self.dict_status.setText("Import kamus masih berjalan...")
+                return
+            if _is_ios_device():
+                def _picked(path, err):
+                    def _apply(p=path, e=err):
+                        try:
+                            if e:
+                                self.dict_status.setText("Gagal pilih file: " + str(e))
+                                try:
+                                    QMessageBox.warning(
+                                        self,
+                                        "Philia UI Mobile",
+                                        "Gagal mengambil file kamus: " + str(e),
+                                    )
+                                except Exception:
+                                    pass
+                                return
+                            if not p:
+                                return
+                            self._start_dict_import(p)
+                        except Exception as ex:
+                            show_error(self, "import kamus", ex)
+                    try:
+                        _run_on_main(_apply)
+                    except Exception:
+                        _apply()
+                try:
+                    started = bool(_ios_pick_zip(_picked))
+                except Exception as ex:
+                    log_error("pick zip ios: " + str(ex))
+                    started = False
+                if started:
+                    self.dict_status.setText("Pilih file ZIP kamus dari Files...")
+                    return
+            path, _ = QFileDialog.getOpenFileName(
+                self,
+                "Import kamus Yomitan/Yomichan",
+                os.path.expanduser("~"),
+                "Kamus Yomitan/Yomichan (*.zip);;Semua File (*)",
+            )
+            if not path:
+                return
+            self._start_dict_import(path)
         except Exception as e:
             show_error(self, "import kamus", e)
 
