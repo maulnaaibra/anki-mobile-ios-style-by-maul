@@ -49,5 +49,6 @@
   "wallpaper_list": [],
   "wallpaper_slots": {},
   "wallpaper_slideshow_photos": [],
-  "wallpaper_slideshow_active": ""
+  "wallpaper_slideshow_active": "",
+  "update_skip_version": 0
 }

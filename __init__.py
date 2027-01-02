@@ -77,12 +77,12 @@ def _get_dict_mod():
     _philia_dict = mod
     return _philia_dict
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "wallpaper_slideshow_photos": [], "wallpaper_slideshow_active": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios", "topbar_collapsed": False}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "wallpaper_slideshow_photos": [], "wallpaper_slideshow_active": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios", "topbar_collapsed": False, "update_skip_version": 0}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 177
-DISPLAY_VERSION = "1.5.0"
+ADDON_VERSION = 178
+DISPLAY_VERSION = "1.5.1"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -10730,7 +10730,7 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
 """)
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(20, 18, 20, 16)
-        lay.setSpacing(16)
+        lay.setSpacing(12)
         lbl = QLabel(f"Update Philia UI Mobile {remote_label} tersedia.\n\nUpdate sekarang?")
         lbl.setObjectName("mlUpdText")
         lbl.setWordWrap(True)
@@ -10747,7 +10747,15 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
         )
         btn_no.setStyleSheet(_btn_base + f"QPushButton {{ background: {c['fill']}; color: {c['text']}; }} QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}")
         btn_yes.setStyleSheet(_btn_base + f"QPushButton {{ background: {c['blue']}; color: #ffffff; }} QPushButton:pressed {{ background: {c['fill']}; color: {c['text']}; }}")
-        for _b in (btn_no, btn_yes):
+        btn_skip = QPushButton(f"Jangan ingatkan update {remote_label} ini")
+        btn_skip.setObjectName("mlUpdSkip")
+        btn_skip.setStyleSheet(
+            "QPushButton { border: none; border-radius: 12px; padding: 10px 14px; min-height: 42px; "
+            "font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; font-size: 14px; font-weight: 600; "
+            f"background: transparent; color: {c['text']}; }} "
+            f"QPushButton:pressed {{ background: {c['fill']}; color: {c['blue']}; }}"
+        )
+        for _b in (btn_no, btn_yes, btn_skip):
             try:
                 _b.setAutoDefault(False)
                 _b.setDefault(False)
@@ -10757,14 +10765,17 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
         try:
             btn_no.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn_yes.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            btn_skip.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn_yes.setDefault(True)
         except Exception:
             pass
         row.addWidget(btn_no, 1)
         row.addWidget(btn_yes, 1)
         lay.addLayout(row)
+        lay.addWidget(btn_skip)
         btn_no.clicked.connect(dlg.reject)
         btn_yes.clicked.connect(dlg.accept)
+        btn_skip.clicked.connect(lambda: dlg.done(2))
         dlg.setMinimumWidth(320)
         try:
             _clamp_mobile_dialog(dlg)
@@ -10778,7 +10789,12 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
             QTimer.singleShot(0, btn_yes.setFocus)
         except Exception:
             pass
-        return dlg.exec() == QDialog.DialogCode.Accepted
+        res = dlg.exec()
+        if res == QDialog.DialogCode.Accepted:
+            return "yes"
+        if res == 2:
+            return "skip"
+        return "no"
     except Exception:
         try:
             r = QMessageBox.question(
@@ -10787,12 +10803,12 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
                 f"Update Philia UI Mobile {remote_label} tersedia.\n\nUpdate sekarang?",
                 QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes,
             )
-            return r == QMessageBox.StandardButton.Yes
+            return "yes" if r == QMessageBox.StandardButton.Yes else "no"
         except Exception:
-            return False
+            return "no"
 
 
-def _check_update_worker(manual=False):
+def _check_update_worker(manual=False, skip_version=0):
     if not _update_lock.acquire(blocking=False):
         return
     prompted = False
@@ -10823,6 +10839,8 @@ def _check_update_worker(manual=False):
             if manual:
                 _run_on_main(lambda: QMessageBox.information(mw, "Philia UI Mobile", f"Sudah versi terbaru (v{DISPLAY_VERSION})."))
             return
+        if not manual and skip_version and remote_ver <= skip_version:
+            return
         # Tanya dulu ke user sebelum update (biar kelihatan, bukan diam-diam)
         if not manual:
             ans = {"ok": False}
@@ -10830,7 +10848,15 @@ def _check_update_worker(manual=False):
 
             def _ask():
                 try:
-                    ans["ok"] = bool(_ask_update_dialog(remote_label))
+                    choice = _ask_update_dialog(remote_label)
+                    if choice == "skip":
+                        try:
+                            conf = get_conf()
+                            conf["update_skip_version"] = int(remote_ver)
+                            save_conf(conf)
+                        except Exception:
+                            pass
+                    ans["ok"] = (choice == "yes")
                 except Exception:
                     ans["ok"] = False
                 finally:
@@ -11008,7 +11034,13 @@ def _check_update_worker(manual=False):
 
 
 def check_for_updates(manual=False):
-    t = threading.Thread(target=_check_update_worker, args=(manual,), daemon=True)
+    skip_version = 0
+    if not manual:
+        try:
+            skip_version = int(get_conf().get("update_skip_version", 0) or 0)
+        except Exception:
+            skip_version = 0
+    t = threading.Thread(target=_check_update_worker, args=(manual, skip_version), daemon=True)
     t.start()
 
 
