@@ -77,12 +77,12 @@ def _get_dict_mod():
     _philia_dict = mod
     return _philia_dict
 
-DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "wallpaper_slideshow_photos": [], "wallpaper_slideshow_active": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios", "topbar_collapsed": False, "update_skip_version": 0}
+DEFAULTS = {"enabled": True, "mobile_only": True, "wallpaper": "", "wallpaper_enabled": True, "wallpaper_slideshow": False, "wallpaper_interval": 60, "wallpaper_list": [], "wallpaper_slots": {}, "wallpaper_slideshow_photos": [], "wallpaper_slideshow_active": "", "dim": 35, "blur": 0, "opacity": 100, "ankiconnect": False, "discord_presence": True, "deck_order": {}, "webBindPort": 8765, "theme_mode": "system", "ui_style": "ios", "topbar_collapsed": False, "update_skip_version": 0, "update_notify": True}
 _PICKER_REF = {}
 
 # Auto-update: add-on ambil kode terbaru dari GitHub / PC lewat Tailscale
-ADDON_VERSION = 178
-DISPLAY_VERSION = "1.5.1"
+ADDON_VERSION = 179
+DISPLAY_VERSION = "1.5.2"
 UPDATE_BASES = [
     "https://raw.githubusercontent.com/maulnaaibra/anki-mobile-ios-style-by-maul/main",
     "https://github.com/maulnaaibra/anki-mobile-ios-style-by-maul/raw/refs/heads/main",
@@ -9628,6 +9628,23 @@ class SettingsDialog(QDialog):
         self._refresh_dict_list()
         self._poll_dict_state()
 
+        # Card update: pengingat update otomatis
+        card_upd, vupd = make_card()
+        sec_upd = QLabel("UPDATE")
+        sec_upd.setObjectName("mlSetSection")
+        vupd.addWidget(sec_upd)
+        self.update_notify_cb = QCheckBox("Ingatkan update otomatis")
+        self.update_notify_cb.setChecked(bool(self.conf.get("update_notify", True)))
+        vupd.addWidget(self.update_notify_cb)
+        desc_upd = QLabel("Matikan kalau tidak mau notifikasi update muncul lagi saat membuka Kioku. Cek update manual tetap bisa lewat tombol di bawah atau Tools.")
+        desc_upd.setWordWrap(True)
+        desc_upd.setObjectName("mlSetHint")
+        vupd.addWidget(desc_upd)
+        btn_check_upd = QPushButton("Cek Update Sekarang")
+        btn_check_upd.clicked.connect(lambda: check_for_updates(manual=True))
+        vupd.addWidget(btn_check_upd)
+        layout.addWidget(card_upd)
+
         # Card 3: slider
         card3, v3 = make_card()
         for label_text, attr, lo, hi, default, suffix in [
@@ -10515,6 +10532,10 @@ class SettingsDialog(QDialog):
             self.conf["opacity"] = int(self.opacity_slider.value())
             self.conf["wallpaper_slideshow"] = bool(self.slideshow_cb.isChecked())
             try:
+                self.conf["update_notify"] = bool(self.update_notify_cb.isChecked())
+            except Exception:
+                pass
+            try:
                 unit = int(getattr(self, "_interval_unit", 1) or 1)
                 val = int(self.slideshow_slider.value())
                 self.conf["wallpaper_interval"] = max(1, min(86400, val * unit))
@@ -10747,7 +10768,7 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
         )
         btn_no.setStyleSheet(_btn_base + f"QPushButton {{ background: {c['fill']}; color: {c['text']}; }} QPushButton:pressed {{ background: {c['blue']}; color: #ffffff; }}")
         btn_yes.setStyleSheet(_btn_base + f"QPushButton {{ background: {c['blue']}; color: #ffffff; }} QPushButton:pressed {{ background: {c['fill']}; color: {c['text']}; }}")
-        btn_skip = QPushButton(f"Jangan ingatkan update {remote_label} ini")
+        btn_skip = QPushButton("Jangan ingatkan lagi")
         btn_skip.setObjectName("mlUpdSkip")
         btn_skip.setStyleSheet(
             "QPushButton { border: none; border-radius: 12px; padding: 10px 14px; min-height: 42px; "
@@ -10808,11 +10829,13 @@ QLabel#mlUpdText {{ color: {c['text']}; font-family: -apple-system, "SF Pro Text
             return "no"
 
 
-def _check_update_worker(manual=False, skip_version=0):
+def _check_update_worker(manual=False, skip_version=0, notify=True):
     if not _update_lock.acquire(blocking=False):
         return
     prompted = False
     try:
+        if not manual and not notify:
+            return
         candidates = []
         for idx, base in enumerate(UPDATE_BASES):
             try:
@@ -10853,6 +10876,7 @@ def _check_update_worker(manual=False, skip_version=0):
                         try:
                             conf = get_conf()
                             conf["update_skip_version"] = int(remote_ver)
+                            conf["update_notify"] = False
                             save_conf(conf)
                         except Exception:
                             pass
@@ -11035,12 +11059,16 @@ def _check_update_worker(manual=False, skip_version=0):
 
 def check_for_updates(manual=False):
     skip_version = 0
+    notify = True
     if not manual:
         try:
-            skip_version = int(get_conf().get("update_skip_version", 0) or 0)
+            conf = get_conf()
+            skip_version = int(conf.get("update_skip_version", 0) or 0)
+            notify = bool(conf.get("update_notify", True))
         except Exception:
             skip_version = 0
-    t = threading.Thread(target=_check_update_worker, args=(manual, skip_version), daemon=True)
+            notify = True
+    t = threading.Thread(target=_check_update_worker, args=(manual, skip_version, notify), daemon=True)
     t.start()
 
 
